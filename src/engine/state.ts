@@ -4,7 +4,7 @@
 
 import type { RngState } from './rng';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 // ---------------------------------------------------------------- doctrine
 export const AXES = [
@@ -278,6 +278,32 @@ export interface Faith {
   driftNoted?: Partial<Record<Axis, number>>;
   /** Player faith: drift band chronicled so far (1: 15%, 2: 30%). */
   driftBand?: number;
+  /** Named beliefs: founding tenets and endorsed visions. */
+  tenets: Tenet[];
+  /** A vision awaiting the leadership's answer (player faith). */
+  vision?: Vision;
+}
+
+export interface Tenet {
+  text: string;
+  year: number;
+  /** Kept by those who wish, not required of all. */
+  optional?: boolean;
+  seerId?: string;
+}
+
+export type VisionResponse = 'endorse' | 'optional' | 'suppress';
+
+export interface Vision {
+  seerId: string;
+  year: number;
+  kind: 'tenet' | 'practice';
+  /** Tenet visions: the axis and direction it moves doctrine, and its words. */
+  axis?: Axis;
+  dir?: 1 | -1;
+  tenet?: string;
+  /** Practice visions: the practice called for. */
+  practice?: string;
 }
 
 // ---------------------------------------------------------------- institutions
@@ -310,6 +336,7 @@ export interface Settings {
 export type SimEventKind =
   | 'founding'
   | 'drift'
+  | 'vision'
   | 'action'
   | 'growth'
   | 'newRegion'

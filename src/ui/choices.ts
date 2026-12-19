@@ -2,10 +2,11 @@
 
 import { autoplay } from '../ai/autoplayer';
 import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
-import { INSTITUTION_TYPES, activeMembers, charById, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType } from '../engine/state';
+import { INSTITUTION_TYPES, activeMembers, charById, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
 import { loadContent } from '../engine/content';
 import { almsCost, courtCost, renewalCost } from '../engine/economy';
 import { councilCost } from '../engine/doctrine';
+import { VISIONS, towardFounding } from '../engine/visions';
 import { h, select } from './dom';
 
 type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace';
@@ -63,9 +64,37 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return 'A council to restate the founding creed';
     case 'embrace':
       return 'Bless the new ways the faithful have found';
+    case 'vision':
+      return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
     case 'court':
       return `Gifts and envoys to the court of ${s.realms.find((r) => r.id === a.realmId)!.name}`;
   }
+}
+
+/** A pending vision: who saw what, and the three answers (free; ignoring it is a fourth). */
+function renderVision(s: GameState, pending: PlayerAction[], onChange: () => void): HTMLElement | null {
+  const f = playerFaith(s);
+  const v = f.vision;
+  if (!v || pending.some((a) => a.type === 'vision')) return null;
+  const C = loadContent();
+  const seer = charById(s, v.seerId);
+  const what =
+    v.kind === 'tenet'
+      ? `"${v.tenet}". It would turn the teaching toward ${C.drift[v.axis!][v.dir! > 0 ? 'up' : 'down']}${towardFounding(f, v) ? ', back toward the founding' : ''}.`
+      : `a call to take up ${C.practices[v.practice!].label.toLowerCase()}.`;
+  const left = VISIONS.patience - (s.year - v.year);
+  const answer = (response: VisionResponse) => () => (pending.push({ type: 'vision', response }), onChange());
+  return h(
+    'div',
+    { class: 'vision' },
+    h('p', {}, `${seer?.name ?? 'A seer'} has had a vision: ${what}`),
+    h(
+      'p',
+      { class: 'sub' },
+      `Endorse: it becomes teaching, the seer a prophet, fervor rises. Optional: a gentler change. Suppress: the seer is wounded and may turn heretic. Ignore it and it spreads anyway in ${left} year${left === 1 ? '' : 's'}. Answering costs no action.`,
+    ),
+    h('div', { class: 'row' }, h('button', { onclick: answer('endorse') }, 'Endorse'), h('button', { onclick: answer('optional') }, 'Make optional'), h('button', { onclick: answer('suppress') }, 'Suppress')),
+  );
 }
 
 export function renderChoices(s: GameState, pending: PlayerAction[], onChange: () => void, onEndYear: () => void): HTMLElement {
@@ -231,6 +260,7 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         h('li', {}, describeAction(s, a), ' ', h('button', { class: 'link', onclick: () => (pending.splice(i, 1), onChange()) }, 'remove')),
       ),
     ),
+    renderVision(s, pending, onChange),
     used < ACTIONS_PER_YEAR ? builder : null,
     error,
     h(

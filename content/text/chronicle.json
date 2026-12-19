@@ -391,5 +391,36 @@
   "action.embrace": [
     "{who} blesses what the faithful have come to believe. Fervor rises in the meeting houses, and the purists fall silent. Drift: {drift}%.",
     "The leadership declares the new ways sound teaching. The {members} rejoice; the old guard does not. Drift: {drift}%."
+  ],
+  "vision.tenet": [
+    "In the night, {who} wakes the house with a vision: \"{tenet}.\" It would turn the faith toward {shift}. The leadership must answer.",
+    "{who} comes down from the vigil shaking. The words were plain: \"{tenet}.\" Already some repeat them.",
+    "A vision is given to {who}: \"{tenet}.\" The {members} wait to hear whether it will be taught."
+  ],
+  "vision.practice": [
+    "{who} has seen the {members} at {practice}, in a dream that will not leave. The vision asks that it be kept by all.",
+    "In trance, {who} hears a command: the {members} must take up {practice}."
+  ],
+  "vision.endorse": [
+    "The leadership endorses the vision of {who}. \"{tenet}\" is taught in every meeting house, and {who} is called a prophet.",
+    "The vision is declared true. {who} is honoured, and the {members} sing it into the liturgy.",
+    "The {faith} takes up {practice}, as {who} foresaw."
+  ],
+  "vision.optional": [
+    "The vision of {who} may be kept by those who wish. Some do; many shrug.",
+    "\"{tenet}\": the leadership neither forbids nor commands it. It is kept in some houses and not others."
+  ],
+  "vision.suppress": [
+    "The leadership forbids talk of the vision. {who} obeys, in public.",
+    "The vision of {who} is declared a delusion. The seer says nothing, and remembers.",
+    "{who} is told to keep the vision to themself. Some who heard it whisper it still."
+  ],
+  "vision.ignored": [
+    "No one answered the vision, so the {members} answered it themselves. It spreads from house to house, half believed.",
+    "The leadership's silence on the vision of {who} is taken as consent by some and contempt by the seer."
+  ],
+  "vision.gathering": [
+    "{who} has begun holding gatherings of their own, where the forbidden vision is spoken aloud. A voice in doctrine might bring them back; silence will not.",
+    "Word comes that {who} meets apart with those who believe the suppressed vision. They call it a fellowship. Others call it the start of a schism."
   ]
 }

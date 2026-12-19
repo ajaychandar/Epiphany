@@ -27,6 +27,7 @@ const STYLES: ControlStyle[] = ['open', 'moderate', 'high'];
 interface RunReport {
   seed: string;
   endYear: number;
+  startYear: number;
   outcome: string;
   outcomeReason: string;
   followersByYear: number[];
@@ -42,6 +43,8 @@ interface RunReport {
   /** Axis that moved furthest from the founding, with direction. */
   topShift: string;
   councils: number;
+  visions: Record<string, number>;
+  prophetHeresies: number;
   blessings: number;
   dominantPersona: string;
   dominantRegion: string;
@@ -158,6 +161,7 @@ function runOne(seed: string, i: number): RunReport {
   return {
     seed,
     endYear: s.year,
+    startYear: s.startYear,
     outcome: s.outcome?.kind ?? 'timeout',
     outcomeReason: s.outcome?.reason ?? `Still standing after ${YEARS} years.`,
     followersByYear,
@@ -175,6 +179,8 @@ function runOne(seed: string, i: number): RunReport {
       const g = f.doctrine[ax] - f.founding[ax];
       return Math.abs(g) < 1 ? 'none' : `${ax}${g > 0 ? '+' : '-'}`;
     })(),
+    visions: s.log.filter((e) => e.kind === 'vision').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
+    prophetHeresies: s.log.filter((e) => e.kind === 'schism' && e.data.cause === 'revelation').length,
     councils: s.log.filter((e) => e.kind === 'action' && e.data.action === 'restate').length,
     blessings: s.log.filter((e) => e.kind === 'action' && e.data.action === 'embrace').length,
     dominantPersona,
@@ -243,6 +249,11 @@ console.log('\nDominant persona among members: ' + tally(reports.map((r) => r.do
 console.log('Dominant region:                ' + tally(reports.map((r) => r.dominantRegion)).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));
 console.log(`Doctrine drift: final mean ${mean(reports.map((r) => r.drift)).toFixed(1)}%, peak mean ${mean(reports.map((r) => r.peakDrift)).toFixed(1)}%; over 30% at the end ${pct(reports.filter((r) => r.drift >= 30).length / RUNS)}`);
 console.log('  axis moved furthest: ' + tally(reports.map((r) => r.topShift)).slice(0, 6).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));
+{
+  const v: Record<string, number> = {};
+  for (const x of reports) for (const [k, n] of Object.entries(x.visions)) v[k] = (v[k] ?? 0) + n;
+  console.log(`Visions per run: ${(((v.tenet ?? 0) + (v.practice ?? 0)) / RUNS).toFixed(2)} (tenet ${((v.tenet ?? 0) / RUNS).toFixed(2)}, practice ${((v.practice ?? 0) / RUNS).toFixed(2)}); answered: ${['endorse', 'optional', 'suppress', 'ignored'].map((k) => `${k} ${((v[k] ?? 0) / RUNS).toFixed(2)}`).join(', ')}; schisms led by silenced prophets ${(reports.reduce((a, x) => a + x.prophetHeresies, 0) / RUNS).toFixed(2)}`);
+}
 console.log(`  councils to restate the creed ${mean(reports.map((r) => r.councils)).toFixed(2)}/run, blessings of the new ways ${mean(reports.map((r) => r.blessings)).toFixed(2)}/run`);
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);
 
@@ -288,6 +299,7 @@ for (const st of STYLES) {
 }
 
 console.log('\nHow games ended: ' + tally(reports.map((r) => r.outcome)).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));
+console.log('Median year of victory: ' + VICTORY_PATHS.map((p) => { const w = reports.filter((r) => r.outcome === p); return w.length ? `${p} ${quant(w.map((r) => r.endYear - r.startYear), 0.5)}` : ''; }).filter(Boolean).join(', '));
 const died = reports.filter((r) => r.outcome === 'crushed' || r.outcome === 'dissolved');
 console.log(`Faith died in ${pct(died.length / RUNS)} of runs` + (died.length ? `, median year ${quant(died.map((r) => r.endYear), 0.5)}` : ''));
 

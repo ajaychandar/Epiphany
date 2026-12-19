@@ -13,6 +13,7 @@ import { claimOf } from '../engine/generations';
 import { loadContent } from '../engine/content';
 import { buildError } from '../engine/institutions';
 import { councilCost, strongestPulls } from '../engine/doctrine';
+import { towardFounding } from '../engine/visions';
 import { Rng } from '../engine/rng';
 import {
   activeMembers,
@@ -142,6 +143,25 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (top && (top.evidence ?? 0) >= 60) options.push({ a: { type: 'accuse', suspectId: top.id }, score: 2 + rng.next() });
     else if (top) options.push({ a: { type: 'investigate', suspectId: rng.pick(suspects.slice(0, 3)).id }, score: 0.8 + clues * 0.3 + rng.next() });
   }
+  // Visions: open leaderships endorse; keepers of the creed endorse only what leads back to the founding.
+  if (faith.vision) {
+    const v = faith.vision;
+    const back = towardFounding(faith, v);
+    const response =
+      v.kind === 'practice'
+        ? LADDER[cstyle].includes(v.practice!) || cstyle === 'open' ? 'endorse' : 'optional'
+        : back
+          ? 'endorse'
+          : cstyle === 'open' && s.settings.victory !== 'fidelity'
+            ? 'endorse'
+            : cstyle === 'moderate' && s.settings.victory !== 'fidelity'
+              ? 'optional'
+              : 'suppress';
+    free.push({ type: 'vision', response });
+  }
+  // A silenced prophet holding separate gatherings: open and moderate leaderships give them a voice.
+  if (cstyle !== 'high')
+    for (const c of members) if (c.tags.includes('gathering')) options.push({ a: { type: 'reward', charId: c.id, kind: 'voice' }, score: 2.6 + rng.next() });
   // Doctrine: keepers of the creed call a council once drift shows; open leaderships bless the new ways.
   const d = drift(faith.doctrine, faith.founding);
   const limit = s.settings.victory === 'fidelity' ? 12 : cstyle === 'high' ? 15 : cstyle === 'moderate' ? 22 : 99;

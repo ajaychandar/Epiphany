@@ -92,12 +92,21 @@ export function appealVector(s: GameState, content: Content, node: NetNode, fait
   }).map((a, i) => (faith.kind === 'movement' && s.institutions.length ? a + regionEffects(s, content, node.regionId, faith.id).appeal[i] : a));
 }
 
+/** How a movement takes over the establishment's pull as it grows: from `from` share of a node to `full`. */
+export const CUSTOM = { from: 0.35, full: 0.7, swing: 1.0 };
+export function customTip(share: number): number {
+  return clamp((share - CUSTOM.from) / (CUSTOM.full - CUSTOM.from), 0, 1);
+}
+
 /** Per-persona appeal advantage of a movement over the node's church. */
 export function appealDelta(s: GameState, content: Content, node: NetNode, movement: Faith): number[] {
   const church = s.faiths.find((f) => f.id === realmOfNode(s, node).churchId)!;
   const m = appealVector(s, content, node, movement);
   const c = appealVector(s, content, node, church);
-  return m.map((x, i) => x - c[i]);
+  // Becoming the custom: once a movement holds a large part of a place, joining
+  // it is what respectable people do, and the church's home advantage passes to it.
+  const tip = customTip(nodeShare(node, movement.id));
+  return m.map((x, i) => x - c[i] + (tip ? content.personas[PERSONAS[i]].establishment * tip * CUSTOM.swing : 0));
 }
 
 /** "Who will listen" readout for the founding screen: share-weighted appeal advantage per persona across a set of nodes. */

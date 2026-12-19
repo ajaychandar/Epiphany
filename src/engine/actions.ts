@@ -19,6 +19,7 @@ import {
   type Character,
   type GameState,
   type InstitutionType,
+  type VisionResponse,
   type Role,
   coinFlow,
 } from './state';
@@ -28,6 +29,7 @@ import { loadContent } from './content';
 import { COIN_GIFT, PROTECTION_COST, almsCost, courtCost, renewalCost } from './economy';
 import { abandon, adopt, adoptError, court, listen, renewal } from './practices';
 import { councilCost, embrace, restate } from './doctrine';
+import { answerVision } from './visions';
 
 export const ACTIONS_PER_YEAR = 2;
 export { COIN_GIFT, PROTECTION_COST } from './economy';
@@ -51,10 +53,11 @@ export type PlayerAction =
   | { type: 'anoint'; charId: string }
   | { type: 'court'; realmId: string }
   | { type: 'restate' }
-  | { type: 'embrace' };
+  | { type: 'embrace' }
+  | { type: 'vision'; response: VisionResponse };
 
 export function isFree(a: PlayerAction): boolean {
-  return a.type === 'assign';
+  return a.type === 'assign' || a.type === 'vision';
 }
 
 /** Why an action can't be taken right now, or null if it can. */
@@ -98,6 +101,8 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return s.coin < councilCost(s) ? `A council costs ${councilCost(s)} coin.` : null;
     case 'embrace':
       return null;
+    case 'vision':
+      return faith.vision ? null : 'No vision awaits an answer.';
     case 'renewal':
       return s.coin < renewalCost(s) ? `A retreat for the whole flock costs ${renewalCost(s)} coin.` : null;
     case 'court': {
@@ -245,6 +250,9 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
     case 'embrace':
       embrace(ctx);
       return null;
+    case 'vision':
+      answerVision(ctx, a.response);
+      return null;
   }
 }
 
@@ -278,6 +286,7 @@ function reward(ctx: Ctx, c: Character, kind: RewardKind) {
       c.loyalty.belief += 8;
       c.loyalty.gratitude += 10;
       if (!c.tags.includes('voice')) c.tags.push('voice');
+      c.tags = c.tags.filter((t) => t !== 'suppressed' && t !== 'gathering'); // a silenced prophet, heard at last
       break;
   }
 }

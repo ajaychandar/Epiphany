@@ -8,6 +8,7 @@ import occupationsJson from '../../content/occupations.json';
 import institutionsJson from '../../content/institutions.json';
 import practicesJson from '../../content/practices.json';
 import doctrineJson from '../../content/doctrine.json';
+import visionsJson from '../../content/visions.json';
 import vaelNames from '../../content/names/vael.json';
 import corsinNames from '../../content/names/corsin.json';
 import strandNames from '../../content/names/strand.json';
@@ -115,7 +116,7 @@ export interface CampaignSpec {
   startYear: number;
   coin: number;
   heat: Record<string, number>;
-  faith: { id: string; name: string; memberName: string; colour: string; doctrine: Doctrine; practices?: string[] };
+  faith: { id: string; name: string; memberName: string; colour: string; doctrine: Doctrine; practices?: string[]; tenets?: string[] };
   seedFollowers: { region: string; node: string; count: number; fervor: number }[];
   cast: CastSpec[];
   rivals: {
@@ -185,6 +186,12 @@ export interface Content {
   practices: Record<string, PracticeSpec>;
   /** Chronicle phrases for each axis drifting up (toward +10) or down. */
   drift: Record<Axis, { up: string; down: string }>;
+  visions: VisionSpec;
+}
+export interface VisionSpec {
+  mystical: string[];
+  callable: string[];
+  tenets: Record<Axis, { up: string[]; down: string[] }>;
 }
 
 // ---------------------------------------------------------------- validation helpers
@@ -411,6 +418,18 @@ export function validateDrift(raw: unknown): Record<Axis, { up: string; down: st
   return axes as unknown as Record<Axis, { up: string; down: string }>;
 }
 
+export function validateVisions(raw: unknown, practices: Record<string, PracticeSpec>): VisionSpec {
+  const o = obj(raw, 'visions.json');
+  for (const k of ['mystical', 'callable'] as const)
+    for (const [i, id] of arr(o[k], `visions.${k}`, 1).entries()) if (!practices[str(id, `visions.${k}[${i}]`)]) fail(`visions.${k}[${i}]`, `unknown practice ${id}`);
+  const t = obj(o.tenets, 'visions.tenets');
+  for (const ax of AXES) {
+    const a = obj(t[ax], `visions.tenets.${ax}`);
+    for (const d of ['up', 'down'] as const) arr(a[d], `visions.tenets.${ax}.${d}`, 1).forEach((x, i) => str(x, `visions.tenets.${ax}.${d}[${i}]`));
+  }
+  return o as unknown as VisionSpec;
+}
+
 let cached: Content | null = null;
 
 export function loadContent(): Content {
@@ -439,6 +458,7 @@ export function loadContent(): Content {
   const practices = validatePractices(practicesJson);
   for (const pid of [...(campaign.faith.practices ?? []), ...campaign.rivals.flatMap((r) => r.faith.practices ?? [])])
     if (!practices[pid]) fail('campaign', `unknown practice ${pid}`);
-  cached = { practices, drift: validateDrift(doctrineJson), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
+  if (campaign.faith.tenets !== undefined) arr(campaign.faith.tenets, 'campaign.faith.tenets').forEach((t, i) => str(t, `campaign.faith.tenets[${i}]`));
+  cached = { practices, drift: validateDrift(doctrineJson), visions: validateVisions(visionsJson, practices), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
   return cached;
 }

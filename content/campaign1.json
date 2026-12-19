@@ -8,7 +8,9 @@
   "faith": {
     "id": "waking",
     "name": "the Waking",
-    "practices": ["vigil"],
+    "practices": [
+      "vigil"
+    ],
     "memberName": "Wakers",
     "colour": "#8a3324",
     "doctrine": {
@@ -24,7 +26,11 @@
       "state": -6,
       "outreach": 3,
       "secrecy": 6
-    }
+    },
+    "tenets": [
+      "No one stands between you and waking",
+      "The quarry remembers those who watched"
+    ]
   },
   "seedFollowers": [
     {

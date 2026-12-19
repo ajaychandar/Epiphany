@@ -235,6 +235,8 @@ export function listen(ctx: Ctx, charId?: string): CheckResult {
   f.strain = clamp(f.strain - drop, 0, 100);
   f.listenedYear = s.year;
   for (const c of activeMembers(s, f.id)) for (const m of c.memory) if (m.kind === 'slighted' || m.kind === 'grudge') m.weight *= 0.7;
+  // Separate gatherings are brought back in, for now.
+  for (const c of activeMembers(s, f.id)) c.tags = c.tags.filter((t) => t !== 'gathering');
   const leave = r.band === 'failure' || r.band === 'partial' ? (prof.total / 100) * 0.08 : (prof.total / 100) * 0.03;
   let left = 0;
   for (const n of s.nodes) {

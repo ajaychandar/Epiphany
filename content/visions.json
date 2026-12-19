@@ -1,0 +1,55 @@
+{
+  "_note": "Visions (design doc: mystic revelation). A devout member (Devotion 14+) in a faith with mystical practices or ongoing prophecy may see a vision. It proposes a tenet that moves one doctrine axis 3 points in the seer's persona's favoured direction, or calls for a practice. The player endorses, makes it optional, suppresses or ignores it. Read by src/engine/visions.ts. tenets: axis -> up/down -> named beliefs. mystical: practices that open the way to visions. callable: practices a vision may call for.",
+  "mystical": ["vigil", "meditation", "fasting"],
+  "callable": ["vigil", "fasting", "meditation", "sharedMeals", "mission"],
+  "tenets": {
+    "cosmology": {
+      "up": ["The river has a spirit, and so does the hill", "Every hearth keeps its own small god"],
+      "down": ["No god waits behind the waking", "The heavens are empty, and that is the gift"]
+    },
+    "presence": {
+      "up": ["The waking answers those who call", "Signs are given to the watchful"],
+      "down": ["Heaven does not reach down; we must reach up", "Expect no miracle but the one within"]
+    },
+    "afterlife": {
+      "up": ["The waking does not end at the grave", "Every deed is weighed at the last dawn"],
+      "down": ["This life is the whole of the gift", "There is no ledger kept beyond the grave"]
+    },
+    "ethics": {
+      "up": ["Joy is a form of prayer", "The feast honours the waking as well as the fast"],
+      "down": ["What is given up is given to the waking", "The empty bowl is the full heart"]
+    },
+    "authority": {
+      "up": ["The waking passes from hand to hand down an unbroken line", "Those who woke first must guide those who wake later"],
+      "down": ["No one stands between you and waking", "Every member is a keeper of the light"]
+    },
+    "revelation": {
+      "up": ["The waking has not finished speaking", "Each generation will be given its own word"],
+      "down": ["All that was needed has been said", "Add nothing to the founder's words"]
+    },
+    "strictness": {
+      "up": ["The waking asks for all of you", "A vow kept in hardship is worth ten kept in ease"],
+      "down": ["The waking asks only that you look", "A light yoke is a yoke still carried"]
+    },
+    "exclusivity": {
+      "up": ["There is one waking and no other", "Who keeps the old shrines has not woken"],
+      "down": ["The old saints were waking too, in their way", "Every true path leads to the same dawn"]
+    },
+    "wealth": {
+      "up": ["Plenty is the waking's blessing", "A full storehouse is a sign of favour"],
+      "down": ["The waking walks barefoot", "What you hoard sleeps; what you give wakes"]
+    },
+    "state": {
+      "up": ["The lord's chair is also a place of waking", "A just throne is the waking made law"],
+      "down": ["Thrones sleep; keep apart from them", "Render the lord nothing he did not earn"]
+    },
+    "outreach": {
+      "up": ["Carry the light to every door", "A stranger is a sleeper not yet called"],
+      "down": ["The light is kept, not carried", "Those who are ready will find us"]
+    },
+    "secrecy": {
+      "up": ["The deepest words are for the initiated", "What is spoken openly is only the outer court"],
+      "down": ["Teach in the square, not the cellar", "Nothing of the waking is hidden"]
+    }
+  }
+}

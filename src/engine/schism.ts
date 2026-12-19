@@ -54,6 +54,7 @@ export function breakaway(ctx: Ctx, leader: Character, origin: Faith, share: num
     successions: 0,
     // A breakaway keeps its parent's practices and inherits half its unspoken strain.
     practices: [...origin.practices],
+    tenets: origin.tenets.map((t) => ({ ...t })),
     strain: origin.strain * 0.5,
     notoriety: origin.notoriety * 0.5,
     apostates: 0,

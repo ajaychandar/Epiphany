@@ -82,6 +82,17 @@ export function renderFaith(s: GameState): HTMLElement {
       h('dd', {}, s.characters.find((c) => c.id === f.heirId && c.status !== 'dead' && c.status !== 'departed')?.name ?? 'none'),
     ),
     renderDoctrine(s),
+    h('h3', {}, 'Tenets'),
+    f.tenets.length
+      ? h(
+          'ul',
+          { class: 'tenets' },
+          ...f.tenets.map((t) => {
+            const seer = s.characters.find((c) => c.id === t.seerId);
+            return h('li', {}, `"${t.text}"`, h('span', { class: 'sub' }, t.year ? ` (year ${t.year}${seer ? `, a vision of ${seer.name}` : ''}${t.optional ? '; optional' : ''})` : ' (founding)'));
+          }),
+        )
+      : h('p', { class: 'note' }, 'None named.'),
     h('h3', {}, `Victory: ${s.settings.victory} (${s.settings.length === 'long' ? 'the long chronicle' : 'Campaign 1'}, year ${s.year - s.startYear} of ${s.settings.maxYears})`),
     h(
       'table',

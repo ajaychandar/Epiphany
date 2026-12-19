@@ -285,3 +285,60 @@ describe('doctrine drift', () => {
     expect(puristGrievance(16, 10)).toBe(0);
   });
 });
+
+describe('visions', () => {
+  it('endorsing a vision makes it teaching and the seer a prophet; suppressing wounds the seer', async () => {
+    const { applyVision } = await import('../src/engine/visions');
+    const s = newGame({ seed: 'vision' });
+    const f = playerFaith(s);
+    const seer = s.characters.find((c) => c.faithId === f.id && c.id !== f.leaderId && c.status === 'free')!;
+    const ctx = ctxFor(s);
+    const before = f.doctrine.presence;
+    f.vision = { seerId: seer.id, year: s.year, kind: 'tenet', axis: 'presence', dir: 1, tenet: 'Signs are given to the watchful' };
+    applyVision(ctx, f, 'endorse');
+    expect(f.doctrine.presence).toBeCloseTo(before + 3, 5);
+    expect(f.tenets.some((t) => t.text === 'Signs are given to the watchful')).toBe(true);
+    expect(seer.tags).toContain('prophet');
+    expect(f.vision).toBeUndefined();
+    f.vision = { seerId: seer.id, year: s.year, kind: 'tenet', axis: 'wealth', dir: 1, tenet: 'Plenty is the waking\u2019s blessing' };
+    applyVision(ctx, f, 'suppress');
+    expect(seer.tags).toContain('suppressed');
+    expect(seer.memory.some((m) => m.kind === 'slighted')).toBe(true);
+  });
+
+  it('a silenced prophet gathers followers and can walk out; a voice in doctrine heals it', async () => {
+    const { visionsStep } = await import('../src/engine/visions');
+    const { resolveAction } = await import('../src/engine/actions');
+    const s = newGame({ seed: 'gather' });
+    const f = playerFaith(s);
+    const seer = s.characters.find((c) => c.faithId === f.id && c.id !== f.leaderId && c.status === 'free')!;
+    seer.stats.cha = 20;
+    seer.tags.push('suppressed');
+    f.doctrine.revelation = 10;
+    f.strain = 100;
+    const ctx = ctxFor(s);
+    for (let i = 0; i < 80 && seer.faithId === f.id; i++) visionsStep(ctx);
+    expect(seer.faithId).not.toBe(f.id);
+    expect(s.log.some((e) => e.kind === 'schism' && e.data.cause === 'revelation')).toBe(true);
+    const other = s.characters.find((c) => c.faithId === f.id && c.id !== f.leaderId && c.status === 'free')!;
+    other.tags.push('suppressed', 'gathering');
+    resolveAction(ctx, { type: 'reward', charId: other.id, kind: 'voice' });
+    expect(other.tags).not.toContain('suppressed');
+    expect(other.tags).not.toContain('gathering');
+  });
+});
+
+describe('becoming the custom', () => {
+  it('a movement that holds much of a place takes over the church\u2019s pull on traditionalists', async () => {
+    const { appealDelta } = await import('../src/engine/personas');
+    const s = newGame({ seed: 'custom' });
+    const f = playerFaith(s);
+    const node = s.nodes.find((n) => n.members[f.id])!;
+    const C = loadContent();
+    node.members[f.id] = node.members[f.id].map(() => 0.1);
+    const low = appealDelta(s, C, node, f)[3];
+    node.members[f.id] = node.members[f.id].map(() => 0.7);
+    const high = appealDelta(s, C, node, f)[3];
+    expect(high - low).toBeGreaterThan(0.6);
+  });
+});

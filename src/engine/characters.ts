@@ -218,6 +218,8 @@ export function updateLoyalty(ctx: Ctx, c: Character) {
   l.grievances = c.memory.filter((m) => NEGATIVE.includes(m.kind)).reduce((a, m) => a + m.weight, 0);
   // Purists: the devout resent a teaching that has wandered from the founding.
   l.grievances += puristGrievance(c.stats.dev, drift(faith.doctrine, faith.founding));
+  // A silenced prophet does not forget: the wound stays open until a vision of theirs is honoured.
+  if (c.tags.includes('suppressed')) l.grievances += 6;
   // Bonds: community, kin in the faith, years beside the leader, minus grudges against the leader.
   const kinIn = c.kin.map((id) => charById(s, id)).filter((k) => k && k.faithId === c.faithId && k.status !== 'dead' && k.status !== 'departed').length;
   const grudgeLeader = c.memory.filter((m) => m.about === faith.leaderId && NEGATIVE.includes(m.kind)).reduce((a, m) => a + m.weight, 0);
@@ -322,7 +324,8 @@ function maybeBetray(ctx: Ctx, c: Character) {
     inform: (0.5 + heat / 40) * (1 + (c.dark.mach - 10) / 10) * (c.stats.dev < 12 ? 1.5 : 0.5) * (opening === 'prison' ? 3 : 1),
     embezzle: (c.stats.cun / 10) * (m('wealth') ? 2 : 0.5) * (s.coin > 10 ? 1 : 0) * (opening === 'prison' ? 0 : 1),
     defect: ((20 - c.stats.dev) / 10) * (c.loyalty.offers > 2 ? 2.5 : 0.6),
-    heresy: (c.stats.dev / 10) * (c.stats.cha / 10) * (c.dark.narc / 10) * (c.rank >= 1 ? 1 : 0.3) * (opening === 'prison' ? 0 : 1),
+    // A suppressed seer is the classic heresiarch.
+    heresy: (c.stats.dev / 10) * (c.stats.cha / 10) * (c.dark.narc / 10) * (c.rank >= 1 ? 1 : 0.3) * (c.tags.includes('suppressed') ? 3 : 1) * (opening === 'prison' ? 0 : 1),
     coup:
       (m('power') ? 2 : 0.15) * (c.dark.ruth / 10) * (c.stats.cha / 10) * (c.rank >= 2 ? 1.5 : 0.4) * (opening === 'prison' ? 0 : 1),
   };

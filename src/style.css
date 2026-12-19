@@ -53,6 +53,8 @@ header.top { position: sticky; top: 0; background: var(--paper); border-bottom: 
 /* choices */
 .choices { border: 1px solid var(--rule); border-left: 4px solid var(--faith); background: #fbf4e2; padding: 0.75rem 1rem; margin: 1.5rem 0; font-family: var(--sans); font-size: 15px; }
 .choices h3 { font-family: var(--serif); margin: 0 0 0.5rem; font-size: 1.15rem; }
+.vision { border-top: 1px dashed var(--rule); border-bottom: 1px dashed var(--rule); padding: 0.5rem 0; margin: 0.5rem 0; font-family: var(--serif); }
+.vision p { margin: 0.25rem 0; }
 .pending { padding-left: 1.2rem; margin: 0.25rem 0; }
 .builder { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 
