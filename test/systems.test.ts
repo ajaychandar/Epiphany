@@ -78,16 +78,20 @@ describe('victory paths', () => {
 });
 
 describe('ruler and church utility AI', () => {
-  it('a cruel ruler facing a big, visible movement prefers crackdown over tolerance', async () => {
+  it('a cruel ruler facing a big, troublesome movement prefers crackdown over tolerance', async () => {
     const { rulerView } = await import('../src/ai/utility');
     const s = newGame({ seed: 'ruler' });
     const f = playerFaith(s);
     const vael = s.realms.find((r) => r.id === 'vael')!;
     const calm = rulerView(s, loadContent(), vael, f);
-    for (const n of s.nodes) if (s.regions.find((g) => g.id === n.regionId)!.realmId === 'vael') n.members[f.id] = n.members[f.id].map((x, i) => x + (i % 3 === 0 ? 0.08 : 0.03));
+    for (const n of s.nodes) if (s.regions.find((g) => g.id === n.regionId)!.realmId === 'vael') n.members[f.id] = n.members[f.id].map((x) => x + 0.2);
     charById(s, vael.rulerId!)!.dark.ruth = 19;
+    const big = rulerView(s, loadContent(), vael, f);
+    vael.relations[f.id].heatTarget = 20;
+    vael.heat[f.id] = 70; // preaching, informers, trouble
     const angry = rulerView(s, loadContent(), vael, f);
-    expect(angry.threat).toBeGreaterThan(calm.threat);
+    expect(big.threat).toBeGreaterThan(calm.threat);
+    expect(angry.threat).toBeGreaterThan(big.threat + 20); // behaviour weighs more than size
     expect(angry.scores.crackdown).toBeGreaterThan(angry.scores.tolerate);
   });
 

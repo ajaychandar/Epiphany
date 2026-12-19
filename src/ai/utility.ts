@@ -191,6 +191,8 @@ export interface RulerView {
   lobby: number;
   traits: { cruelty: number; greed: number; piety: number };
   scores: Record<Stance, number>;
+  /** What the threat is made of (for the Realms tab and tuning). */
+  parts: { size: number; incidents: number; institutions: number; antiThrone: number; cultish: number; trust: number };
 }
 
 function rulerTraits(ruler: Character | undefined) {
@@ -217,11 +219,17 @@ export function rulerView(s: GameState, content: Content, realm: Realm, faith: F
   // "They say it's a cult": a closed, controlling group and what its ex-members say about it.
   const ctl = controlProfile(s, content, faith);
   const cultish = followers >= 1 ? ctl.total * 0.15 * ctl.known + faith.notoriety * 0.3 : 0;
-  const threat = clamp(
-    100 * (1 - Math.exp(-vis / 4.5)) * (1.3 - realm.tolerance) + incidents * 0.8 + instHeat + (followers >= 1 ? antiThrone : 0) + cultish - r.trust / 5,
-    0,
-    100,
-  );
+  const parts = {
+    // Size alarms gradually: a few percent of the realm is a curiosity, a fifth is a power.
+    size: 75 * (1 - Math.exp(-vis / 15)) * (1.3 - realm.tolerance),
+    // What the movement does weighs more than how big it is.
+    incidents: incidents * 1.2,
+    institutions: instHeat,
+    antiThrone: followers >= 1 ? antiThrone : 0,
+    cultish,
+    trust: -r.trust / 5,
+  };
+  const threat = clamp(Object.values(parts).reduce((a, b) => a + b, 0), 0, 100);
   const t = rulerTraits(charById(s, realm.rulerId));
   const unrest = (share * 100) / 8; // persecuting 8% of your people is a real cost
   const lobby = r.lobby / 20;
@@ -231,18 +239,18 @@ export function rulerView(s: GameState, content: Content, realm: Realm, faith: F
   // A crackdown that has not worked after a few years tempts a ruler to go further.
   const frustration = r.stance === 'crackdown' ? Math.min(1.5, (s.year - r.since) * 0.25) : 0;
   const scores: Record<Stance, number> = {
-    tolerate: 1.2 + realm.tolerance - threat / 35 - lobby * t.piety * 1.2 + r.trust / 60,
+    tolerate: 1.2 + realm.tolerance - threat / 35 - lobby * t.piety * 1.2 + r.trust / 60 + Math.max(0, faith.doctrine.state) / 8 + favour / 60, // a faith that blesses the throne earns patience
     tax: present && share > 0.002 ? 0.6 + t.greed * 1.2 + Math.min(1, share * 15) + Math.min(0.8, unrest * 0.2) - threat / 60 : -9, // too big to fight: bleed it instead
     watch: present ? Math.min(threat, 75) / 30 + lobby * t.piety * 0.6 - 0.3 - Math.min(0.8, unrest * 0.15) : -9, // you cannot spy on a fifth of the realm
     crackdown: present ? threat / 22 + t.cruelty * 0.8 + lobby * t.piety - unrest * 0.8 - martyrCost - 1.0 : -9,
     purge:
       present && (r.stance === 'crackdown' || r.stance === 'purge')
-        ? threat / 20 + t.cruelty * 2 + lobby * t.piety - unrest * 1.2 - martyrCost * 2 - 1.6 + frustration
+        ? threat / 20 + t.cruelty * 2 + lobby * t.piety - unrest * 1.2 - martyrCost * 2 - 1.4 + frustration
         : -9,
     sponsor: present && favour >= 40 ? favour / 40 + faith.doctrine.state / 10 + share * 6 + t.greed * 0.3 - lobby * t.piety * 1.5 - threat / 50 - 1.5 : -9,
   };
   scores[r.stance] += 0.35; // policies have inertia
-  return { share, threat, incidents, unrest, lobby, traits: t, scores };
+  return { share, threat, incidents, unrest, lobby, traits: t, scores, parts };
 }
 
 export function rulerAiStep(ctx: Ctx) {

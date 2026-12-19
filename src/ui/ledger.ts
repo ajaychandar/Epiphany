@@ -21,6 +21,7 @@ import { controlProfile, strainBand } from '../engine/control';
 import { careCost, collection, reach, stipends } from '../engine/economy';
 import { seenLoyalty } from '../engine/practices';
 import { lineage } from '../engine/schism';
+import { rulerView } from '../ai/utility';
 import { victoryProgress } from '../engine/victory';
 import { h, select } from './dom';
 
@@ -289,10 +290,25 @@ function stanceLine(s: GameState, realmId: string, faithId: string): HTMLElement
   if (!r) return null;
   const trust = r.trust >= 25 ? 'trusted' : r.trust >= 5 ? 'tolerably trusted' : r.trust > -15 ? 'unknown quantity' : r.trust > -35 ? 'distrusted' : 'deeply distrusted';
   const since = s.year - r.since;
+  const faith = s.faiths.find((f) => f.id === faithId)!;
+  const view = rulerView(s, loadContent(), realm, faith);
+  const WORRY: Record<string, string> = {
+    size: 'how many you have become',
+    incidents: 'your preaching and the trouble around it',
+    institutions: 'your buildings',
+    antiThrone: 'a doctrine that keeps apart from the throne',
+    cultish: 'talk that you are a cult',
+  };
+  const worries = Object.entries(view.parts)
+    .filter(([k, v]) => k in WORRY && v >= 4)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([k]) => WORRY[k]);
   return h(
     'p',
     { class: 'sub' },
-    `The ruler ${STANCE_LABEL[r.stance] ?? r.stance}${since > 0 ? ` (${since} yr${since === 1 ? '' : 's'})` : ''} · you are ${trust} · the church ${CHURCH_LABEL[r.churchMove] ?? r.churchMove}`,
+    `The ruler ${STANCE_LABEL[r.stance] ?? r.stance}${since > 0 ? ` (${since} yr${since === 1 ? '' : 's'})` : ''} · you are ${trust} · the church ${CHURCH_LABEL[r.churchMove] ?? r.churchMove}` +
+      (worries.length ? ` · what worries the court: ${worries.join('; ')}` : ''),
   );
 }
 
