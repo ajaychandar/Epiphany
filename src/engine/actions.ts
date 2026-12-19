@@ -1,0 +1,195 @@
+// Player actions (core loop steps 2-3). Each costs one of the year's action
+// slots unless marked free, and resolves with d20 + modifiers vs difficulty.
+
+import { remember } from './characters';
+import type { Ctx } from './ctx';
+import { bandScale, check, statMod, type CheckResult } from './dice';
+import { publicness } from './growth';
+import { arrest } from './actors';
+import {
+  activeMembers,
+  charById,
+  clamp,
+  heatOf,
+  nodeById,
+  playerFaith,
+  realmById,
+  realmOfNode,
+  regionById,
+  type Character,
+  type GameState,
+  type Role,
+} from './state';
+
+export const ACTIONS_PER_YEAR = 2;
+export const ALMS_COST = 15;
+export const COIN_GIFT = 10;
+export const PROTECTION_COST = 5;
+
+export type RewardKind = 'rank' | 'coin' | 'protection' | 'voice';
+
+export type PlayerAction =
+  | { type: 'preach'; charId: string; nodeId: string }
+  | { type: 'alms'; regionId: string; charId?: string }
+  | { type: 'lieLow'; realmId: string }
+  | { type: 'reward'; charId: string; kind: RewardKind }
+  | { type: 'move'; charId: string; nodeId: string }
+  | { type: 'assign'; charId: string; role: Role | null };
+
+export function isFree(a: PlayerAction): boolean {
+  return a.type === 'assign';
+}
+
+/** Why an action can't be taken right now, or null if it can. */
+export function actionError(s: GameState, a: PlayerAction): string | null {
+  const faith = playerFaith(s);
+  const who = 'charId' in a && a.charId ? charById(s, a.charId) : undefined;
+  if ('charId' in a && a.charId && (!who || who.faithId !== faith.id || who.status !== 'free')) return 'That person is not free to act.';
+  switch (a.type) {
+    case 'preach': {
+      const node = nodeById(s, a.nodeId);
+      const from = regionById(s, who!.regionId);
+      if (node.regionId !== from.id && !from.trade.includes(node.regionId)) return 'Too far: preach in their own region or one on a trade route.';
+      return null;
+    }
+    case 'alms':
+      return s.coin < ALMS_COST ? `Alms cost ${ALMS_COST} coin.` : null;
+    case 'reward':
+      if (a.kind === 'coin' && s.coin < COIN_GIFT) return `A gift costs ${COIN_GIFT} coin.`;
+      if (a.kind === 'protection' && s.coin < PROTECTION_COST) return `Protection costs ${PROTECTION_COST} coin.`;
+      if (a.kind === 'rank' && who!.rank >= 2) return 'Already in the inner circle.';
+      if (who!.id === faith.leaderId) return 'The leader needs no reward.';
+      return null;
+    case 'move': {
+      const node = nodeById(s, a.nodeId);
+      const from = regionById(s, who!.regionId);
+      if (node.regionId !== from.id && !from.trade.includes(node.regionId)) return 'They can only travel one trade route per year.';
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+function emitAction(ctx: Ctx, a: PlayerAction, r: CheckResult | null, extra: Record<string, string | number> = {}, refs: Record<string, string> = {}) {
+  ctx.emit(
+    'action',
+    { action: a.type, band: r?.band ?? 'success', roll: r?.roll ?? 0, total: r?.total ?? 0, dc: r?.difficulty ?? 0, ...extra },
+    refs,
+  );
+}
+
+export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
+  const { s, rng } = ctx;
+  const err = actionError(s, a);
+  if (err) return null;
+  const faith = playerFaith(s);
+  const pub = publicness(faith);
+  switch (a.type) {
+    case 'preach': {
+      const c = charById(s, a.charId)!;
+      const node = nodeById(s, a.nodeId);
+      const realm = realmOfNode(s, node);
+      const heat = heatOf(s, realm.id);
+      const r = check(rng, statMod(c.stats.cha) + Math.floor(statMod(c.stats.dev) / 2), 10 + Math.floor(heat / 10));
+      const k = bandScale(r.band);
+      node.preach[faith.id] = (node.preach[faith.id] ?? 0) + 0.15 * k;
+      for (const id of regionById(s, node.regionId).nodeIds)
+        if (id !== node.id) {
+          const n = nodeById(s, id);
+          n.preach[faith.id] = (n.preach[faith.id] ?? 0) + 0.04 * k;
+        }
+      const heatGain = (r.band === 'failure' ? 6 : r.band === 'partial' ? 5 : 3) * pub;
+      realm.heat[faith.id] = clamp(heat + heatGain, 0, 100);
+      if (r.band === 'triumph') node.fervor[faith.id] = clamp((node.fervor[faith.id] ?? 0) + 5, 0, 100);
+      emitAction(ctx, a, r, {}, { who: c.id, where: node.id });
+      if (r.band === 'failure' && heat >= 40 && rng.chance(0.3)) arrest(ctx, c, realm, rng.int(1, 3));
+      return r;
+    }
+    case 'alms': {
+      const region = regionById(s, a.regionId);
+      const giver =
+        (a.charId && charById(s, a.charId)) ||
+        activeMembers(s, faith.id)
+          .filter((c) => c.regionId === region.id)
+          .sort((x, y) => y.stats.emp - x.stats.emp)[0];
+      const r = check(rng, giver ? statMod(giver.stats.emp) : -1, 10);
+      s.coin -= ALMS_COST;
+      const k = Math.max(0.5, bandScale(r.band));
+      for (const id of region.nodeIds) {
+        const n = nodeById(s, id);
+        n.relief[faith.id] = clamp((n.relief[faith.id] ?? 0) + 0.35 * k, 0, 1);
+      }
+      emitAction(ctx, a, r, { cost: ALMS_COST }, { region: region.id, ...(giver ? { who: giver.id } : {}) });
+      return r;
+    }
+    case 'lieLow': {
+      const realm = realmById(s, a.realmId);
+      const leader = charById(s, faith.leaderId);
+      const r = check(rng, leader ? statMod(leader.stats.cun) : 0, 10);
+      const drop = clamp(8 + r.margin / 2, 4, 15);
+      realm.heat[faith.id] = clamp((realm.heat[faith.id] ?? 0) - drop, 0, 100);
+      for (const reg of s.regions)
+        if (reg.realmId === realm.id)
+          for (const id of reg.nodeIds) {
+            const n = nodeById(s, id);
+            n.preach[faith.id] = 0;
+            if (n.fervor[faith.id]) n.fervor[faith.id] = clamp(n.fervor[faith.id] - 3, 0, 100);
+          }
+      emitAction(ctx, a, r, { drop: Math.round(drop) }, { realm: realm.id });
+      return r;
+    }
+    case 'reward': {
+      const c = charById(s, a.charId)!;
+      reward(ctx, c, a.kind);
+      emitAction(ctx, a, null, { kind: a.kind }, { who: c.id });
+      return null;
+    }
+    case 'move': {
+      const c = charById(s, a.charId)!;
+      const node = nodeById(s, a.nodeId);
+      c.nodeId = node.id;
+      c.regionId = node.regionId;
+      emitAction(ctx, a, null, {}, { who: c.id, where: node.id });
+      return null;
+    }
+    case 'assign': {
+      const c = charById(s, a.charId)!;
+      if (c.id === faith.leaderId) return null;
+      c.role = a.role;
+      return null;
+    }
+  }
+}
+
+function reward(ctx: Ctx, c: Character, kind: RewardKind) {
+  const { s } = ctx;
+  const faith = playerFaith(s);
+  switch (kind) {
+    case 'rank': {
+      const oldRank = c.rank;
+      c.rank += 1;
+      c.loyalty.incentives += 10;
+      c.loyalty.gratitude += 15;
+      remember(c, { year: s.year, kind: 'rewarded', about: faith.leaderId ?? undefined, weight: 5 });
+      // Envy: ambitious peers at or above the old rank feel passed over.
+      for (const o of activeMembers(s, faith.id))
+        if (o.id !== c.id && o.id !== faith.leaderId && o.rank >= oldRank && (o.motives.includes('status') || o.motives.includes('power') || o.dark.narc >= 13))
+          remember(o, { year: s.year, kind: 'slighted', about: faith.leaderId ?? undefined, weight: 3 });
+      break;
+    }
+    case 'coin':
+      s.coin -= COIN_GIFT;
+      c.loyalty.incentives += 20;
+      break;
+    case 'protection':
+      s.coin -= PROTECTION_COST;
+      c.loyalty.gratitude += 20;
+      remember(c, { year: s.year, kind: 'protected', about: faith.leaderId ?? undefined, weight: 5 });
+      break;
+    case 'voice':
+      c.loyalty.belief += 8;
+      c.loyalty.gratitude += 10;
+      break;
+  }
+}
