@@ -19,6 +19,8 @@ import {
   type NodeKind,
   type Realm,
   type Region,
+  type CampaignLength,
+  type VictoryPath,
 } from './state';
 
 const KIND_SIZE: Record<NodeKind, number> = { town: 1.6, quarter: 1.0, village: 0.8, estate: 0.45 };
@@ -101,6 +103,8 @@ export interface NewGameOptions {
   memberName?: string;
   colour?: string;
   doctrine?: Faith['doctrine'];
+  victory?: VictoryPath;
+  length?: CampaignLength;
 }
 
 export function createGame(opts: NewGameOptions): GameState {
@@ -122,13 +126,21 @@ export function createGame(opts: NewGameOptions): GameState {
     faiths: [],
     playerFaithId: camp.faith.id,
     characters: [],
+    institutions: [],
+    settings: {
+      victory: opts.victory ?? 'endurance',
+      length: opts.length ?? 'campaign1',
+      maxYears: camp.lengths[opts.length ?? 'campaign1'],
+      enduranceTarget: camp.victoryPaths.endurance[opts.length ?? 'campaign1'],
+    },
     coin: camp.coin,
     log: [],
     history: [],
-    counters: { lowFervorYears: 0, betrayals: 0, nextId: 1 },
+    counters: { lowFervorYears: 0, betrayals: 0, nextId: 1, interregnum: 0 },
     outcome: null,
   };
   for (const c of camp.cast) names.reserve(c.name);
+  for (const r of camp.rivals) names.reserve(r.leader.name);
 
   const specs = new Map<string, RegionSpec>();
   for (const rs of content.realms) {
@@ -141,6 +153,8 @@ export function createGame(opts: NewGameOptions): GameState {
       tolerance: rs.tolerance,
       heat: {},
       lowProfileUntil: {},
+      favour: {},
+      influence: {},
       stub: rs.stub,
     };
     s.realms.push(realm);
@@ -197,8 +211,25 @@ export function createGame(opts: NewGameOptions): GameState {
     successions: 0,
   });
 
+  // Rival movements.
+  for (const r of camp.rivals)
+    s.faiths.push({
+      id: r.faith.id,
+      name: r.faith.name,
+      memberName: r.faith.memberName,
+      kind: 'movement',
+      isPlayer: false,
+      doctrine: { ...r.faith.doctrine },
+      founding: { ...r.faith.doctrine },
+      colour: r.faith.colour,
+      leaderId: r.leader.id,
+      foundedYear: camp.startYear - 2,
+      successions: 0,
+      ai: { ...r.traits },
+    });
+
   // Cast.
-  for (const c of camp.cast) {
+  for (const c of [...camp.cast, ...camp.rivals.map((r) => r.leader)]) {
     const region = s.regions.find((r) => r.id === c.region)!;
     const node = region.nodeIds.map((id) => s.nodes.find((n) => n.id === id)!).find((n) => n.name === c.node)!;
     const faithId = c.faith === 'player' ? camp.faith.id : c.faith;
@@ -231,18 +262,25 @@ export function createGame(opts: NewGameOptions): GameState {
 
   // Seed followers and heat.
   const pf = s.faiths.find((f) => f.isPlayer)!;
-  for (const n of s.nodes) {
-    n.members[pf.id] = PERSONAS.map(() => 0);
-    n.fervor[pf.id] = 0;
-  }
-  for (const sf of camp.seedFollowers) {
-    const region = s.regions.find((r) => r.id === sf.region)!;
-    const node = region.nodeIds.map((id) => s.nodes.find((n) => n.id === id)!).find((n) => n.name === sf.node)!;
-    seedMembers(node, pf.id, sf.count, content);
-    node.fervor[pf.id] = sf.fervor;
+  const seeds = [{ id: pf.id, list: camp.seedFollowers }, ...camp.rivals.map((r) => ({ id: r.faith.id, list: r.seedFollowers }))];
+  for (const { id, list } of seeds) {
+    for (const n of s.nodes) {
+      n.members[id] = PERSONAS.map(() => 0);
+      n.fervor[id] = 0;
+    }
+    for (const sf of list) {
+      const region = s.regions.find((r) => r.id === sf.region)!;
+      const node = region.nodeIds.map((nid) => s.nodes.find((n) => n.id === nid)!).find((n) => n.name === sf.node)!;
+      seedMembers(node, id, sf.count, content);
+      node.fervor[id] = sf.fervor;
+    }
+    for (const r of s.realms) {
+      r.heat[id] ??= 0;
+      r.favour[id] = 0;
+      r.influence[id] = 0;
+    }
   }
   for (const [realmId, h] of Object.entries(camp.heat)) s.realms.find((r) => r.id === realmId)!.heat[pf.id] = h;
-  for (const r of s.realms) r.heat[pf.id] ??= 0;
   return s;
 }
 

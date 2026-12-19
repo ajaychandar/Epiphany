@@ -2,12 +2,15 @@
 // die and are succeeded; dead rulers and church heads are replaced.
 
 import { loyaltyOf, makeCharacter, nameGenFor, remember } from './characters';
+import { check, contest, statMod } from './dice';
+import { breakaway } from './schism';
 import type { Ctx } from './ctx';
 import {
   CLASSES,
   PERSONAS,
   activeMembers,
   charById,
+  clamp,
   membersOf,
   nodeById,
   playerFaith,
@@ -43,29 +46,76 @@ export function newConvertsStep(ctx: Ctx) {
   }
 }
 
-function successionScore(c: Character): number {
-  return c.stats.cha + c.stats.res + loyaltyOf(c) / 10 + c.rank * 3 + Math.min(10, c.yearsClose) / 2;
+/** Claim to lead: charisma, resolve, loyalty to the faith, standing and years at the centre. */
+export function claimOf(c: Character): number {
+  return c.stats.cha + c.stats.res + loyaltyOf(c) / 5 + c.rank * 2 + Math.min(10, c.yearsClose) / 2;
 }
 
-/** Returns false if the faith has no one left to lead it. */
+const ambitious = (c: Character) => c.motives.includes('power') || c.motives.includes('status') || c.dark.narc >= 13;
+
+/**
+ * Succession when the leader is dead or gone. Candidates compete on charisma,
+ * resolve and loyalty. The heir must win acceptance (a d20 check against how
+ * crowded the field is); a close rival may contest; failure leaves the faith
+ * leaderless for a year, bleeding members. Returns false if no one is left.
+ */
 export function successionStep(ctx: Ctx): boolean {
   const { s, rng } = ctx;
   const faith = playerFaith(s);
   const leader = charById(s, faith.leaderId);
-  if (leader && leader.status !== 'dead' && leader.status !== 'departed') return true;
+  if (leader && leader.status !== 'dead' && leader.status !== 'departed') {
+    s.counters.interregnum = 0;
+    return true;
+  }
   const candidates = activeMembers(s, faith.id);
-  if (candidates.length === 0) return false;
-  const scored = candidates.map((c) => ({ c, score: successionScore(c) + rng.gauss() * 2 })).sort((a, b) => b.score - a.score);
-  const heir = scored[0].c;
-  faith.leaderId = heir.id;
-  heir.rank = 3;
-  heir.role = 'founder';
+  if (candidates.length === 0) {
+    // Imprisoned members may yet return; the faith survives leaderless for a while.
+    if (membersOf(s, faith.id).length === 0) return false;
+    faith.leaderId = null;
+    return ++s.counters.interregnum < 3;
+  }
+  const field = candidates.map((c) => ({ c, claim: claimOf(c) + rng.gauss() * 2 })).sort((a, b) => b.claim - a.claim);
+  const heir = field[0];
+  const rivals = field.slice(1).filter((x) => x.claim >= heir.claim - 5);
+  // Acceptance: the heir's standing against a divided field and a demoralised flock.
+  const acceptance = check(rng, statMod(heir.c.stats.cha) + statMod(heir.c.stats.res) + heir.c.rank + Math.round(loyaltyOf(heir.c) / 20), 10 + rivals.length * 2 + s.counters.interregnum);
+  const prev = leader?.id ?? faith.leaderId ?? undefined;
+  if (acceptance.band === 'failure') {
+    faith.leaderId = null;
+    s.counters.interregnum++;
+    // Without a leader, the faithful drift away and fervor sags.
+    for (const n of s.nodes) {
+      const m = n.members[faith.id];
+      if (!m) continue;
+      n.members[faith.id] = m.map((x) => x * 0.9);
+      if (n.fervor[faith.id]) n.fervor[faith.id] = Math.max(0, n.fervor[faith.id] - 8);
+    }
+    ctx.emit('interregnum', { years: s.counters.interregnum, candidates: field.length }, { who: heir.c.id, ...(prev ? { prev } : {}) });
+    return s.counters.interregnum < 4 || candidates.length > 0;
+  }
+  let winner = heir;
+  // A close, ambitious rival contests a shaky succession.
+  const challenger = rivals.find((x) => ambitious(x.c));
+  if (challenger && acceptance.band === 'partial') {
+    const fight = contest(rng, statMod(challenger.c.stats.cha) + statMod(challenger.c.stats.cun) + Math.round(loyaltyOf(challenger.c) / 25), statMod(heir.c.stats.cha) + statMod(heir.c.stats.res) + Math.round(loyaltyOf(heir.c) / 25));
+    const [w, l] = fight.margin >= 0 ? [challenger, heir] : [heir, challenger];
+    winner = w;
+    ctx.emit('contested', { result: fight.margin >= 0 ? 'challenger' : 'heir' }, { who: w.c.id, victim: l.c.id });
+    // The loser walks out with their following if proud enough, or nurses the grudge.
+    if (ambitious(l.c) && (l.c.dark.narc >= 12 || l.c.stats.cha >= 13) && rng.chance(0.5)) {
+      winner.c.rank = 3; // so the schism leaves from a settled leadership
+      faith.leaderId = winner.c.id;
+      breakaway(ctx, l.c, faith, clamp(0.1 + statMod(l.c.stats.cha) * 0.04 + l.c.rank * 0.04, 0.05, 0.4), 'succession');
+    } else remember(l.c, { year: s.year, kind: 'grudge', about: winner.c.id, weight: 20 });
+  }
+  const h = winner.c;
+  faith.leaderId = h.id;
+  h.rank = 3;
+  h.role = 'founder';
   faith.successions += 1;
-  // Passed-over rivals remember.
-  for (const { c } of scored.slice(1, 3))
-    if (c.motives.includes('power') || c.motives.includes('status') || c.dark.narc >= 13)
-      remember(c, { year: s.year, kind: 'slighted', about: heir.id, weight: 10 });
-  ctx.emit('succession', { n: faith.successions }, { who: heir.id, ...(leader ? { prev: leader.id } : {}) });
+  s.counters.interregnum = 0;
+  for (const { c } of field.slice(1, 4)) if (c !== h && ambitious(c) && c.faithId === faith.id) remember(c, { year: s.year, kind: 'slighted', about: h.id, weight: 8 });
+  ctx.emit('succession', { n: faith.successions, band: acceptance.band }, { who: h.id, ...(prev ? { prev } : {}) });
   return true;
 }
 

@@ -16,9 +16,12 @@ import {
   type Role,
 } from '../engine/state';
 import { AXIS_LABEL } from './founding';
+import { loadContent } from '../engine/content';
+import { lineage } from '../engine/schism';
+import { victoryProgress } from '../engine/victory';
 import { h, select } from './dom';
 
-export type LedgerTab = 'faith' | 'people' | 'realms';
+export type LedgerTab = 'faith' | 'people' | 'realms' | 'rivals';
 
 export function renderFaith(s: GameState): HTMLElement {
   const f = playerFaith(s);
@@ -46,7 +49,56 @@ export function renderFaith(s: GameState): HTMLElement {
       h('tr', {}, h('th', {}, 'Axis'), h('th', {}, 'Now'), h('th', {}, 'Founding')),
       ...AXES.map((ax) => h('tr', {}, h('td', {}, AXIS_LABEL[ax][0]), h('td', {}, String(Math.round(f.doctrine[ax]))), h('td', {}, String(f.founding[ax])))),
     ),
+    h('h3', {}, `Victory: ${s.settings.victory} (${s.settings.length === 'long' ? 'the long chronicle' : 'Campaign 1'}, year ${s.year - s.startYear} of ${s.settings.maxYears})`),
+    h(
+      'table',
+      {},
+      ...victoryProgress(s).map((p) =>
+        h('tr', { class: p.path === s.settings.victory ? 'focus' : '' }, h('td', {}, p.label), h('td', {}, `${Math.round(Math.min(1, p.progress) * 100)}%`), h('td', { class: 'sub' }, p.detail)),
+      ),
+    ),
+    h('h3', {}, 'Institutions'),
+    s.institutions.filter((i) => i.faithId === f.id).length
+      ? h(
+          'table',
+          {},
+          ...s.institutions
+            .filter((i) => i.faithId === f.id)
+            .map((i) => {
+              const spec = loadContent().institutions[i.type];
+              return h('tr', {}, h('td', {}, spec.label), h('td', {}, s.regions.find((r) => r.id === i.regionId)!.name), h('td', {}, `stability ${Math.round(i.stability)}`), h('td', { class: 'sub' }, `upkeep ${spec.upkeep}; staff: ${s.characters.find((c) => c.id === i.staffId)?.name ?? 'none'}`));
+            }),
+        )
+      : h('p', { class: 'note' }, 'None yet.'),
     h('p', { class: 'note' }, 'Practices, factions and tension arrive with the doctrine and schism systems.'),
+  );
+}
+
+export function renderRivals(s: GameState): HTMLElement {
+  const f = playerFaith(s);
+  const movements = s.faiths.filter((x) => x.kind === 'movement' && !x.isPlayer);
+  const churches = s.faiths.filter((x) => x.kind === 'church');
+  const row = (x: (typeof s.faiths)[number]) => {
+    const leader = s.characters.find((c) => c.id === x.leaderId);
+    const fol = Math.round(followers(s, x.id));
+    return h(
+      'tr',
+      { id: `faith-${x.id}` },
+      h('td', {}, h('span', { style: `color:${x.colour}` }, '◉ '), h('strong', {}, x.name), x.parentId ? h('div', { class: 'sub' }, `broke from ${s.faiths.find((p) => p.id === x.parentId)?.name} in year ${x.foundedYear}`) : null),
+      h('td', {}, leader ? `${leader.name}${leader.status === 'dead' ? ' (dead)' : ''}` : '-'),
+      h('td', {}, x.kind === 'movement' ? fol.toLocaleString() : 'established'),
+      h('td', { class: 'sub' }, x.ai ? `${x.ai.aggression > 0.6 ? 'aggressive' : x.ai.aggression < 0.35 ? 'peaceable' : 'ambitious'}, ${x.ai.caution > 0.6 ? 'cautious' : 'bold'}; drift from us ${drift(x.doctrine, f.doctrine).toFixed(0)}%` : `doctrine ${drift(x.doctrine, f.doctrine).toFixed(0)}% from ours`),
+    );
+  };
+  return h(
+    'div',
+    { class: 'ledger' },
+    h('h3', {}, 'Rival movements'),
+    movements.length ? h('table', {}, ...movements.map(row)) : h('p', { class: 'note' }, 'None.'),
+    h('h3', {}, 'Churches'),
+    h('table', {}, ...churches.map(row)),
+    h('h3', {}, 'Lineage'),
+    h('pre', { class: 'lineage' }, lineage(s, f.id).join('\n')),
   );
 }
 
@@ -106,7 +158,7 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
       h('td', {}, isOurs ? ['member', 'circle', 'inner', 'leader'][c.rank] : ''),
       h('td', {}, isOurs && c.id !== f.leaderId ? `${loyaltyWord(loyaltyOf(c))} (${Math.round(loyaltyOf(c))})` : ''),
       h('td', { class: 'statline' }, `Cha ${c.stats.cha} Int ${c.stats.int} Dev ${c.stats.dev} Cun ${c.stats.cun} Res ${c.stats.res} Emp ${c.stats.emp} Hea ${c.stats.hea}`),
-      h('td', { class: 'sub' }, `${c.motives.join(', ')}; Mach ${traitHint(c, 'mach')}, Narc ${traitHint(c, 'narc')}, Ruth ${traitHint(c, 'ruth')}`),
+      h('td', { class: 'sub' }, `${c.motives.join(', ')}; Mach ${traitHint(c, 'mach')}, Narc ${traitHint(c, 'narc')}, Ruth ${traitHint(c, 'ruth')}${c.evidence ? `; suspicion ${Math.round(c.evidence)}` : ''}`),
     );
   });
   return h(
@@ -134,11 +186,11 @@ export function renderRealms(s: GameState, focus: string | null): HTMLElement {
         'section',
         { class: `realm ${focus === `realm:${realm.id}` ? 'focus' : ''}`, id: `realm-${realm.id}` },
         h('h3', {}, realm.name),
-        h('p', { class: 'sub' }, `${ruler ? ruler.name : 'No ruler'} · ${church.name} · Heat ${Math.round(heat)} (${band})`),
+        h('p', { class: 'sub' }, `${ruler ? ruler.name : 'No ruler'} · ${church.name} · Heat ${Math.round(heat)} (${band}) · ruler's favour ${Math.round(realm.favour[f.id] ?? 0)} · influence ${Math.round(realm.influence[f.id] ?? 0)}`),
         h(
           'table',
           {},
-          h('tr', {}, h('th', {}, 'Region'), h('th', {}, 'People'), h('th', {}, f.memberName), h('th', {}, 'Share')),
+          h('tr', {}, h('th', {}, 'Region'), h('th', {}, 'People'), h('th', {}, f.memberName), h('th', {}, 'Share'), h('th', {}, 'Rivals')),
           ...s.regions
             .filter((r) => r.realmId === realm.id)
             .map((r) => {
@@ -156,6 +208,15 @@ export function renderRealms(s: GameState, focus: string | null): HTMLElement {
                 h('td', {}, pop.toLocaleString()),
                 h('td', {}, Math.round(fol).toLocaleString()),
                 h('td', {}, `${((100 * fol) / pop).toFixed(1)}%`),
+                h(
+                  'td',
+                  { class: 'sub' },
+                  s.faiths
+                    .filter((x) => x.kind === 'movement' && !x.isPlayer && regionFollowers(s, r.id, x.id) >= 1)
+                    .map((x) => `${x.name} ${Math.round(regionFollowers(s, r.id, x.id))}`)
+                    .join(', '),
+                  ...s.institutions.filter((i) => i.regionId === r.id && i.faithId === f.id).map((i) => h('div', {}, `${loadContent().institutions[i.type].label} (${Math.round(i.stability)})`)),
+                ),
               );
             }),
         ),

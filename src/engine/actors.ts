@@ -5,6 +5,8 @@
 // replace the hard-coded responses.
 
 import { remember } from './characters';
+import { loadContent } from './content';
+import { regionEffects } from './institutions';
 import type { Ctx } from './ctx';
 import { contest, statMod } from './dice';
 import { publicness } from './growth';
@@ -57,12 +59,21 @@ export function heatTarget(s: GameState, realm: Realm, faithId: string): number 
   const church = s.faiths.find((f) => f.id === realm.churchId);
   const priest = charById(s, church?.leaderId);
   if (priest && priest.status === 'free') target += (priest.stats.cun / 20) * 15 * clamp(visiblePct, 0, 1);
+  // Rulers see institutions as a threat.
+  for (const r of s.regions) if (r.realmId === realm.id) target += regionEffects(s, loadContent(), r.id, faithId).heat;
   return clamp(target, 0, 100);
 }
 
 export function actorsStep(ctx: Ctx) {
   const { s, rng } = ctx;
   const faith = playerFaith(s);
+  // Heat toward AI movements (they face the same rulers; reactions stay off-screen for now).
+  for (const f of s.faiths)
+    if (f.kind === 'movement' && !f.isPlayer)
+      for (const realm of s.realms) {
+        const b = realm.heat[f.id] ?? 0;
+        realm.heat[f.id] = clamp(b + (heatTarget(s, realm, f.id) - b) * HEAT.response, 0, 100);
+      }
   for (const realm of s.realms) {
     const before = realm.heat[faith.id] ?? 0;
     const target = heatTarget(s, realm, faith.id);

@@ -7,6 +7,8 @@
 import { actionError, ALMS_COST, type PlayerAction } from '../engine/actions';
 import { loyaltyOf } from '../engine/characters';
 import { exposure } from '../engine/growth';
+import { loadContent } from '../engine/content';
+import { buildError } from '../engine/institutions';
 import { Rng } from '../engine/rng';
 import {
   activeMembers,
@@ -16,6 +18,7 @@ import {
   playerFaith,
   realmOfNode,
   regionById,
+  regionFollowers,
   type Character,
   type GameState,
   type Role,
@@ -92,13 +95,30 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (empty.length) options.push({ a: { type: 'move', charId: c.id, nodeId: regionById(s, rng.pick(empty)).nodeIds[0] }, score: 1.5 + rng.next() });
   }
 
+  // Build: a meeting house, then a granary or school, in the strongest region when coin allows.
+  const C = loadContent();
+  const strongest = [...s.regions].sort((a, b) => regionFollowers(s, b.id, faith.id) - regionFollowers(s, a.id, faith.id))[0];
+  for (const t of ['meetingHouse', 'granary', 'school', 'seminary', 'temple'] as const) {
+    if (s.coin < C.institutions[t].cost + 25) continue;
+    if (buildError(s, C, faith.id, t, strongest.id)) continue;
+    options.push({ a: { type: 'build', institution: t, regionId: strongest.id }, score: 1.2 + rng.next() });
+    break;
+  }
+  // Counter-intelligence: after clues, investigate the newest unproven convert; accuse at high suspicion.
+  const clues = s.log.filter((e) => e.kind === 'clue' && e.year >= s.year - 2).length;
+  if (clues) {
+    const suspects = members.filter((c) => c.id !== faith.leaderId && c.joinedYear > s.startYear).sort((a, b) => (b.evidence ?? 0) - (a.evidence ?? 0) || b.joinedYear - a.joinedYear);
+    const top = suspects[0];
+    if (top && (top.evidence ?? 0) >= 60) options.push({ a: { type: 'accuse', suspectId: top.id }, score: 2 + rng.next() });
+    else if (top) options.push({ a: { type: 'investigate', suspectId: rng.pick(suspects.slice(0, 3)).id }, score: 0.8 + clues * 0.3 + rng.next() });
+  }
   options.sort((a, b) => b.score - a.score);
   const chosen: PlayerAction[] = [];
   const usedChars = new Set<string>();
   for (const o of options) {
     if (chosen.length >= 2) break;
     if (actionError(s, o.a)) continue;
-    const who = 'charId' in o.a ? o.a.charId : undefined;
+    const who = 'charId' in o.a ? o.a.charId : 'suspectId' in o.a ? o.a.suspectId : undefined;
     if (who && usedChars.has(who)) continue;
     if (chosen.some((c) => c.type === o.a.type && c.type === 'lieLow')) continue;
     if (who) usedChars.add(who);

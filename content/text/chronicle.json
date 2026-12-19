@@ -130,13 +130,113 @@
     "The {members} of {realm} go quiet; the Vigil moves deeper into the dark.",
     "Orders go out in {realm}: no gatherings, no names."
   ],
-  "action.reward.rank": ["{who} is raised to a higher circle."],
-  "action.reward.coin": ["{who} receives a gift of coin."],
-  "action.reward.protection": ["{who} is promised the faith's protection."],
-  "action.reward.voice": ["{who} is given a voice in matters of doctrine."],
+  "action.reward.rank": [
+    "{who} is raised to a higher circle."
+  ],
+  "action.reward.coin": [
+    "{who} receives a gift of coin."
+  ],
+  "action.reward.protection": [
+    "{who} is promised the faith's protection."
+  ],
+  "action.reward.voice": [
+    "{who} is given a voice in matters of doctrine."
+  ],
   "action.move": [
     "{who} sets out for {where}.",
     "{who} takes the road to {where}."
   ],
-  "gameOver": ["The chronicle ends. {reason}"]
+  "gameOver": [
+    "The chronicle ends. {reason}"
+  ],
+  "rival.expand": [
+    "{rival} preach openly in {where}.",
+    "The {rival} gather a crowd in {where}."
+  ],
+  "rival.poach": [
+    "{rival} set up their lamps among our people in {where}.",
+    "In {where}, {who} of {rival} preaches to our own faithful."
+  ],
+  "rival.court": [
+    "{by} of {rival} has been seen in long conversation with {who}.",
+    "Rumour says {rival} have made {who} welcome at their table."
+  ],
+  "poach.lost": [
+    "Some {count} of our faithful have drifted to {rival}.",
+    "{rival} have drawn away {count} of the {members}."
+  ],
+  "poach.won": [
+    "Some {count} have left {rival} to join us.",
+    "{count} former followers of {rival} now keep our Vigil."
+  ],
+  "schism": [
+    "Schism. {who} leads some {count} out of the faith in {where}; they call themselves {name}.",
+    "The faith breaks: {who} founds {name}, and {count} follow."
+  ],
+  "contested.heir": [
+    "{victim} contests the succession, but {who} holds the circle.",
+    "The succession is fought over; {who} prevails over {victim}."
+  ],
+  "contested.challenger": [
+    "{who} outmanoeuvres the expected heir, {victim}, and claims the leadership.",
+    "A contested succession: {who} wins the circle from {victim}."
+  ],
+  "interregnum": [
+    "No one can hold the faith together. {who} is put forward and rejected; the faithful scatter.",
+    "The succession fails. Without a leader, the {members} drift away."
+  ],
+  "institution.built": [
+    "A {type} opens in {region}.",
+    "The {members} raise a {type} in {region}."
+  ],
+  "institution.shaky": [
+    "The {type} in {region} is struggling.",
+    "The {type} in {region} is falling into disrepair."
+  ],
+  "institution.seized": [
+    "Soldiers seize the {type} in {region}.",
+    "The {type} in {region} is taken by the authorities."
+  ],
+  "institution.abandoned": [
+    "The {type} in {region} is abandoned.",
+    "No one tends the {type} in {region} any more; it closes."
+  ],
+  "clue.leak": [
+    "The authorities of {realm} knew of the Vigil before it happened.",
+    "Someone has been talking: {realm}'s men were waiting."
+  ],
+  "clue.skim": [
+    "{amount} coin is missing from the common chest.",
+    "The accounts are short by {amount}."
+  ],
+  "clue.whisper": [
+    "Whispers set {who} against the leadership; no one knows where they started.",
+    "Someone has been filling {who}'s ears with poison."
+  ],
+  "exposed": [
+    "{who} is unmasked as an agent of {rival}, and driven out.",
+    "The evidence is overwhelming: {who} was a spy for {rival}."
+  ],
+  "accused": [
+    "{who} is accused of spying, and it is not true. The faithful remember.",
+    "An unjust accusation falls on {who}. Trust in the leadership cracks."
+  ],
+  "favour": [
+    "The ruler of {realm} begins to look kindly on the faith.",
+    "At court in {realm}, the faith's name is spoken with respect."
+  ],
+  "influence": [
+    "The teachings have entered the law and custom of {realm}.",
+    "In {realm}, even non-believers now live by our precepts."
+  ],
+  "action.build": [
+    "The {members} commission a new building in {region}."
+  ],
+  "action.investigate.triumph": [
+    "{by} investigates {who} and finds a great deal."
+  ],
+  "action.investigate": [
+    "{by} quietly looks into {who}.",
+    "{by} watches {who} and asks questions."
+  ]
 }

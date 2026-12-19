@@ -1,0 +1,10 @@
+{
+  "_note": "Institutions. cost: coin to build; upkeep: coin per year; staffRole: the role whose holder keeps it running (any free member works, the role works best). Effects are read by src/engine/institutions.ts. heat: extra Heat target in the realm (rulers see institutions as a threat). fervor: change to member fervor in the region per year (negative = institutionalisation).",
+  "institutions": {
+    "meetingHouse": { "label": "Meeting house", "cost": 20, "upkeep": 2, "staffRole": "organiser", "heat": 2, "fervor": 2, "retention": 0.3 },
+    "temple": { "label": "Temple", "cost": 60, "upkeep": 6, "staffRole": "preacher", "heat": 6, "fervor": -2, "appeal": { "traditionalist": 0.5, "statusSeeker": 0.4 }, "authorityPull": 0.05 },
+    "seminary": { "label": "Seminary", "cost": 45, "upkeep": 5, "staffRole": "theologian", "heat": 3, "fervor": -1, "preach": 0.04 },
+    "granary": { "label": "Granary", "cost": 35, "upkeep": 4, "staffRole": "healer", "heat": 1, "fervor": -1, "relief": 0.3 },
+    "school": { "label": "School", "cost": 40, "upkeep": 4, "staffRole": "theologian", "heat": 4, "fervor": -1, "influence": 4, "inheritance": 0.02 }
+  }
+}

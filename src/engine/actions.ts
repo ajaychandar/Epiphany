@@ -18,8 +18,12 @@ import {
   regionById,
   type Character,
   type GameState,
+  type InstitutionType,
   type Role,
 } from './state';
+import { build, buildError } from './institutions';
+import { accuse, investigate } from './agents';
+import { loadContent } from './content';
 
 export const ACTIONS_PER_YEAR = 2;
 export const ALMS_COST = 15;
@@ -34,7 +38,10 @@ export type PlayerAction =
   | { type: 'lieLow'; realmId: string }
   | { type: 'reward'; charId: string; kind: RewardKind }
   | { type: 'move'; charId: string; nodeId: string }
-  | { type: 'assign'; charId: string; role: Role | null };
+  | { type: 'assign'; charId: string; role: Role | null }
+  | { type: 'build'; institution: InstitutionType; regionId: string; staffId?: string }
+  | { type: 'investigate'; suspectId: string }
+  | { type: 'accuse'; suspectId: string };
 
 export function isFree(a: PlayerAction): boolean {
   return a.type === 'assign';
@@ -64,6 +71,15 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       const node = nodeById(s, a.nodeId);
       const from = regionById(s, who!.regionId);
       if (node.regionId !== from.id && !from.trade.includes(node.regionId)) return 'They can only travel one trade route per year.';
+      return null;
+    }
+    case 'build':
+      return buildError(s, loadContent(), faith.id, a.institution, a.regionId);
+    case 'investigate':
+    case 'accuse': {
+      const c = charById(s, a.suspectId);
+      if (!c || c.faithId !== faith.id || c.status === 'dead' || c.status === 'departed') return 'They are not one of us.';
+      if (c.id === faith.leaderId) return 'Not the leader.';
       return null;
     }
     default:
@@ -160,6 +176,14 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       c.role = a.role;
       return null;
     }
+    case 'build':
+      build(ctx, faith.id, a.institution, a.regionId, a.staffId);
+      return null;
+    case 'investigate':
+      return investigate(ctx, a.suspectId);
+    case 'accuse':
+      accuse(ctx, a.suspectId);
+      return null;
   }
 }
 

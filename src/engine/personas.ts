@@ -4,6 +4,7 @@
 // belongs to AND local exposure crosses its threshold (see growth.ts).
 
 import type { Content, PersonaSpec } from './content';
+import { regionEffects } from './institutions';
 import {
   AXES,
   PERSONAS,
@@ -82,7 +83,7 @@ export function appealVector(s: GameState, content: Content, node: NetNode, fait
     let a = appealOfDoctrine(spec, faith.doctrine) + needsScore(spec, met) - costOf(spec, faith.doctrine) - socialRisk(s, spec, node, faith);
     if (faith.kind === 'church') a += spec.establishment;
     return a;
-  });
+  }).map((a, i) => (faith.kind === 'movement' && s.institutions.length ? a + regionEffects(s, content, node.regionId, faith.id).appeal[i] : a));
 }
 
 /** Per-persona appeal advantage of a movement over the node's church. */

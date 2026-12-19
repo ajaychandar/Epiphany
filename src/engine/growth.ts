@@ -6,7 +6,8 @@
 
 import type { Ctx } from './ctx';
 import { neighbours } from './network';
-import { appealDelta } from './personas';
+import { appealDelta, appealVector } from './personas';
+import { regionEffects, type RegionEffects } from './institutions';
 import {
   PERSONAS,
   activeMembers,
@@ -31,6 +32,8 @@ export const GROWTH = {
   inflLo: 0.01,
   inflHi: 0.15,
   seekerChurn: 0.03,
+  /** Yearly rate at which uncommitted members drift to a better-suited rival movement. */
+  poachRate: 0.12,
   /** Members inside a cell are its loudest voices. */
   ownWeight: 2.0,
 };
@@ -91,6 +94,17 @@ export function spreadStep(ctx: Ctx) {
   for (const faith of s.faiths) {
     if (faith.kind !== 'movement') continue;
     applyRoles(ctx, faith);
+    const fx = new Map<string, RegionEffects>();
+    for (const r of s.regions) {
+      const e = regionEffects(s, content, r.id, faith.id);
+      fx.set(r.id, e);
+      if (e.preach || e.relief)
+        for (const id of r.nodeIds) {
+          const n = nodeById(s, id);
+          n.preach[faith.id] = (n.preach[faith.id] ?? 0) + e.preach;
+          n.relief[faith.id] = clamp((n.relief[faith.id] ?? 0) + e.relief, 0, 1);
+        }
+    }
     // Compute all flows from the same snapshot, then apply (order-independent).
     const updates: { node: NetNode; members: number[]; converts: number; leavers: number }[] = [];
     for (const node of s.nodes) {
@@ -114,7 +128,7 @@ export function spreadStep(ctx: Ctx) {
         if (PERSONAS[i] === 'struggler') threshold *= 1 - 0.6 * node.needs.hunger; // hunger lowers the bar
         const listen = sigmoid(GROWTH.steep * (E - threshold));
         const inflow = GROWTH.rateIn * free * Math.min(1, E) * listen * sigmoid(2 * delta[i]);
-        let outRate = GROWTH.rateOut * (1 - 0.7 * (fervor / 100)) * sigmoid(-2 * delta[i]);
+        let outRate = GROWTH.rateOut * (1 - 0.7 * (fervor / 100)) * sigmoid(-2 * delta[i]) * (1 - fx.get(node.regionId)!.retention);
         if (PERSONAS[i] === 'seeker') outRate += GROWTH.seekerChurn;
         const outflow = share * outRate;
         const slice = node.pop * node.personaMix[i];
@@ -128,7 +142,7 @@ export function spreadStep(ctx: Ctx) {
       const before = nodeShare(u.node, faith.id) * u.node.pop;
       u.node.members[faith.id] = u.members;
       const after = nodeShare(u.node, faith.id) * u.node.pop;
-      updateFervor(ctx, u.node, faith, before, u.converts, u.leavers);
+      updateFervor(ctx, u.node, faith, before, u.converts, u.leavers, fx.get(u.node.regionId)!.fervor);
       if (faith.isPlayer) {
         ctx.turn.converts[u.node.id] = u.converts;
         if (before < 25 && after >= 25) {
@@ -143,9 +157,53 @@ export function spreadStep(ctx: Ctx) {
       u.node.relief[faith.id] = (u.node.relief[faith.id] ?? 0) * 0.5;
     }
   }
+  poachStep(ctx);
 }
 
-function updateFervor(ctx: Ctx, node: NetNode, faith: Faith, before: number, converts: number, leavers: number) {
+/**
+ * Rival movements poach each other's members where both are present: members
+ * drift to whichever movement suits their persona better, in proportion to the
+ * rival's exposure and their own lack of commitment.
+ */
+export function poachStep(ctx: Ctx) {
+  const { s, content } = ctx;
+  const movements = s.faiths.filter((f) => f.kind === 'movement');
+  if (movements.length < 2) return;
+  const lost: Record<string, Record<string, number>> = {};
+  for (const node of s.nodes) {
+    const present = movements.filter((f) => nodeShare(node, f.id) > 0);
+    if (present.length < 2) continue;
+    const appeal = new Map(present.map((f) => [f.id, appealVector(s, content, node, f)]));
+    const exp = new Map(present.map((f) => [f.id, Math.min(1, exposure(s, node, f.id))]));
+    const flows: { from: string; to: string; i: number; x: number }[] = [];
+    for (const a of present)
+      for (const b of present) {
+        if (a === b) continue;
+        const ma = node.members[a.id];
+        const commit = 1 - (node.fervor[a.id] ?? 0) / 100;
+        for (let i = 0; i < ma.length; i++) {
+          const pull = sigmoid(2 * (appeal.get(b.id)![i] - appeal.get(a.id)![i]));
+          const x = GROWTH.poachRate * ma[i] * exp.get(b.id)! * pull * commit;
+          if (x > 0) flows.push({ from: a.id, to: b.id, i, x });
+        }
+      }
+    for (const f of flows) {
+      const take = Math.min(f.x, node.members[f.from][f.i]);
+      node.members[f.from][f.i] -= take;
+      node.members[f.to][f.i] = clamp(node.members[f.to][f.i] + take, 0, 1);
+      const people = take * node.pop * node.personaMix[f.i];
+      ((lost[f.from] ??= {})[f.to] ??= 0);
+      lost[f.from][f.to] += people;
+    }
+  }
+  const pid = s.playerFaithId;
+  for (const [to, n] of Object.entries(lost[pid] ?? {}))
+    if (n >= 20) ctx.emit('poach', { count: Math.round(n), dir: 'lost' }, { rival: to });
+  for (const [from, m] of Object.entries(lost))
+    if (from !== pid && (m[pid] ?? 0) >= 20) ctx.emit('poach', { count: Math.round(m[pid]), dir: 'won' }, { rival: from });
+}
+
+function updateFervor(ctx: Ctx, node: NetNode, faith: Faith, before: number, converts: number, leavers: number, institutionFervor = 0) {
   const { s, content } = ctx;
   const m = node.members[faith.id];
   const total = m.reduce((a, x, i) => a + x * node.personaMix[i], 0) * node.pop;
@@ -159,6 +217,8 @@ function updateFervor(ctx: Ctx, node: NetNode, faith: Faith, before: number, con
   target /= total;
   target += persecutionFervor(heatOf(s, realmOfNode(s, node).id, faith.id));
   target += faith.doctrine.strictness * 0.8; // costly signals screen out free-riders
+  // Institutions: local effect, and institutionalisation cools the whole faith.
+  target += institutionFervor - 0.5 * s.institutions.filter((i) => i.faithId === faith.id).length;
   for (const c of activeMembers(s, faith.id))
     if (c.nodeId === node.id && (c.role === 'preacher' || c.role === 'founder' || c.role === 'organiser'))
       target += (c.stats.dev - 8) * 0.6;

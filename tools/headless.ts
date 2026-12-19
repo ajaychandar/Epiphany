@@ -6,7 +6,7 @@
 
 import { autoplay } from '../src/ai/autoplayer';
 import { newGame, playYear } from '../src/engine/loop';
-import { charById, drift, followers, playerFaith, PERSONAS, type GameState, type SimEvent } from '../src/engine/state';
+import { charById, drift, followers, playerFaith, PERSONAS, VICTORY_PATHS, type GameState, type SimEvent } from '../src/engine/state';
 import { renderEvent } from '../src/text/templates';
 
 function arg(name: string, dflt: string): string {
@@ -17,6 +17,8 @@ const RUNS = Number(arg('runs', '1000'));
 const YEARS = Number(arg('years', '40'));
 const SEED = arg('seed', 'epiphany');
 const VERBOSE = process.argv.includes('--verbose');
+const LENGTH = arg('length', 'campaign1') as 'campaign1' | 'long';
+const PATH = arg('path', 'mixed');
 
 interface RunReport {
   seed: string;
@@ -36,6 +38,18 @@ interface RunReport {
   dominantRegion: string;
   finalFollowers: number;
   peakFollowers: number;
+  path: string;
+  schisms: { year: number; cause: string; who: string }[];
+  poachedLost: number;
+  poachedWon: number;
+  rivalFinal: number;
+  institutionsBuilt: number;
+  institutionsLost: number;
+  agentsExposed: number;
+  wrongAccusations: number;
+  clues: number;
+  interregnums: number;
+  contested: number;
 }
 
 function causeOf(s: GameState, ev: SimEvent): string {
@@ -49,8 +63,10 @@ function causeOf(s: GameState, ev: SimEvent): string {
   return reasons.join(', ');
 }
 
-function runOne(seed: string): RunReport {
-  const s = newGame({ seed });
+function runOne(seed: string, i: number): RunReport {
+  const path = PATH === 'mixed' ? VICTORY_PATHS[i % VICTORY_PATHS.length] : (PATH as (typeof VICTORY_PATHS)[number]);
+  const s = newGame({ seed, length: LENGTH, victory: path });
+  const extra = { schisms: [] as RunReport['schisms'], poachedLost: 0, poachedWon: 0, institutionsBuilt: 0, institutionsLost: 0, agentsExposed: 0, wrongAccusations: 0, clues: 0, interregnums: 0, contested: 0 };
   const fid = s.playerFaithId;
   const followersByYear = [Math.round(followers(s, fid))];
   let heat70Year: number | null = null;
@@ -60,7 +76,7 @@ function runOne(seed: string): RunReport {
   let martyrs = 0;
   let arrests = 0;
   const boldness = (Number.parseInt(seed.replace(/\D/g, '') || '0', 10) % 5) / 4; // vary play style across seeds
-  for (let y = 0; y < YEARS && !s.outcome; y++) {
+  for (let y = 0; y < Math.max(YEARS, 0) && !s.outcome; y++) {
     const events = playYear(s, autoplay(s, { boldness }));
     const h = s.history.at(-1)!;
     followersByYear.push(h.followers);
@@ -74,6 +90,15 @@ function runOne(seed: string): RunReport {
         if (ev.data.kind === 'heresy' && !firstHeresy) firstHeresy = { year: ev.year, who: c?.name ?? '?', cause: causeOf(s, ev) };
       }
       if (ev.kind === 'martyr') martyrs++;
+      if (ev.kind === 'schism') extra.schisms.push({ year: ev.year, cause: String(ev.data.cause), who: charById(s, ev.refs?.who)?.name ?? '?' });
+      if (ev.kind === 'poach') ev.data.dir === 'lost' ? (extra.poachedLost += Number(ev.data.count)) : (extra.poachedWon += Number(ev.data.count));
+      if (ev.kind === 'institution' && ev.data.event === 'built') extra.institutionsBuilt++;
+      if (ev.kind === 'institution' && (ev.data.event === 'seized' || ev.data.event === 'abandoned')) extra.institutionsLost++;
+      if (ev.kind === 'exposed') extra.agentsExposed++;
+      if (ev.kind === 'accused') extra.wrongAccusations++;
+      if (ev.kind === 'clue') extra.clues++;
+      if (ev.kind === 'interregnum') extra.interregnums++;
+      if (ev.kind === 'contested') extra.contested++;
       if (ev.kind === 'arrest') arrests++;
     }
   }
@@ -106,6 +131,9 @@ function runOne(seed: string): RunReport {
     dominantRegion,
     finalFollowers: followersByYear.at(-1)!,
     peakFollowers: Math.max(...followersByYear),
+    path,
+    ...extra,
+    rivalFinal: Math.round(s.faiths.filter((x) => x.kind === 'movement' && !x.isPlayer).reduce((a, x) => a + followers(s, x.id), 0)),
   };
 }
 
@@ -126,10 +154,10 @@ const bucket = (n: number) => (n < 100 ? '<100' : n < 1000 ? '<1k' : n < 5000 ? 
 
 const t0 = Date.now();
 const reports: RunReport[] = [];
-for (let i = 0; i < RUNS; i++) reports.push(runOne(RUNS === 1 ? SEED : `${SEED}-${i}`));
+for (let i = 0; i < RUNS; i++) reports.push(runOne(RUNS === 1 ? SEED : `${SEED}-${i}`, i));
 const ms = Date.now() - t0;
 
-console.log(`\nEpiphany headless: ${RUNS} runs x up to ${YEARS} years  (${ms} ms, ${(ms / RUNS).toFixed(1)} ms/run)\n`);
+console.log(`\nEpiphany headless (${LENGTH}, path ${PATH}): ${RUNS} runs x up to ${YEARS} years  (${ms} ms, ${(ms / RUNS).toFixed(1)} ms/run)\n`);
 
 console.log('Followers by year (mean / median / p10-p90, alive runs carry last value)');
 for (let y = 0; y <= YEARS; y += 5) {
@@ -157,6 +185,18 @@ console.log('\nDominant persona among members: ' + tally(reports.map((r) => r.do
 console.log('Dominant region:                ' + tally(reports.map((r) => r.dominantRegion)).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));
 console.log(`Doctrine drift: mean ${mean(reports.map((r) => r.drift)).toFixed(1)}%  (doctrine morphing not built yet)`);
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);
+
+const sch = reports.filter((r) => r.schisms.length);
+console.log(`\nSchisms (breakaway faiths): ${pct(sch.length / RUNS)} of runs; causes: ` + tally(reports.flatMap((r) => r.schisms.map((x) => x.cause))).map(([k, n]) => `${k} ${n}`).join(', ') + `; median first year ${quant(sch.map((r) => r.schisms[0].year), 0.5)}`);
+console.log(`Rival movements: poached from us ${Math.round(mean(reports.map((r) => r.poachedLost)))} / we poached ${Math.round(mean(reports.map((r) => r.poachedWon)))} per run; rival followers at end ${Math.round(mean(reports.map((r) => r.rivalFinal)))}`);
+console.log(`Successions: contested ${mean(reports.map((r) => r.contested)).toFixed(2)}/run, failed (interregnum years) ${mean(reports.map((r) => r.interregnums)).toFixed(2)}/run`);
+console.log(`Institutions: built ${mean(reports.map((r) => r.institutionsBuilt)).toFixed(2)}/run, lost ${mean(reports.map((r) => r.institutionsLost)).toFixed(2)}/run`);
+console.log(`Saboteurs: clues ${mean(reports.map((r) => r.clues)).toFixed(2)}/run, agents exposed ${mean(reports.map((r) => r.agentsExposed)).toFixed(2)}/run, wrong accusations ${mean(reports.map((r) => r.wrongAccusations)).toFixed(2)}/run`);
+console.log('Outcome by chosen path:');
+for (const p of [...new Set(reports.map((r) => r.path))]) {
+  const rs = reports.filter((r) => r.path === p);
+  console.log(`  ${p.padEnd(10)} ` + tally(rs.map((r) => r.outcome)).map(([k, n]) => `${k} ${pct(n / rs.length)}`).join(', '));
+}
 
 console.log('\nHow games ended: ' + tally(reports.map((r) => r.outcome)).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));
 const died = reports.filter((r) => r.outcome === 'crushed' || r.outcome === 'dissolved');

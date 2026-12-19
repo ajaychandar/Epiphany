@@ -2,43 +2,436 @@
   "_note": "Campaign 1: the Vael Basin. Names, stats and the founding doctrine are placeholders the designer can change. Stats 1-20. hea = Health; dark traits (mach, narc, ruth) start hidden from the player. faith 'player' means the player's faith; any other value is a church id. node is a node name within the character's region.",
   "startYear": 1,
   "coin": 30,
-  "heat": { "vael": 25 },
+  "heat": {
+    "vael": 25
+  },
   "faith": {
     "id": "waking",
     "name": "the Waking",
     "memberName": "Wakers",
     "colour": "#8a3324",
-    "doctrine": { "cosmology": -8, "presence": -3, "afterlife": -2, "ethics": -3, "authority": -2, "revelation": 4, "strictness": 3, "exclusivity": 2, "wealth": -4, "state": -6, "outreach": 3, "secrecy": 6 }
+    "doctrine": {
+      "cosmology": -8,
+      "presence": -3,
+      "afterlife": -2,
+      "ethics": -3,
+      "authority": -2,
+      "revelation": 4,
+      "strictness": 3,
+      "exclusivity": 2,
+      "wealth": -4,
+      "state": -6,
+      "outreach": 3,
+      "secrecy": 6
+    }
   },
   "seedFollowers": [
-    { "region": "hollin", "node": "the Quarry", "count": 70, "fervor": 70 },
-    { "region": "hollin", "node": "Hollin Cross", "count": 15, "fervor": 55 },
-    { "region": "merrow", "node": "the Docks", "count": 45, "fervor": 60 }
+    {
+      "region": "hollin",
+      "node": "the Quarry",
+      "count": 70,
+      "fervor": 70
+    },
+    {
+      "region": "hollin",
+      "node": "Hollin Cross",
+      "count": 15,
+      "fervor": 55
+    },
+    {
+      "region": "merrow",
+      "node": "the Docks",
+      "count": 45,
+      "fervor": 60
+    }
   ],
   "cast": [
-    { "id": "ilsar", "name": "Ilsar Venn", "title": "ex-Temple priest", "age": 45, "region": "hollin", "node": "Hollin Cross", "cls": "middling", "occupation": "priest", "persona": "seeker",
-      "stats": { "cha": 16, "int": 15, "dev": 14, "cun": 12, "res": 15, "emp": 13, "hea": 13 }, "dark": { "mach": 7, "narc": 9, "ruth": 6 },
-      "motives": ["belief", "revenge", "status"], "faith": "player", "role": "founder", "rank": 3, "tags": ["founder", "wanted"] },
-    { "id": "marra", "name": "Marra", "title": "dock widow", "age": 50, "region": "merrow", "node": "the Docks", "cls": "poor", "occupation": "net-mender", "persona": "struggler",
-      "stats": { "cha": 14, "int": 9, "dev": 16, "cun": 8, "res": 13, "emp": 17, "hea": 11 }, "dark": { "mach": 4, "narc": 5, "ruth": 3 },
-      "motives": ["belonging", "family", "belief"], "faith": "player", "role": "preacher", "rank": 2, "kin": ["teo"], "tags": ["dawn-circle"] },
-    { "id": "dovan", "name": "Dovan", "title": "Keeper of the Vigil", "age": 31, "region": "hollin", "node": "the Quarry", "cls": "poor", "occupation": "stonecutter", "persona": "zealot",
-      "stats": { "cha": 11, "int": 10, "dev": 18, "cun": 9, "res": 17, "emp": 6, "hea": 15 }, "dark": { "mach": 9, "narc": 12, "ruth": 14 },
-      "motives": ["belief", "status", "power"], "faith": "player", "role": "preacher", "rank": 2, "tags": ["vigil"] },
-    { "id": "teo", "name": "Teo", "title": "dockworker", "age": 19, "region": "merrow", "node": "the Docks", "cls": "poor", "occupation": "dockworker", "persona": "seeker",
-      "stats": { "cha": 10, "int": 8, "dev": 13, "cun": 7, "res": 9, "emp": 12, "hea": 16 }, "dark": { "mach": 5, "narc": 8, "ruth": 5 },
-      "motives": ["belonging", "family", "status"], "faith": "player", "role": null, "rank": 0, "kin": ["marra"], "tags": [] },
-    { "id": "bram", "name": "Bram", "title": "Hollin headman", "age": 52, "region": "hollin", "node": "Wennick", "cls": "middling", "occupation": "headman", "persona": "pragmatist",
-      "stats": { "cha": 15, "int": 11, "dev": 9, "cun": 13, "res": 14, "emp": 12, "hea": 11 }, "dark": { "mach": 11, "narc": 11, "ruth": 9 },
-      "motives": ["family", "power", "status"], "faith": "player", "role": "recruiter", "rank": 1, "tags": ["headman"] },
-    { "id": "spicer", "name": "Cassel Orne", "title": "Merrow spice trader", "age": 40, "region": "merrow", "node": "Spice Row", "cls": "wealthy", "occupation": "spice trader", "persona": "statusSeeker",
-      "stats": { "cha": 12, "int": 14, "dev": 6, "cun": 15, "res": 9, "emp": 8, "hea": 13 }, "dark": { "mach": 15, "narc": 13, "ruth": 10 },
-      "motives": ["status", "wealth", "power"], "faith": "player", "role": "patron", "rank": 1, "tags": ["patron"] },
-    { "id": "aurenne", "name": "Aurenne", "title": "High Priestess of the Ashen Temple", "age": 58, "region": "temple-lands", "node": "Ashen Close", "cls": "elite", "occupation": "high priestess", "persona": "traditionalist",
-      "stats": { "cha": 15, "int": 17, "dev": 12, "cun": 18, "res": 16, "emp": 7, "hea": 12 }, "dark": { "mach": 17, "narc": 14, "ruth": 15 },
-      "motives": ["power", "belief", "order"], "faith": "ashen", "role": null, "rank": 3, "tags": ["antagonist", "church-leader"] },
-    { "id": "duke", "name": "Duke Orlen of Vael", "title": "Duke of Vael", "age": 47, "region": "merrow", "node": "Saltgate", "cls": "elite", "occupation": "ruler", "persona": "pragmatist",
-      "stats": { "cha": 10, "int": 11, "dev": 8, "cun": 12, "res": 11, "emp": 9, "hea": 12 }, "dark": { "mach": 13, "narc": 12, "ruth": 11 },
-      "motives": ["order", "revenue", "status"], "faith": "ashen", "role": null, "rank": 3, "tags": ["ruler"] }
-  ]
+    {
+      "id": "ilsar",
+      "name": "Ilsar Venn",
+      "title": "ex-Temple priest",
+      "age": 45,
+      "region": "hollin",
+      "node": "Hollin Cross",
+      "cls": "middling",
+      "occupation": "priest",
+      "persona": "seeker",
+      "stats": {
+        "cha": 16,
+        "int": 15,
+        "dev": 14,
+        "cun": 12,
+        "res": 15,
+        "emp": 13,
+        "hea": 13
+      },
+      "dark": {
+        "mach": 7,
+        "narc": 9,
+        "ruth": 6
+      },
+      "motives": [
+        "belief",
+        "revenge",
+        "status"
+      ],
+      "faith": "player",
+      "role": "founder",
+      "rank": 3,
+      "tags": [
+        "founder",
+        "wanted"
+      ]
+    },
+    {
+      "id": "marra",
+      "name": "Marra",
+      "title": "dock widow",
+      "age": 50,
+      "region": "merrow",
+      "node": "the Docks",
+      "cls": "poor",
+      "occupation": "net-mender",
+      "persona": "struggler",
+      "stats": {
+        "cha": 14,
+        "int": 9,
+        "dev": 16,
+        "cun": 8,
+        "res": 13,
+        "emp": 17,
+        "hea": 11
+      },
+      "dark": {
+        "mach": 4,
+        "narc": 5,
+        "ruth": 3
+      },
+      "motives": [
+        "belonging",
+        "family",
+        "belief"
+      ],
+      "faith": "player",
+      "role": "preacher",
+      "rank": 2,
+      "kin": [
+        "teo"
+      ],
+      "tags": [
+        "dawn-circle"
+      ]
+    },
+    {
+      "id": "dovan",
+      "name": "Dovan",
+      "title": "Keeper of the Vigil",
+      "age": 31,
+      "region": "hollin",
+      "node": "the Quarry",
+      "cls": "poor",
+      "occupation": "stonecutter",
+      "persona": "zealot",
+      "stats": {
+        "cha": 11,
+        "int": 10,
+        "dev": 18,
+        "cun": 9,
+        "res": 17,
+        "emp": 6,
+        "hea": 15
+      },
+      "dark": {
+        "mach": 9,
+        "narc": 12,
+        "ruth": 14
+      },
+      "motives": [
+        "belief",
+        "status",
+        "power"
+      ],
+      "faith": "player",
+      "role": "preacher",
+      "rank": 2,
+      "tags": [
+        "vigil"
+      ]
+    },
+    {
+      "id": "teo",
+      "name": "Teo",
+      "title": "dockworker",
+      "age": 19,
+      "region": "merrow",
+      "node": "the Docks",
+      "cls": "poor",
+      "occupation": "dockworker",
+      "persona": "seeker",
+      "stats": {
+        "cha": 10,
+        "int": 8,
+        "dev": 13,
+        "cun": 7,
+        "res": 9,
+        "emp": 12,
+        "hea": 16
+      },
+      "dark": {
+        "mach": 5,
+        "narc": 8,
+        "ruth": 5
+      },
+      "motives": [
+        "belonging",
+        "family",
+        "status"
+      ],
+      "faith": "player",
+      "role": null,
+      "rank": 0,
+      "kin": [
+        "marra"
+      ],
+      "tags": []
+    },
+    {
+      "id": "bram",
+      "name": "Bram",
+      "title": "Hollin headman",
+      "age": 52,
+      "region": "hollin",
+      "node": "Wennick",
+      "cls": "middling",
+      "occupation": "headman",
+      "persona": "pragmatist",
+      "stats": {
+        "cha": 15,
+        "int": 11,
+        "dev": 9,
+        "cun": 13,
+        "res": 14,
+        "emp": 12,
+        "hea": 11
+      },
+      "dark": {
+        "mach": 11,
+        "narc": 11,
+        "ruth": 9
+      },
+      "motives": [
+        "family",
+        "power",
+        "status"
+      ],
+      "faith": "player",
+      "role": "recruiter",
+      "rank": 1,
+      "tags": [
+        "headman"
+      ]
+    },
+    {
+      "id": "spicer",
+      "name": "Cassel Orne",
+      "title": "Merrow spice trader",
+      "age": 40,
+      "region": "merrow",
+      "node": "Spice Row",
+      "cls": "wealthy",
+      "occupation": "spice trader",
+      "persona": "statusSeeker",
+      "stats": {
+        "cha": 12,
+        "int": 14,
+        "dev": 6,
+        "cun": 15,
+        "res": 9,
+        "emp": 8,
+        "hea": 13
+      },
+      "dark": {
+        "mach": 15,
+        "narc": 13,
+        "ruth": 10
+      },
+      "motives": [
+        "status",
+        "wealth",
+        "power"
+      ],
+      "faith": "player",
+      "role": "patron",
+      "rank": 1,
+      "tags": [
+        "patron"
+      ]
+    },
+    {
+      "id": "aurenne",
+      "name": "Aurenne",
+      "title": "High Priestess of the Ashen Temple",
+      "age": 58,
+      "region": "temple-lands",
+      "node": "Ashen Close",
+      "cls": "elite",
+      "occupation": "high priestess",
+      "persona": "traditionalist",
+      "stats": {
+        "cha": 15,
+        "int": 17,
+        "dev": 12,
+        "cun": 18,
+        "res": 16,
+        "emp": 7,
+        "hea": 12
+      },
+      "dark": {
+        "mach": 17,
+        "narc": 14,
+        "ruth": 15
+      },
+      "motives": [
+        "power",
+        "belief",
+        "order"
+      ],
+      "faith": "ashen",
+      "role": null,
+      "rank": 3,
+      "tags": [
+        "antagonist",
+        "church-leader"
+      ]
+    },
+    {
+      "id": "duke",
+      "name": "Duke Orlen of Vael",
+      "title": "Duke of Vael",
+      "age": 47,
+      "region": "merrow",
+      "node": "Saltgate",
+      "cls": "elite",
+      "occupation": "ruler",
+      "persona": "pragmatist",
+      "stats": {
+        "cha": 10,
+        "int": 11,
+        "dev": 8,
+        "cun": 12,
+        "res": 11,
+        "emp": 9,
+        "hea": 12
+      },
+      "dark": {
+        "mach": 13,
+        "narc": 12,
+        "ruth": 11
+      },
+      "motives": [
+        "order",
+        "revenue",
+        "status"
+      ],
+      "faith": "ashen",
+      "role": null,
+      "rank": 3,
+      "tags": [
+        "ruler"
+      ]
+    }
+  ],
+  "rivals": [
+    {
+      "faith": {
+        "id": "lamplight",
+        "name": "the Lamplighters",
+        "memberName": "Lamplighters",
+        "colour": "#c08a1e",
+        "doctrine": {
+          "cosmology": 2,
+          "presence": 7,
+          "afterlife": 5,
+          "ethics": 4,
+          "authority": 1,
+          "revelation": 6,
+          "strictness": -3,
+          "exclusivity": -2,
+          "wealth": 3,
+          "state": -1,
+          "outreach": 7,
+          "secrecy": -4
+        }
+      },
+      "seedFollowers": [
+        {
+          "region": "merrow",
+          "node": "Old Quay",
+          "count": 90,
+          "fervor": 60
+        },
+        {
+          "region": "merrow",
+          "node": "Chandlers' Hill",
+          "count": 30,
+          "fervor": 50
+        }
+      ],
+      "leader": {
+        "id": "sefa",
+        "name": "Sefa Lorn",
+        "title": "lamp-maker and healer",
+        "age": 38,
+        "region": "merrow",
+        "node": "Old Quay",
+        "cls": "middling",
+        "occupation": "lamp-maker",
+        "persona": "seeker",
+        "stats": {
+          "cha": 15,
+          "int": 12,
+          "dev": 13,
+          "cun": 14,
+          "res": 12,
+          "emp": 14,
+          "hea": 14
+        },
+        "dark": {
+          "mach": 12,
+          "narc": 11,
+          "ruth": 8
+        },
+        "motives": [
+          "belief",
+          "status",
+          "power"
+        ],
+        "faith": "lamplight",
+        "role": "founder",
+        "rank": 3,
+        "tags": [
+          "rival-leader"
+        ]
+      },
+      "traits": {
+        "aggression": 0.6,
+        "caution": 0.4
+      }
+    }
+  ],
+  "victoryPaths": {
+    "endurance": {
+      "campaign1": 3,
+      "long": 5
+    },
+    "dominance": 0.6,
+    "fidelityShare": 0.25,
+    "fidelityDrift": 30,
+    "patronageShare": 0.25,
+    "influenceRealms": 3
+  },
+  "lengths": {
+    "campaign1": 30,
+    "long": 200
+  }
 }

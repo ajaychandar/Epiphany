@@ -8,6 +8,10 @@
 //  8. Succession, new characters, win and loss
 
 import { actorsStep } from './actors';
+import { agentsStep, plantAgents } from './agents';
+import { rivalAiStep } from '../ai/utility';
+import { institutionDrift, institutionsStep } from './institutions';
+import { checkOutcome, favourInfluenceStep } from './victory';
 import { ACTIONS_PER_YEAR, isFree, resolveAction, type PlayerAction } from './actions';
 import { charactersStep } from './characters';
 import { loadContent } from './content';
@@ -20,15 +24,12 @@ import {
   charById,
   fervor,
   followers,
-  nodeShare,
   playerFaith,
   type GameState,
-  type Outcome,
   type SimEvent,
 } from './state';
 import { createGame, type NewGameOptions } from './world';
 
-export const WIN = { endurance: 3, dominanceRegions: 0.6, dissolvedYears: 8, dissolvedFervor: 20 };
 
 export function newGame(opts: NewGameOptions): GameState {
   const s = createGame(opts);
@@ -71,18 +72,24 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   }
   // 4. Spread.
   spreadStep(ctx);
-  // 5. Morph: TODO (member pull, visions).
+  // 5. Morph: TODO (member pull, visions). Institutions already pull toward hierarchy.
   // 6. Characters.
   const leader = charById(s, faith.leaderId);
   ctx.turn.leaderless = !leader || leader.status !== 'free';
   charactersStep(ctx);
+  agentsStep(ctx);
   // 7. Rival actors.
   actorsStep(ctx);
-  // 8. Succession, generations, treasury, end checks.
+  rivalAiStep(ctx);
+  plantAgents(ctx);
+  favourInfluenceStep(ctx);
+  // 8. Succession, generations, institutions, treasury, end checks.
   const hasLeader = successionStep(ctx);
   replaceDeadPowers(ctx);
   newConvertsStep(ctx);
+  institutionDrift(ctx);
   treasuryStep(ctx);
+  institutionsStep(ctx);
   recordStats(s);
   const outcome = hasLeader ? checkOutcome(s) : { kind: 'crushed' as const, reason: 'The leadership was wiped out with no one to succeed.' };
   if (outcome) {
@@ -113,27 +120,5 @@ export function recordStats(s: GameState) {
   });
 }
 
-export function checkOutcome(s: GameState): Outcome | null {
-  const f = playerFaith(s);
-  const total = followers(s, f.id);
-  if (total < 1) return { kind: 'crushed', reason: 'The last of the faithful are gone.' };
-  const fv = fervor(s, f.id);
-  s.counters.lowFervorYears = fv < WIN.dissolvedFervor ? s.counters.lowFervorYears + 1 : 0;
-  if (s.counters.lowFervorYears >= WIN.dissolvedYears)
-    return { kind: 'dissolved', reason: `Fervor stayed under ${WIN.dissolvedFervor} for ${WIN.dissolvedYears} years; the faith faded into folk custom.` };
-  let majority = 0;
-  for (const r of s.regions) {
-    let fol = 0;
-    let pop = 0;
-    for (const id of r.nodeIds) {
-      const n = s.nodes.find((x) => x.id === id)!;
-      fol += nodeShare(n, f.id) * n.pop;
-      pop += n.pop;
-    }
-    if (fol / pop > 0.5) majority++;
-  }
-  if (majority / s.regions.length >= WIN.dominanceRegions)
-    return { kind: 'dominance', reason: `The faith holds a majority in ${majority} of ${s.regions.length} regions.` };
-  if (f.successions >= WIN.endurance) return { kind: 'endurance', reason: `The faith has survived ${f.successions} successions.` };
-  return null;
-}
+
+export { checkOutcome };

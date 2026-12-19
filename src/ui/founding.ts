@@ -2,9 +2,9 @@
 
 import { loadContent } from '../engine/content';
 import { listenReadout } from '../engine/personas';
-import { AXES, type Axis, type Doctrine } from '../engine/state';
+import { AXES, type Axis, type CampaignLength, type Doctrine, type VictoryPath } from '../engine/state';
 import { createGame, type NewGameOptions } from '../engine/world';
-import { h } from './dom';
+import { h, select } from './dom';
 
 const AXIS_LABEL: Record<Axis, [string, string, string]> = {
   cosmology: ['Cosmology', 'No gods', 'Many gods'],
@@ -31,6 +31,8 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
     memberName: camp.faith.memberName,
     colour: camp.faith.colour,
   };
+  let victory: VictoryPath = 'endurance';
+  let length: CampaignLength = 'campaign1';
   // A preview world to score appeal against (Vael only).
   let preview = createGame({ seed: opts.seed });
   const readout = h('div', { class: 'readout' });
@@ -103,10 +105,39 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
       text('Its members are called', 'memberName'),
       text('Faith colour', 'colour'),
       text('World seed', 'seed'),
+      h(
+        'label',
+        { class: 'field' },
+        'Victory path',
+        select(
+          [
+            { value: 'endurance', label: 'Endurance: survive successions of leadership' },
+            { value: 'dominance', label: 'Dominance: a majority in 60% of regions' },
+            { value: 'patronage', label: 'Patronage: a ruler adopts the faith' },
+            { value: 'influence', label: 'Influence: tenets enter the law of 3 realms' },
+            { value: 'fidelity', label: 'Fidelity: 25% of the world, drift under 30%' },
+          ],
+          victory,
+          (v) => (victory = v as VictoryPath),
+        ),
+      ),
+      h(
+        'label',
+        { class: 'field' },
+        'Length',
+        select(
+          [
+            { value: 'campaign1', label: `Campaign 1: the Vael Basin (${camp.lengths.campaign1} years)` },
+            { value: 'long', label: `The long chronicle (${camp.lengths.long} years)` },
+          ],
+          length,
+          (v) => (length = v as CampaignLength),
+        ),
+      ),
       h('h2', {}, 'Doctrine'),
       h('div', { class: 'sliders' }, ...sliders),
       readout,
-      h('button', { class: 'primary', onclick: () => onStart({ ...opts, seed: opts.seed || 'seed', doctrine: { ...doctrine } }) }, 'Begin the chronicle'),
+      h('button', { class: 'primary', onclick: () => onStart({ ...opts, seed: opts.seed || 'seed', doctrine: { ...doctrine }, victory, length }) }, 'Begin the chronicle'),
     ),
   );
   updateReadout();

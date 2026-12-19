@@ -7,6 +7,7 @@ import type { Ctx } from './ctx';
 import { contest, statMod } from './dice';
 import { NameGen } from './names';
 import { appealOfDoctrine } from './personas';
+import { breakaway } from './schism';
 import type { Rng } from './rng';
 import {
   DARK,
@@ -378,19 +379,30 @@ export function betray(ctx: Ctx, c: Character, kind: BetrayalKind, opening: stri
     }
     case 'defect': {
       reveal(ctx, c, 'mach', 1);
-      c.faithId = realm.churchId;
-      leaveFaith(ctx, c, clamp(0.04 + statMod(c.stats.cha) * 0.02 + c.rank * 0.03, 0.01, 0.2));
-      ctx.emit('betrayal', base, { who: c.id, church: realm.churchId });
+      // Courted by a rival movement? Go there, and take followers with you.
+      const courtedBy = c.tags.find((t) => t.startsWith('courted:'))?.slice(8);
+      const rival = courtedBy ? s.faiths.find((f) => f.id === courtedBy && f.kind === 'movement') : undefined;
+      const share = clamp(0.04 + statMod(c.stats.cha) * 0.02 + c.rank * 0.03, 0.01, 0.2);
+      if (rival) {
+        const m = node.members[faith.id];
+        const r = node.members[rival.id];
+        if (m && r) for (let i = 0; i < m.length; i++) (r[i] = clamp(r[i] + m[i] * share, 0, 1));
+        c.faithId = rival.id;
+      } else c.faithId = realm.churchId;
+      leaveFaith(ctx, c, share);
+      c.status = 'free';
+      ctx.emit('betrayal', base, { who: c.id, church: rival?.id ?? realm.churchId });
       break;
     }
     case 'heresy': {
       reveal(ctx, c, 'narc', 2);
-      // Thin version until the schism system lands: the heresiarch leaves with a following.
+      // The heresiarch walks out and founds a breakaway movement.
       const share = clamp(0.08 + statMod(c.stats.cha) * 0.03 + c.rank * 0.04, 0.03, 0.35);
       base.share = Math.round(share * 100);
-      c.tags.push('heresiarch');
-      leaveFaith(ctx, c, share);
       ctx.emit('betrayal', base, { who: c.id, where: node.id });
+      for (const o of activeMembers(s, faith.id))
+        if (o.id !== c.id) remember(o, { year: s.year, kind: o.kin.includes(c.id) ? 'grief' : 'betrayed', about: c.id, weight: 2 });
+      breakaway(ctx, c, faith, share, 'heresy');
       break;
     }
     case 'coup': {

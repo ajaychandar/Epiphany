@@ -2,11 +2,15 @@
 
 import { autoplay } from '../ai/autoplayer';
 import { ACTIONS_PER_YEAR, ALMS_COST, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
-import { activeMembers, charById, nodeById, playerFaith, regionById, type GameState } from '../engine/state';
+import { INSTITUTION_TYPES, activeMembers, charById, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType } from '../engine/state';
+import { loadContent } from '../engine/content';
 import { h, select } from './dom';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse';
 const KIND_LABEL: Record<Kind, string> = {
+  build: 'Build an institution',
+  investigate: 'Investigate someone',
+  accuse: 'Accuse someone of spying',
   preach: 'Preach',
   alms: `Give alms (${ALMS_COST} coin)`,
   lieLow: 'Lie low',
@@ -29,6 +33,12 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `${who} travels to ${nodeById(s, a.nodeId).name}`;
     case 'assign':
       return `${who} becomes ${a.role ?? 'unassigned'}`;
+    case 'build':
+      return `Build a ${loadContent().institutions[a.institution].label.toLowerCase()} in ${regionById(s, a.regionId).name}`;
+    case 'investigate':
+      return `Investigate ${charById(s, a.suspectId)?.name}`;
+    case 'accuse':
+      return `Accuse ${charById(s, a.suspectId)?.name} of spying`;
   }
 }
 
@@ -61,6 +71,11 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.charId ? { type: 'reward', charId: draft.charId, kind: (draft.reward as RewardKind) ?? 'rank' } : null;
       case 'move':
         return draft.charId && draft.nodeId ? { type: 'move', charId: draft.charId, nodeId: draft.nodeId } : null;
+      case 'build':
+        return draft.regionId && draft.inst ? { type: 'build', regionId: draft.regionId, institution: draft.inst as InstitutionType } : null;
+      case 'investigate':
+      case 'accuse':
+        return draft.charId ? { type: kind, suspectId: draft.charId } : null;
     }
   };
 
@@ -70,8 +85,11 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       for (const k of Object.keys(draft)) delete draft[k];
       redraw();
     })];
-    if (kind === 'preach' || kind === 'reward' || kind === 'move') {
-      const pool = kind === 'reward' ? peopleOpts.filter((o) => o.value !== faith.leaderId) : peopleOpts;
+    if (kind === 'preach' || kind === 'reward' || kind === 'move' || kind === 'investigate' || kind === 'accuse') {
+      const pool = kind === 'preach' || kind === 'move' ? peopleOpts : peopleOpts.filter((o) => o.value !== faith.leaderId).map((o) => {
+        const ev = charById(s, o.value)?.evidence;
+        return ev ? { ...o, label: `${o.label} (suspicion ${Math.round(ev)})` } : o;
+      });
       draft.charId ??= pool[0]?.value ?? '';
       fields.push(select(pool, draft.charId, (v) => ((draft.charId = v), delete draft.nodeId, redraw())));
     }
@@ -97,6 +115,14 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
     }
     if (kind === 'alms') {
       const regions = s.regions.filter((r) => members.some((c) => c.regionId === r.id) || r.realmId === 'vael');
+      draft.regionId ??= regions[0]?.id ?? '';
+      fields.push(select(regions.map((r) => ({ value: r.id, label: r.name })), draft.regionId, (v) => (draft.regionId = v)));
+    }
+    if (kind === 'build') {
+      const C = loadContent();
+      draft.inst ??= 'meetingHouse';
+      fields.push(select(INSTITUTION_TYPES.map((t) => ({ value: t, label: `${C.institutions[t].label} (${C.institutions[t].cost}, upkeep ${C.institutions[t].upkeep})` })), draft.inst, (v) => (draft.inst = v)));
+      const regions = s.regions.filter((r) => regionFollowers(s, r.id, faith.id) >= 1);
       draft.regionId ??= regions[0]?.id ?? '';
       fields.push(select(regions.map((r) => ({ value: r.id, label: r.name })), draft.regionId, (v) => (draft.regionId = v)));
     }

@@ -90,3 +90,4 @@ tr.other { opacity: 0.7; }
 .listen-bar.neg { background: #b9ab92; }
 .listen-verdict { color: var(--muted); font-size: 12px; }
 footer { margin-top: 2rem; font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.lineage { font-family: var(--serif); font-size: 15px; white-space: pre-wrap; }

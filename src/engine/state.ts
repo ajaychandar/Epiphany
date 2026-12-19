@@ -4,7 +4,7 @@
 
 import type { RngState } from './rng';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 // ---------------------------------------------------------------- doctrine
 export const AXES = [
@@ -129,6 +129,10 @@ export interface Character {
   joinedYear: number;
   imprisonedUntil?: number;
   tags: string[];
+  /** Hidden: this character is a planted agent of the given faith. */
+  agentOf?: string;
+  /** Evidence gathered against this character by the player's investigations, 0..100. */
+  evidence?: number;
 }
 
 // ---------------------------------------------------------------- world
@@ -144,6 +148,10 @@ export interface Realm {
   heat: Record<string, number>;
   /** Year until which each movement keeps a low profile here (halves visibility, no preaching). */
   lowProfileUntil: Record<string, number>;
+  /** Ruler's favour toward each movement, 0..100 (Patronage). */
+  favour: Record<string, number>;
+  /** How far each movement's tenets have entered law and custom, 0..100 (Influence). */
+  influence: Record<string, number>;
   stub: boolean;
 }
 
@@ -212,6 +220,34 @@ export interface Faith {
   successions: number;
   /** Church only: home realm. */
   realmId?: string;
+  /** AI personality for AI-run movements, 0..1. */
+  ai?: { aggression: number; caution: number };
+}
+
+// ---------------------------------------------------------------- institutions
+export const INSTITUTION_TYPES = ['meetingHouse', 'temple', 'seminary', 'granary', 'school'] as const;
+export type InstitutionType = (typeof INSTITUTION_TYPES)[number];
+
+export interface Institution {
+  id: string;
+  type: InstitutionType;
+  regionId: string;
+  faithId: string;
+  staffId: string | null;
+  /** 0..100. Falls when upkeep goes unpaid, staff are missing or Heat is high; lost at 0. */
+  stability: number;
+  builtYear: number;
+}
+
+export const VICTORY_PATHS = ['dominance', 'patronage', 'endurance', 'influence', 'fidelity'] as const;
+export type VictoryPath = (typeof VICTORY_PATHS)[number];
+export type CampaignLength = 'campaign1' | 'long';
+
+export interface Settings {
+  victory: VictoryPath;
+  length: CampaignLength;
+  maxYears: number;
+  enduranceTarget: number;
 }
 
 // ---------------------------------------------------------------- log
@@ -235,7 +271,18 @@ export type SimEventKind =
   | 'succession'
   | 'loyaltyWarning'
   | 'bribe'
-  | 'gameOver';
+  | 'gameOver'
+  | 'rival'
+  | 'poach'
+  | 'schism'
+  | 'contested'
+  | 'interregnum'
+  | 'institution'
+  | 'clue'
+  | 'exposed'
+  | 'accused'
+  | 'favour'
+  | 'influence'
 
 export interface SimEvent {
   year: number;
@@ -264,6 +311,9 @@ export type Outcome =
   | { kind: 'fractured'; reason: string }
   | { kind: 'dominance'; reason: string }
   | { kind: 'endurance'; reason: string }
+  | { kind: 'patronage'; reason: string }
+  | { kind: 'influence'; reason: string }
+  | { kind: 'fidelity'; reason: string }
   | { kind: 'timeout'; reason: string };
 
 export interface GameState {
@@ -281,6 +331,8 @@ export interface GameState {
   faiths: Faith[];
   playerFaithId: string;
   characters: Character[];
+  institutions: Institution[];
+  settings: Settings;
   coin: number;
   log: SimEvent[];
   history: YearStats[];
@@ -288,6 +340,8 @@ export interface GameState {
     lowFervorYears: number;
     betrayals: number;
     nextId: number;
+    /** Consecutive years the faith has had no leader (failed succession). */
+    interregnum: number;
   };
   outcome: Outcome | null;
 }

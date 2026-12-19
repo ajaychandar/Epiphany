@@ -8,10 +8,10 @@ import { renderChoices } from './ui/choices';
 import { exportChronicle, fillText, renderChronicle } from './ui/chronicle';
 import { h } from './ui/dom';
 import { renderFounding } from './ui/founding';
-import { renderFaith, renderPeople, renderRealms } from './ui/ledger';
+import { renderFaith, renderPeople, renderRealms, renderRivals } from './ui/ledger';
 import { clearSave, loadGame, saveGame } from './ui/save';
 
-type Tab = 'chronicle' | 'faith' | 'people' | 'realms';
+type Tab = 'chronicle' | 'faith' | 'people' | 'realms' | 'rivals';
 
 const root = document.getElementById('app')!;
 let game: GameState | null = null;
@@ -28,6 +28,8 @@ function start(g: GameState) {
   window.scrollTo(0, document.body.scrollHeight);
 }
 
+const s0 = () => game?.playerFaithId;
+
 function openRef(ref: string) {
   const [kind, id] = ref.split(':');
   if (kind === 'char') {
@@ -36,7 +38,8 @@ function openRef(ref: string) {
   } else if (kind === 'region' || kind === 'realm') {
     tab = 'realms';
     focus = ref;
-  } else tab = 'faith';
+  } else if (kind === 'faith' && id !== s0()) tab = 'rivals';
+  else tab = 'faith';
   render();
   const el = document.getElementById(kind === 'char' ? `char-${id}` : `${kind}-${id}`);
   el?.scrollIntoView({ block: 'center' });
@@ -82,7 +85,7 @@ function render() {
       h('span', {}, `Coin ${Math.floor(s.coin)}`),
       h('span', { class: maxHeat >= 70 ? 'hot' : '' }, `Heat ${Math.round(maxHeat)}`),
     ),
-    h('nav', { class: 'tabs' }, tabBtn('chronicle', 'Chronicle'), tabBtn('faith', 'Faith'), tabBtn('people', 'People'), tabBtn('realms', 'Realms')),
+    h('nav', { class: 'tabs' }, tabBtn('chronicle', 'Chronicle'), tabBtn('faith', 'Faith'), tabBtn('people', 'People'), tabBtn('realms', 'Realms'), tabBtn('rivals', 'Rivals')),
   );
   let body: HTMLElement;
   if (tab === 'chronicle') {
@@ -102,6 +105,7 @@ function render() {
     );
   } else if (tab === 'faith') body = h('main', {}, renderFaith(s));
   else if (tab === 'people') body = h('main', {}, renderPeople(s, focus, () => (saveGame(s), render())));
+  else if (tab === 'rivals') body = h('main', {}, renderRivals(s));
   else body = h('main', {}, renderRealms(s, focus));
   const footer = h(
     'footer',

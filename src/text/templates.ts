@@ -19,6 +19,11 @@ function keysFor(ev: SimEvent): string[] {
   if (ev.kind === 'betrayal') keys.push(`betrayal.${d.kind}`);
   if (ev.kind === 'succession' && d.ruler) keys.push('succession.ruler');
   if (ev.kind === 'succession' && d.church) keys.push('succession.church');
+  if (ev.kind === 'rival') keys.push(`rival.${d.move}`);
+  if (ev.kind === 'poach') keys.push(`poach.${d.dir}`);
+  if (ev.kind === 'contested') keys.push(`contested.${d.result}`);
+  if (ev.kind === 'institution') keys.push(`institution.${d.event}`);
+  if (ev.kind === 'clue') keys.push(`clue.${d.kind}`);
   if (ev.kind === 'action') {
     keys.push(`action.${d.action}.${d.kind ?? d.band}`, `action.${d.action}.${d.band}`, `action.${d.action}`);
   }
@@ -39,6 +44,14 @@ function slotValue(s: GameState, ev: SimEvent, slot: string): string | undefined
     case 'church': {
       const f = s.faiths.find((x) => x.id === refs.church) ?? s.faiths.find((x) => x.id === s.realms[0].churchId);
       return f ? link(`faith:${f.id}`, f.name) : 'the church';
+    }
+    case 'rival': {
+      const f = s.faiths.find((x) => x.id === refs.rival);
+      return f ? link(`faith:${f.id}`, f.name) : 'a rival';
+    }
+    case 'by': {
+      const c = charById(s, refs.by);
+      return c ? link(`char:${c.id}`, c.name) : '';
     }
     case 'where': {
       const n = s.nodes.find((x) => x.id === refs.where);

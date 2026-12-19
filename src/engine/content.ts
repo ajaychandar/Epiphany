@@ -5,6 +5,7 @@ import realmsJson from '../../content/realms.json';
 import personasJson from '../../content/personas.json';
 import campaignJson from '../../content/campaign1.json';
 import occupationsJson from '../../content/occupations.json';
+import institutionsJson from '../../content/institutions.json';
 import vaelNames from '../../content/names/vael.json';
 import corsinNames from '../../content/names/corsin.json';
 import strandNames from '../../content/names/strand.json';
@@ -22,6 +23,8 @@ import {
   type ClassName,
   type DarkTraits,
   type Doctrine,
+  INSTITUTION_TYPES,
+  type InstitutionType,
   type Motive,
   type NodeKind,
   type Persona,
@@ -111,6 +114,36 @@ export interface CampaignSpec {
   faith: { id: string; name: string; memberName: string; colour: string; doctrine: Doctrine };
   seedFollowers: { region: string; node: string; count: number; fervor: number }[];
   cast: CastSpec[];
+  rivals: {
+    faith: { id: string; name: string; memberName: string; colour: string; doctrine: Doctrine };
+    seedFollowers: { region: string; node: string; count: number; fervor: number }[];
+    leader: CastSpec;
+    traits: { aggression: number; caution: number };
+  }[];
+  victoryPaths: {
+    endurance: { campaign1: number; long: number };
+    dominance: number;
+    fidelityShare: number;
+    fidelityDrift: number;
+    patronageShare: number;
+    influenceRealms: number;
+  };
+  lengths: { campaign1: number; long: number };
+}
+export interface InstitutionSpec {
+  label: string;
+  cost: number;
+  upkeep: number;
+  staffRole: Role;
+  heat: number;
+  fervor: number;
+  retention?: number;
+  appeal?: Partial<Record<Persona, number>>;
+  authorityPull?: number;
+  preach?: number;
+  relief?: number;
+  influence?: number;
+  inheritance?: number;
 }
 export interface Content {
   realms: RealmSpec[];
@@ -118,6 +151,7 @@ export interface Content {
   campaign: CampaignSpec;
   occupations: Record<ClassName, string[]>;
   names: Record<string, NameStyle>;
+  institutions: Record<InstitutionType, InstitutionSpec>;
 }
 
 // ---------------------------------------------------------------- validation helpers
@@ -266,7 +300,24 @@ export function validateCampaign(raw: unknown, realms: RealmSpec[]): CampaignSpe
     num(so.fervor, `seedFollowers[${i}].fervor`, 0, 100);
   });
   const ids = new Set<string>();
-  arr(o.cast, 'campaign.cast', 1).forEach((c, i) => {
+  const rivals = arr(o.rivals ?? [], 'campaign.rivals');
+  rivals.forEach((r, i) => {
+    const ro = obj(r, `rivals[${i}]`);
+    const rf = obj(ro.faith, `rivals[${i}].faith`);
+    str(rf.id, `rivals[${i}].faith.id`);
+    doctrine(rf.doctrine, `rivals[${i}].faith.doctrine`);
+    arr(ro.seedFollowers, `rivals[${i}].seedFollowers`, 1).forEach((sf, j) => {
+      const so = obj(sf, `rivals[${i}].seedFollowers[${j}]`);
+      checkPlace(so.region, so.node, `rivals[${i}].seedFollowers[${j}]`);
+    });
+    obj(ro.traits, `rivals[${i}].traits`);
+  });
+  const vp = obj(o.victoryPaths, 'campaign.victoryPaths');
+  obj(vp.endurance, 'campaign.victoryPaths.endurance');
+  const ln = obj(o.lengths, 'campaign.lengths');
+  num(ln.campaign1, 'campaign.lengths.campaign1', 1);
+  num(ln.long, 'campaign.lengths.long', 1);
+  arr(o.cast, 'campaign.cast', 1).concat(rivals.map((r) => (r as Record<string, unknown>).leader)).forEach((c, i) => {
     const p = `cast[${i}]`;
     const co = obj(c, p);
     const id = str(co.id, `${p}.id`);
@@ -305,6 +356,16 @@ export function loadContent(): Content {
   for (const r of realms) if (!names[r.namingStyle]) fail(`realm ${r.id}`, `unknown naming style ${r.namingStyle}`);
   const occ = obj(occupationsJson, 'occupations.json');
   for (const c of CLASSES) arr(occ[c], `occupations.${c}`, 1);
-  cached = { realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
+  const instRaw = obj(obj(institutionsJson, 'institutions.json').institutions, 'institutions.json.institutions');
+  for (const t of INSTITUTION_TYPES) {
+    const io = obj(instRaw[t], `institutions.${t}`);
+    str(io.label, `institutions.${t}.label`);
+    num(io.cost, `institutions.${t}.cost`, 0);
+    num(io.upkeep, `institutions.${t}.upkeep`, 0);
+    oneOf(io.staffRole, ROLES, `institutions.${t}.staffRole`);
+    num(io.heat, `institutions.${t}.heat`);
+    num(io.fervor, `institutions.${t}.fervor`);
+  }
+  cached = { institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
   return cached;
 }
