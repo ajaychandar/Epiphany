@@ -1,0 +1,22 @@
+{
+  "name": "epiphany",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Epiphany: a text-first religion-founding strategy sim",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.engine.json",
+    "headless": "tsx tools/headless.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

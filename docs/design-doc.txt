@@ -1,0 +1,456 @@
+Epiphany: game design doc
+Dec 19, 2026 · @Ajay Chandar
+Overview and design pillars
+Epiphany is a turn-based strategy sim for the web, with Android to follow: you found a faith in an invented world and steer it across generations, against churches, states and rival movements. Each season you make one or two decisions, and a simulation of people, networks and strategic rivals answers back.
+Design pillars:
+Emergent stories over scripts. Characters with traits collide with circumstances; betrayals, schisms and saints come from the numbers, not a writer.
+People are not uniform. Different kinds of people want different things from a faith, and spread it through who they know.
+The faith is yours, and it changes. Players design the doctrine, then watch it drift under pressure from members, patrons and events.
+Rivals think. Churches, states and other faiths pick strategies using game theory, not fixed scripts.
+Every choice costs something. Growth raises Heat, compromise erodes purity, patronage brings chains.
+Setting note: all faiths, peoples and places are fictional. The game models how movements spread, not the truth of any real religion.
+The gameverse
+The full game covers a world of 5 realms, about 25 regions and 2 to 3 million people, played over roughly 200 years in seasonal turns (4 per year). Campaign 1 is confined to the Vael Basin, one region of one realm.
+Each realm has its own ruler, established church, economy and culture, so a faith that thrives in one realm can be alien in the next. Trade routes and rivers link regions; mountains and borders slow ideas down.
+Planned realms (working names):
+The Duchy of Vael. River farmland and the port of Merrow; the Ashen Temple’s heartland.
+The Corsin Empire. A large, centralised neighbour that funds foreign missionaries.
+The Free Cities of the Strand. Merchant republics; tolerant, cynical, rich.
+The Highland Clans. Kin-based, oral traditions, ancestor cults; hard to reach, fiercely loyal once won.
+The Salt Coast. Poor fishing towns under a pirate-king; fertile ground for desperate and radical movements.
+Objectives and victory paths
+The player picks one victory path at the start of a campaign and can switch once, at a cost. Every path is reachable with any doctrine, but each doctrine makes some paths easier.
+Loss conditions:
+Crushed. Followers fall to zero, or the leadership is wiped out with no successor.
+Dissolved. Fervor stays under 20 for 8 seasons; the faith fades into folk custom.
+Fractured. A schism leaves the player’s branch smaller than its largest offshoot.
+Scenario goals sit on top of the victory path, such as “feed Hollin through the famine” or “survive the Duke’s warrant.” They give short-term direction and rewards.
+Core simulation loop
+A season is one turn, four per year, and every season runs the same loop. The player acts once, in the second step; everything else is the simulation answering.
+season loop · 8 steps
+Threshold reactions run inside the rivals step: at Heat 40 authorities investigate, at 70 they crack down, at 90 they purge. Persecution below the purge level raises Fervor (the martyr effect).
+Emergence principles
+The game’s stories must come from simple local rules interacting, not from scripts; every system is built and reviewed against the rules below. Emergence means large patterns (a schism, a dynasty’s collapse, a faith becoming “the dockworkers’ religion”) that no one wrote in directly.
+Build rules
+People and places are the actors. Characters and network nodes follow local rules; faith-wide numbers (Followers, Fervor) are totals of what they do, never set directly.
+Events report the simulation; they do not drive it. A betrayal happens in the simulation first, then an event card tells the player. Authored events trigger off simulated states and nudge them; they never override them.
+Couple the systems. Doctrine affects who joins; who joins affects doctrine and faction tension; tension drives schisms; schisms change groups and rivals’ perceptions. Each new system must read from and write to at least two others.
+Feedback loops over thresholds. Actors respond in proportion to perceived threat and their own costs. Fixed cut-offs (such as Heat 70) are allowed only as temporary scaffolding.
+Memory. Grudges, debts, favours, betrayals and past schisms persist and shape later choices for characters, groups and actors.
+Heterogeneity. Characters, nodes and groups differ in traits; uniform agents produce uniform outcomes.
+Randomness is seasoning. Dice add uncertainty; they never stand in for a missing mechanism.
+Core loops for Beta 0.1
+The beta couples three loops strongly, with characters feeding all three; other systems can stay thin and loosely coupled until later updates.
+Network spread: conversion through local ties and thresholds.
+Doctrine drift: the members who join pull the doctrine, which changes who joins next.
+Schism tension: drift, suppressed visions, class divides and ambitious characters accumulate tension until a split.
+Testing for emergence
+The headless tool runs 1,000 seeded games and reports how different their histories are.
+Metrics to track per run: when and why the first schism happened, which group came to dominate membership, how far doctrine drifted, how many betrayals occurred and who committed them, and which victory or loss ended the game. A good beta shows a wide spread on all five with traceable causes.
+Population: social network model
+The population is a weighted social graph in which each node is a community cell of 100 to 1,000 people, and faith spreads along its links. Named characters sit on top of this graph as especially influential nodes.
+Node attributes:
+Region, settlement type (village, town, city quarter) and size
+Class mix: destitute, poor, middling, wealthy, elite
+Persona mix (see Personas and conversion)
+Current faith shares, for example 70% Ashen Temple, 20% Waking, 10% folk
+Needs: hunger, insecurity, meaning, status
+Link types and weights:
+Spread rules:
+Complex contagion. A cell’s chance of converting rises sharply once several of its trusted links have converted; one contact is rarely enough. This uses a threshold model, with each persona type holding its own threshold.
+Hubs. Cells with many links, or with a named character, tip their neighbours. Converting a headman like Bram can tip a village.
+Bridges. Trade links let a faith jump between regions; missionaries travel along them.
+Counter-pressure. Rival faiths spread on the same graph, and a cell can lose converts as easily as gain them.
+Saturation. Growth follows an S-curve: slow start, rapid middle, plateau.
+Performance target: 5,000 nodes and ~40,000 links updated once per season in under 200 ms on a mid-range phone.
+Personas and conversion
+Every cell holds a mix of seven persona types, and each type scores a faith differently. Conversion happens when a person’s appeal score for your faith beats their current faith by enough, and network pressure crosses their threshold.
+The appeal formula, per persona and per faith:
+Here d is each doctrine tenet’s setting, w is how much that persona cares about it, cost is the faith’s demands (time, money, strictness) and social risk rises with persecution and family disapproval.
+Modifiers on top of persona:
+Class. The destitute weigh material help heavily; elites weigh status and stability.
+Occupation. Merchants value trust networks; soldiers value discipline and courage; farmers value harvests.
+Age and life events. Grief, famine, war and migration make anyone more open to change for a few seasons.
+Gender roles. In realms with restrictive roles, a faith that gives women standing gains strongly among women and draws resistance from patriarchs.
+Social dynamics: groups, upliftment and leader conversion
+When one group converts, every related group reacts, so the order in which the player wins groups shapes which groups stay reachable. This models group identity, homophily and backlash.
+Group relations
+Groups are defined by class, occupation, region and clan: for example dockworkers, merchants, Hollin farmers, Temple tenants, Highland clans.
+A relationship table links groups as allied, rival, dependent (tenant to landlord) or neutral.
+Reactions follow the table when a group converts:
+Allies become more open; appeal rises.
+Rivals push back; appeal falls and Heat may rise.
+Dependents follow their patrons, either way.
+Elites watching low-status groups convert see a threat and may press the ruler to act.
+The faith gets coded. Once one group dominates membership, the faith is identified with it (“seen as: a dockworkers’ faith”), helping with that group’s allies and hurting with its rivals.
+Backlash can tip. Past a threshold, a rival group counter-mobilises: it rallies to the old church, backs a rival faith or radicalises.
+Upliftment
+A faith can offer a low-status group equal standing, education, leadership roles, mutual aid and a new identity.
+Tenet: an equality tenet strongly raises appeal among low-status groups.
+Backlash: higher-status groups that benefit from the old order see a threat; their appeal drops and Heat rises where they hold power.
+Delivery: if members’ real standing does not improve (education, protection, respect inside the faith), disillusionment grows over time.
+Leader conversion
+When a chief, headman or patron converts, dependents follow as a block along patronage links.
+The offer: a title, an inner-circle seat, recognition as protector of the faith, or standing his own society denies him.
+Nominal converts: followers start with low Fervor and must be deepened through practices, preachers and real benefits, or they drift back.
+Single point of failure: if the leader is offended, bribed or dies, the group may leave with him.
+Knock-on effects: rival clans may resist because his clan joined; rulers may see a newly elevated leader as a political threat.
+Doctrine tension: granting special status in a flat-authority faith angers purists.
+The core dilemma: elevating leaders brings people fast but builds hierarchy and dependence; upliftment for all builds deeper commitment but more backlash and slower growth. Beta 0.1 ships about 10 groups, a relationship table in JSON and one reaction formula.
+Characters: traits, backgrounds and emergent roles
+Named characters are built from a background, stats, a personality and motives, and the combination decides what they are good at and whether they stay loyal. Nobody is scripted as a traitor or a saint; it emerges from their traits meeting circumstances.
+Character sheet
+Dark traits start hidden. The player sees a rough read (“seems ambitious”) until events, time together or a spymaster character reveal the true number.
+Roles and what qualifies someone
+Emergent combinations
+Incentives the player can offer
+Rank and titles, coin or food, protection, a voice in doctrine, marriage alliances between families, and patronage of a character’s kin. Incentives raise loyalty and output, but people recruited by incentives convert with lower Fervor (“rice believers”) and leave if the incentive ends.
+Loyalty and betrayal
+The ambition gap is how far a character’s power motive exceeds the rank they hold. Each season, a character with loyalty under 0 and an opening (a rival’s bribe, a crackdown, a leadership vacuum) rolls a betrayal check weighted by Machiavellianism and Ruthlessness.
+Betrayal types: inform to the authorities, embezzle funds, defect to a rival faith, start a heresy that splits off followers, or seize leadership in a coup. Loyal characters can also change: grief, persecution or a slight can turn them.
+Generation and life cycle
+Characters are generated from their region’s distributions of class, occupation and persona, then given stats with correlations (for example, elite birth raises education and Intellect odds).
+Converts with standout stats surface as named characters; the rest stay inside their cell.
+Characters age, marry, have children who partly inherit faith and traits, fall ill and die.
+Succession is the hardest moment in the game: candidates’ factions, loyalty and the faith’s succession rules decide whether it holds.
+The faith: doctrine, practices, morphing and schisms
+The faith is a living object: the player designs it at founding, and from then on it morphs under pressure from members, leaders, patrons, events and its own mystics. It can split into branches that become independent faiths, some run by the AI as rivals.
+Doctrine axes
+Each axis is a slider from -10 to +10. Together they set appeal per persona, Heat, cost and resilience.
+On top of the sliders, the player chooses tenets (named beliefs such as “the river remembers” or “no one stands between you and waking”), sacred places, holy days, a founding story and symbols.
+Mystical and ritual practices
+Practices are the faith’s engine: they create experiences that bind people, and each has costs, risks and side effects.
+How the faith morphs
+The doctrine is never fixed. Each axis is pulled every season by forces the player can resist or ride:
+Member pull. The persona mix pulls doctrine toward what members want. A flood of Traditionalists pushes toward gods and ritual; Skeptics push toward reason.
+Mystic revelation. Characters with high Devotion in trance or vigil practices can receive visions, adding a new tenet, practice or prophecy. The player can endorse it, suppress it or ignore it.
+Syncretism. In each region, the faith absorbs local customs, saints and festivals. Regional variants form (“Hollin Waking” vs “Merrow Waking”).
+Patron demands. A ruling patron asks for doctrine changes, such as blessing the throne or dropping a tenet.
+Crisis reinterpretation. A failed prophecy, the founder’s death or a disaster forces a doctrinal answer within a few seasons.
+Reform. The player can reform deliberately. Reform costs Fervor and splits opinion; big reforms trigger schism checks.
+Drift is measured as the distance between today’s doctrine and the founding doctrine. It matters for the Fidelity victory, and high drift angers purists.
+Schisms
+A schism happens when a faction’s tension with the mainstream passes a threshold and a charismatic leader is willing to lead the split.
+Tension sources: doctrinal disputes, regional variants growing apart, succession fights, class divides (rich patrons vs poor converts), a suppressed revelation, or a hierarchy that blocks ambitious members.
+Before the split: warning signs appear: separate gatherings, rival titles, pamphlets. The player can reconcile, concede, purge or let it go.
+The split: followers divide along the network. Cells loyal to the breakaway leader leave together.
+After the split: the breakaway becomes its own faith with its own doctrine, run by the AI. It can become a bitter rival, an ally or the bigger branch.
+Lineage: every faith records its family tree. Late in a campaign, the map can hold five branches descended from one quarry vigil.
+Other ways a faith can transform
+Revival. A stagnant faith gets a mystic or reformer who restores Fervor, often by going back to the founding doctrine.
+Institutionalisation. Success brings buildings, offices and wealth: more stability, less passion.
+Radicalisation. Persecution plus Zealots plus inequality can grow an extremist wing; the player must contain it, or it brings crackdowns on the whole faith.
+Merger. Two faiths with close doctrines can merge through negotiation.
+Secularisation. A faith can fade into a philosophy or custom, which ends its run as a faith but can leave a lasting legacy.
+Names, customisation and symbols
+Players can name their faith, its founder and the world’s places, and every faith carries a symbol that evolves through its lineage.
+Names
+Faith: the player names the faith, its members (“the Waking”, “Wakers”) and its key practices and titles at founding.
+Places: at world setup the player can keep generated names, rename any realm, region or city, or reroll them.
+Generated names: each realm has a naming style (a list of syllables and patterns per culture), so names sound consistent within a realm and distinct between realms. Characters, villages and rival faiths are named the same way.
+Rival and breakaway faiths: the AI names them from patterns tied to their doctrine or founder (“the Reformed Waking”, “Dovan’s Hill Vigil”). The player can rename any faith’s display name in their own game.
+Seeds: a world seed reproduces the same map and names, so players can share worlds.
+Characters: any character can be renamed at any time from the People tab; the Chronicle uses the new name from then on. Generated characters get culture-fitting names by default.
+Defaults are placeholders: every default name (realms, places, seed characters) lives in content files and can be changed without touching code.
+Symbols
+The game is text-first, so a symbol is the one small emblem it shows: a simple mark built in the founding screen from three parts.
+Where it appears: beside the faith name in the Chronicle, in the Ledger, on rival lists and in the Lineage tree.
+Lineage: a breakaway faith inherits its parent’s symbol with one change (a new mark, a split shape or an altered colour), so the family tree reads at a glance.
+Doctrine link: a highly secretive faith can choose a hidden symbol, shown only to initiates in-game; it cuts Heat but slows recognition.
+Build: symbols are small SVGs assembled from stored parts, the only graphics in the game; rival faiths get random combinations.
+Emergent formations
+Formations are movements that members start on their own when conditions build up; the player then decides how to respond. The world creates the situation, and the player’s choice feeds back into it.
+How a formation happens:
+Pressure builds. Each formation has a pressure score fed by weighted conditions, not a fixed checklist, so different combinations can reach it.
+Members act first. Past a pressure level, a group inside the faith starts the formation, led by a character whose traits suit it.
+The player decides. An event card reports what is forming and offers 3 or 4 responses.
+Consequences persist. The choice changes doctrine, Heat, factions, rivals and group attitudes over the following years.
+Example: the holy guard
+Pressure from: high exclusivity, high Fervor, persecution, a large Zealot share, martial groups among converts (soldiers, clan warriors), a leader with high Resolve and some Ruthlessness, and Coin.
+What forms: armed volunteers begin guarding gatherings and escorting missionaries under a charismatic captain.
+Responses:
+Sanction it as a holy order: protection and prestige; Heat jumps, rulers see a threat, doctrine drifts toward militancy, and the order may come to answer to its captain.
+Limit it to a defensive guard: moderate protection; Zealots grumble.
+Disband it: rulers are reassured; Zealots are angered and may splinter into an extremist faction.
+Hand it to a ruler: large patronage gains; the faith loses control of it.
+Formation catalogue
+The same response plays out differently by circumstance: disbanding a guard is wise when Heat is high and foolish when a purge is coming. Beta 0.1 ships four formations: holy guard, monastic movement, underground church and messianic fervor.
+Institutions
+Institutions turn a movement into something that lasts: the player builds them in regions with Coin and members, and each has an effect, an upkeep cost and a risk.
+Rules:
+Institutions need staff. A seminary needs a theologian, a hospital a healer; who runs it matters, hidden traits included.
+Institutionalisation trade-off. Each institution adds stability through successions and crackdowns, but together they lower Fervor and push doctrine toward hierarchy.
+States watch. Many institutions in one realm raise the ruler’s sense of threat; institutions are what rulers seize, tax or close.
+Doctrine limits building. A holy-poverty faith pays Fervor for grand temples; a secretive faith gets hidden meeting houses but no public schools.
+Institutions anchor regional identity. They shape how each region sees the faith.
+Beta 0.1 ships five: meeting house, temple, seminary, granary and school.
+Adversaries and rival powers
+Rival powers are strategic agents that choose actions by weighing payoffs, so they react to the player the way a real church or ruler might. All of this AI runs on the device, with no network calls.
+Who opposes or courts you
+Extremists are modelled as a risk, not a tactic the player uses: they emerge from Zealot share, persecution and inequality, and the player’s job is to prevent or contain them.
+Game theory in the AI
+Persecute or tolerate (repeated game). Each season, the state compares the cost of persecution (unrest, lost taxes, martyrs) with the cost of tolerance (lost church support, a growing rival). Its history with you shapes its expectations, so trust and grudges build.
+Patronage bargaining. A ruler offers protection and status in exchange for legitimacy and doctrinal concessions. Both sides have a walk-away point; the deal lands between them.
+Upstart dilemma. Two small faiths gain by allying against the church but are tempted to poach each other’s converts. Outcomes depend on reputation from past rounds.
+Costly signaling. Strict demands screen out free-riders: a strict faith grows slower but holds more committed members. This mirrors the “religious economy” models from sociology of religion.
+Bluffing and information. Actors don’t see each other’s true strength; spies and informants reveal it.
+How the AI decides, without any API
+Utility AI. Each actor scores every available move with a formula built from its goals and the current state, then picks the best, with some randomness so it isn’t predictable.
+Payoff matrices. For two-sided decisions (persecute vs tolerate, ally vs compete), actors estimate payoffs and play a best response, updating beliefs each season.
+Personality. Each ruler and leader has traits (cautious, greedy, pious, cruel) that weight their utilities, so two Dukes behave differently.
+Lookahead. For big decisions, a quick Monte Carlo search simulates a few seasons ahead using the game’s own engine.
+These are standard game-AI techniques used in strategy games; they run in milliseconds on a phone.
+Rival tactics
+Rival faiths and churches undermine each other through seven families of moves; each is an action with costs, risks and consequences, available to the AI and, where noted, the player.
+Saboteurs and espionage
+Rivals can plant agents in the faith, and catching them without tearing the faith apart is a recurring dilemma between openness and safety.
+Planting: rivals send agents as ordinary converts, more often when Heat is high or the rival is losing ground. An agent is a normal character with a hidden “agent of X” flag and a plausible cover.
+Damage over time: leaked plans (rival actions gain bonuses), embezzlement, rumours that feed faction tension, discrediting leaders, provoking Zealots, sabotaging institutions.
+Clues: events hint that something is wrong (“the Temple knew about the Vigil before it happened”).
+Detection: a spymaster investigates suspects, Cunning against Cunning. Seminaries, councils, strictness and initiation grades make infiltration harder but slow growth.
+The paranoia trap: a wrong accusation damages loyalty, angers a faction and can trigger a schism; heavy vetting lowers Fervor; rivals can plant false evidence against loyal leaders.
+Caught agents can be expelled, exposed publicly (embarrassing the rival if proof is solid) or turned into double agents. Some agents genuinely convert and switch sides.
+Player-run agents are an open question; if added, they are limited to information gathering, and exposure spikes Heat and damages reputation. Beta 0.1 ships an agent flag, 3 sabotage effects, a spymaster roll and a few clue and accusation events.
+Events and dice resolution
+Events are data records drawn from a weighted deck each season, and player actions resolve with a d20 roll plus modifiers. Writers add content by adding records, not code.
+An event record holds:
+Trigger conditions, for example hunger above 60 in a region, Heat above 40, or a character with Narcissism above 14
+Weight, which rises with how well the current state matches
+Text with slots filled from the game state (names, places, numbers)
+Choices, each with a difficulty, the stats that modify it and outcomes for each result band
+Follow-ups that can chain into later events
+Result bands for a d20 + modifiers against a difficulty:
+Event families: famine and plague, crackdowns, scandals, visions and prophecies, defections, patron offers, rival moves, succession crises, schism warnings, miracles and failed miracles.
+Interface: the Chronicle and the Ledger
+The game is text-first, with no graphics or animation: a living Chronicle tells the story, and a Ledger holds the numbers. The time saved on art and animation goes into the simulation and the writing.
+The Chronicle (main screen)
+Each year adds a page of dated entries generated from what actually happened in the simulation: conversions, betrayals, visions, formations, schisms, deaths and rival moves.
+Decisions appear inline as choice blocks within the year’s entries.
+Names of characters, groups, regions and factions are links that open their Ledger entry.
+At game end, the whole Chronicle can be exported as text, a record of that run’s history.
+Sample entry: Year 14. Dovan, Keeper of the Vigil, broke with the Dawn Circle over the fasting vision. Forty families in Hollin followed him into the hills.
+The Ledger (tabs)
+Look and writing
+Typography carries the mood: an old-style serif for the Chronicle, a clean sans for the Ledger, a parchment background and one faith colour for accents.
+Text comes from templates with slots and several variants per event type, picked by the seeded random generator, so a long Chronicle does not repeat itself. Templates live in content files.
+Mobile-first layout; plain HTML and CSS only.
+Technical architecture
+Beta 0.1 is a static web game in TypeScript: the simulation, rival AI and all text run in the browser, offline, with no server and no external APIs. Android comes later by wrapping the same build or porting to Godot.
+Native AI, no APIs: rival decisions use utility scoring computed locally; character behaviour comes from formulas over traits; story text comes from templates with slots and variants. An on-device language model is optional and not needed.
+src/engine/   state, loop, rng, world, network, personas, groups, faith,
+              practices, formations, institutions, characters, agents,
+              missionaries, generations, schism, actors, events, dice
+src/ai/       utility (rulers, churches, rival faiths)
+src/ui/       map, cards, tabs, founding, timeline
+content/      realms, groups, events/, formations, institutions, practices, tenets, names
+tools/        headless (balance and emergence testing)
+Campaign 1: the Vael Basin
+Campaign 1 is the tutorial: one faith, three regions, about 20 years, ending around the founder’s death and the first succession. The playtest so far reached Season 4 with 312 followers and Heat at 79.
+Regions:
+Starting faith (from the playtest): the Waking. No gods; salvation through a secret practice, the Vigil, held in a flooded quarry. Founded by an ex-Temple priest; two tiers (Dawn Circle and the Vigil).
+Cast with suggested stats (1 to 20; dark traits hidden from the player at first):
+The spice trader and Bram are the designed wildcards: both have Machiavellianism above 10 and motives that can diverge from the faith’s interests.
+Roadmap and decisions
+Beta 0.1 ships on itch.io on Sunday 27 December 2026 with every system present in a thin version, built over one full day (20 December) and six one-hour evenings, with Claude Code working between sessions. Weekly updates deepen the systems after launch.
+Roadmap:
+After launch: deepen systems weekly, then an Android build (Capacitor) and, optionally, a visual map.
+Design decisions (formerly open questions):
+---TABLE---
+Scale | Campaign 1 | Full game
+Realms | 1 (the Duchy of Vael) | 5
+Regions | 3 | ~25
+Population | ~200,000 | 2 to 3 million
+Network nodes | ~500 | 3,000 to 5,000
+Time span | ~20 years | ~200 years
+Named characters active | 10 to 20 | 40 to 80
+---TABLE---
+Path | Condition | Favours
+Dominance | Your faith is the majority in 60% of regions | Open, proselytising, low-cost faiths
+Patronage | A realm adopts your faith as its state religion | Hierarchical faiths that tolerate rulers
+Endurance | The faith survives 5 successions of leadership | Strong institutions, clear succession rules
+Influence | Your tenets enter law or custom in 3 realms, even as a minority | Merchant and elite converts
+Fidelity | Reach 25% of the world while doctrine drift stays under 30% | Strict, high-commitment faiths
+---TABLE---
+Result | Diagnosis
+Every seed tells a similar story | Too deterministic: add heterogeneity or coupling
+Histories differ widely and each makes causal sense | Emergence is working
+Histories differ widely but feel arbitrary | Noise: dice or thin systems are dominating; strengthen mechanisms
+---TABLE---
+Link | Typical weight | Notes
+Kin | High | Strongest pull; also the strongest resistance when family disapproves
+Neighbour | Medium | Village and quarter ties
+Trade | Medium | Long-range bridges between regions
+Guild or work | Medium | Dockworkers, weavers, soldiers
+Patronage | High, one-way | Landlord to tenant, lord to vassal
+---TABLE---
+Persona | Wants | Conversion threshold | Once converted
+Seeker | Meaning, mystery, insight | Low | Curious, may move on to the next new thing
+Struggler | Food, community, protection | Low when needs are high | Loyal while you deliver
+Skeptic | Reason, no superstition | High | Good teachers and organisers
+Traditionalist | Continuity, old ways | Very high | The most loyal of all
+Status-seeker | Prestige, connections | Follows your power | Leaves when you decline
+Zealot | Intensity, certainty, sacrifice | Medium | Huge Fervor; extremism risk
+Pragmatist | Whatever patrons back | Follows elites | Mass conversion after patronage
+---TABLE---
+Layer | Fields | Range
+Background | Origin region, class, occupation, family, education, past faith | Categorical
+Resources | Coin, property, network links, reputation | Numeric
+Core stats | Charisma, Intellect, Devotion, Cunning, Resolve, Empathy, Health | 1 to 20
+Dark traits | Machiavellianism, Narcissism, Ruthlessness | 1 to 20, hidden at first
+Motives | Belief, belonging, wealth, status, power, revenge, protecting family | Ranked top 3
+Relationships | Loyalty to the leader, rivalries, kin, mentors | -100 to 100
+Life state | Age, health, secrets, life events | Tracked over time
+---TABLE---
+Role | Key stats | Effect
+Preacher | Charisma, Devotion | Raises appeal in their node and neighbours
+Recruiter | Charisma, network links | Converts people they are linked to; works best within their own class
+Missionary | Resolve, Charisma, Health | Travels along trade links to seed new regions
+Organiser | Intellect, Cunning | Turns converts into cells; cuts defection and raises coin
+Theologian | Intellect, Devotion | Codifies doctrine; slows drift or authors reforms
+Healer or carer | Empathy, Devotion | Wins Strugglers; strong in famine and plague
+Envoy | Cunning, class | Negotiates with rulers and rival faiths
+Spymaster | Cunning, low Empathy | Reveals hidden traits; runs informants
+Successor | Charisma, Resolve, loyalty | Inherits leadership when the founder dies
+---TABLE---
+Combination | Likely arc
+High Charisma + high Machiavellianism + power motive | A brilliant priest who builds a personal following, then challenges the leader, sells out to the state or founds a rival sect
+Poor + high Charisma + few means + offered incentives | A grassroots recruiter who brings in many of the poor; her converts are loyal to her and to the incentives, so Fervor drops if incentives stop
+High Devotion + low Empathy + high Resolve | A zealot who keeps Fervor high and pushes for purity; under persecution, the main extremism risk
+Wealthy + low Devotion + status motive | A patron who funds you while you rise and leaves in a crisis
+High Intellect + skeptic background | A theologian who can defend the doctrine, or write a heresy
+High Charisma + high Narcissism | A cult of personality inside your faith; growth now, schism later
+Former rival clergy + secret knowledge | A defector who can expose the old church, or a double agent
+High Empathy + high Resolve + low ambition | The quiet saint; small numbers, enormous loyalty, a martyr if killed
+---TABLE---
+Axis | One end | Other end
+Cosmology | No gods | Many gods
+Divine presence | Distant, silent | Intervening, miraculous
+Afterlife | None | Judgement and reward
+Ethics | Ascetic, self-denial | Joyful, worldly
+Authority | Flat, every member equal | Strict hierarchy
+Revelation | Closed canon | Ongoing prophecy
+Strictness | Few demands | Heavy demands
+Exclusivity | Blends with other faiths | One true path only
+Wealth | Holy poverty | Prosperity as blessing
+State | Stay apart from power | Seek the throne
+Outreach | Closed, hidden | Proselytising
+Secrecy | Open teaching | Mysteries for initiates
+---TABLE---
+Practice | Main effect | Risk or side effect
+Night vigil (initiates only) | High Fervor, mystique | Rumours raise Heat
+Ecstatic trance and dance | Seekers and Zealots convert fast | Visions can produce rival prophets
+Meditation and silence | Skeptics and Seekers; low Heat | Slow growth
+Fasting and pilgrimage | Costly signal; strong loyalty | Deters Strugglers
+Shared meals and alms | Strugglers convert; community | Drains coin
+Healing rites | Big wins in plague and famine | Public failure hits credibility
+Divination and omens | Guides decisions; draws Seekers | Failed prophecy crisis
+Ancestor veneration | Traditionalists and Highland clans | Pulls doctrine toward many spirits
+Initiation grades | Commitment ladder; organisation | Breeds hierarchy and resentment
+Sacred texts and recitation | Slows drift; teaches literacy | Gives theologians power to reinterpret
+Relics and saints | Pilgrims and income | Shrine cults can split away
+---TABLE---
+Part | Options (examples)
+Base shape | Circle, ring, triangle, square, diamond, crescent, star
+Inner mark | Eye, flame, wave, key, hand, tree, dot, line, open door
+Colour | The faith colour, used as the accent everywhere
+---TABLE---
+Formation | Pressure from | The decision
+Holy guard | Exclusivity, Fervor, persecution, Zealots, martial groups | Sanction, limit, disband or hand to a ruler
+Monastic movement | Ascetic ethics, high Devotion, mystics | Embrace it for revival and visions, or rein it in before it challenges leadership
+Merchant network | Prosperity doctrine, merchant converts, trade routes | Back it for Coin and reach, or keep it at arm’s length as wealth erodes Fervor
+Underground church | Persecution plus secrecy | Go underground (survives, grows slowly) or surface and resist
+Theocracy bid | State slider high, majority in a realm, weak ruler | Seize power, back a friendly noble, or stay apart
+Messianic fervor | Famine, ongoing revelation, a charismatic mystic | Proclaim a messiah (explosive growth, high risk) or suppress it
+Reform movement | Heavy institutions, low Fervor, young converts | Reform (renewal, schism risk) or resist (stagnation)
+Folk branch | Syncretism, remote regions | Accept a regional variant or enforce orthodoxy
+Charity network | Upliftment tenet, Struggler majority | Fund it for deep loyalty, or let it run itself and become its own power
+---TABLE---
+Institution | Effect | Cost and risk
+Meeting house or shrine | Local base: more retention and Fervor in the region | Cheap; visible, so Heat rises
+Temple | Large appeal boost and prestige; draws Traditionalists and Status-seekers | Expensive; a crackdown target; pulls doctrine toward ritual and hierarchy
+Seminary | Trains preachers and missionaries faster; slows drift | Creates a scholarly class that can author heresies
+School | Wins families; raises inheritance of faith; literacy feeds Influence | Slow payoff; rulers and churches see a threat
+Hospital or healing house | Converts Strugglers; strong in plague and famine | High upkeep; failures hurt credibility
+Alms house or granary | Feeds the poor in hard times | Drains Coin; attracts low-Fervor converts
+Monastery or retreat | Mystics generate visions and revivals; a haven in purges | Mystics may challenge leadership
+Pilgrimage site or relic shrine | Pilgrim income; spreads the faith along routes | Can grow its own cult and break away
+Treasury or mutual-aid fund | Steady Coin; loans build loyalty | Embezzlement by high-Cunning characters
+Press or scriptorium | Spreads texts to Skeptics and merchants | High Heat; rivals counter-publish
+Council or synod | Settles disputes; lowers schism risk; formal succession | Bureaucracy lowers Fervor; councils can depose leaders
+Mission abroad | A base in another realm for missionaries | Foreign rulers treat it as interference
+---TABLE---
+Actor | Goals | Typical moves
+Established church (the Ashen Temple) | Keep tithes, land and the ruler’s ear | Denounce, out-give, co-opt, demand persecution, reform itself
+Rulers and states | Order, revenue, legitimacy | Tolerate, tax, ban, arrest, sponsor, adopt a state faith
+Rival upstart faiths | Grow, survive | Compete for the same personas, ally against the church, poach leaders
+Foreign missionaries | Spread an empire’s faith and influence | Fund schools and alms, win elites, act as spies
+Extremist wings (in any faith) | Purity by force | Attacks that spike Heat for everyone, splinter movements
+Your own offshoots | Become the true faith | Claim your founder, recruit your purists or moderates
+---TABLE---
+Family | Moves | Typical consequence
+Out-compete | More charity, schools and healing; lower joining costs; absorb rivals’ festivals and saints | Absorbing speeds doctrine drift
+Delegitimise | Heresy charges, exposing scandals or failed prophecies, public debates, pamphlets | Smears exposed as false raise Heat on the accuser
+Capture the state | Patronage, then bans, special taxes, preaching limits, exclusion from offices | Bans create martyrs and backlash
+Split from inside | Poach clergy, back a discontented faction, plant informants | Backing a rival’s schism can rebound
+Social and economic pressure | Boycotts, shunning, marriage rules, member-only trade networks | Hardens group boundaries
+Coercion (rulers and extremist wings only) | Persecution, forced conversion | Costly, risky, provokes resistance
+Outlast | Retain children, build durable institutions | Slow but compounding
+---TABLE---
+Margin | Result
++10 or more | Triumph: full effect plus a bonus
+0 to +9 | Success
+-1 to -5 | Partial: effect with a cost
+-6 or worse | Failure, sometimes with a backlash
+---TABLE---
+Tab | Contents
+Faith | Doctrine sliders against the founding doctrine, drift, practices, factions and their tension
+People | Sortable character table: role, loyalty, stats, trait hints
+Realms | Regions, follower share, Heat, groups and their attitudes, institutions
+Rivals | Rulers, churches and breakaway faiths with their attitudes
+Lineage | Leaders across generations and the schism family tree, as indented text
+---TABLE---
+Layer | Beta 0.1 | Later
+Language and build | TypeScript, Vite | Same
+Simulation engine | src/engine/, no DOM code, runs headless in Node | Ported to GDScript if moving to Godot
+Content | JSON files: events, formations, institutions, practices, tenets, groups, names | Same files, unchanged
+Rival AI | Utility scoring per actor | Game-theory payoffs, Monte Carlo lookahead
+Interface | Text-first Chronicle and Ledger in plain HTML and CSS; no graphics or animation | Optional visual map; the engine is unchanged
+Random numbers | Seeded generator; every run replayable | Same
+Saves | localStorage, wrapped in try/catch | Device storage
+Testing | Vitest; headless tool runs 1,000 seeded games | Same
+Audio | HTML audio; Suno (paid plan) or royalty-free tracks | Mood crossfades
+Hosting | itch.io HTML5 | Google Play via Capacitor or Godot
+Isometric map | Not in beta | Godot, version 2
+---TABLE---
+Region | People | State at start
+Merrow | Port city, ~60,000 | Rich, skeptical, tolerant if it pays
+Hollin Reach | Farmland, ~120,000 | Three bad harvests; hungry and anxious
+Ashen Temple lands | Estates, ~20,000 | Church-owned; loyal tenants
+---TABLE---
+Character | Background | Cha | Int | Dev | Cun | Res | Emp | Mach | Motives | Seeds of drama
+Ilsar Venn | Ex-Temple priest, middling class, 45 | 16 | 15 | 14 | 12 | 15 | 13 | 7 | Belief, revenge | Knows the grain secret; wanted by the Duke
+Marra | Dock widow, poor, 50 | 14 | 9 | 16 | 8 | 13 | 17 | 4 | Belonging, family | Leads the Dawn Circle; wants a gentler faith
+Dovan | Stonecutter, poor, 31 | 11 | 10 | 18 | 9 | 17 | 6 | 9 | Belief, status | Keeper of the Vigil; purist, zealot risk
+Teo | Dockworker, poor, 19 | 10 | 8 | 13 | 7 | 9 | 12 | 5 | Belonging | Marra’s son; impressionable
+Bram | Village headman, middling, 52 | 15 | 11 | 9 | 13 | 14 | 12 | 11 | Family, power | Can tip Hollin; might use the faith for politics
+The spice trader | Merchant, wealthy, 40 | 12 | 14 | 6 | 15 | 9 | 8 | 15 | Status, wealth | Patron who may defect in a crisis
+Aurenne | High Priestess, elite, 58 | 15 | 17 | 12 | 18 | 16 | 7 | 17 | Power, belief | The main antagonist; co-opts or crushes
+The Duke | Ruler, elite, 47 | 10 | 11 | 8 | 12 | 11 | 9 | 13 | Order, revenue | Embarrassed by the march; issued the warrant
+---TABLE---
+When | Builder | Handed to Claude Code
+Sun 20 Dec | Scaffold, engine, world, personas, groups, growth, characters; text play-test by evening | Rival AI, event system
+Mon 21 Dec | Review AI and events | Doctrine, practices, drift, visions
+Tue 22 Dec | Review; write 10 events | Schisms, succession, generations
+Wed 23 Dec | Review; write 10 events | Realms 2 to 5, missionaries, network nodes, institutions
+Thu 24 Dec | Play a full run; list problems | Formations, agents, Chronicle, Ledger and founding screen
+Fri 25 Dec | Review interface; write 10 events | Fixes, saves, music, text variety
+Sat 26 Dec | Play 2 to 3 runs; final fix list | Balance and emergence tuning
+Sun 27 Dec | Final play, credits, upload | 
+---TABLE---
+Question | Decision
+Can the player follow a breakaway branch after a schism? | Yes. At a schism the player chooses to stay with the mainstream or follow the breakaway; the other becomes an AI faith. Default: stay.
+How visible are hidden traits? | Three levels: unknown, hint (“seems ambitious”) and known. Hints come from events; full reveal comes from about 5 years working closely together, a spymaster investigation, or the trait acting (a betrayal reveals it).
+Is extremism its own faction? | Before it forms, only clues in the Chronicle. Once it forms, it becomes a visible faction with a size and tension score in the Ledger.
+Turns or real time? | Strict yearly turns. The Chronicle suits a turn-based rhythm.
+Can the player plant agents in rivals? | Yes, from Beta 0.2, limited to information gathering; an exposed agent raises Heat and damages reputation.
+Business model? | Free web beta on itch.io with optional pay-what-you-want. Decide the paid model (premium Android app vs paid expansions) after beta feedback.

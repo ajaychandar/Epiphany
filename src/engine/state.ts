@@ -1,0 +1,394 @@
+// Game state: plain JSON-serialisable data. No classes, no DOM.
+// Faith-wide numbers (Followers, Fervor) are *derived* from nodes and
+// characters (see selectors at the bottom); they are never stored or set directly.
+
+import type { RngState } from './rng';
+
+export const SAVE_VERSION = 1;
+
+// ---------------------------------------------------------------- doctrine
+export const AXES = [
+  'cosmology', // -10 no gods .. +10 many gods
+  'presence', // -10 distant, silent .. +10 intervening, miraculous
+  'afterlife', // -10 none .. +10 judgement and reward
+  'ethics', // -10 ascetic .. +10 joyful, worldly
+  'authority', // -10 flat .. +10 strict hierarchy
+  'revelation', // -10 closed canon .. +10 ongoing prophecy
+  'strictness', // -10 few demands .. +10 heavy demands
+  'exclusivity', // -10 blends .. +10 one true path
+  'wealth', // -10 holy poverty .. +10 prosperity as blessing
+  'state', // -10 apart from power .. +10 seek the throne
+  'outreach', // -10 closed, hidden .. +10 proselytising
+  'secrecy', // -10 open teaching .. +10 mysteries for initiates
+] as const;
+export type Axis = (typeof AXES)[number];
+export type Doctrine = Record<Axis, number>;
+
+// ---------------------------------------------------------------- people
+export const PERSONAS = [
+  'seeker',
+  'struggler',
+  'skeptic',
+  'traditionalist',
+  'statusSeeker',
+  'zealot',
+  'pragmatist',
+] as const;
+export type Persona = (typeof PERSONAS)[number];
+/** Indexed by PERSONAS order. */
+export type PersonaVec = number[];
+
+export const CLASSES = ['destitute', 'poor', 'middling', 'wealthy', 'elite'] as const;
+export type ClassName = (typeof CLASSES)[number];
+/** Indexed by CLASSES order. */
+export type ClassVec = number[];
+
+export const STATS = ['cha', 'int', 'dev', 'cun', 'res', 'emp', 'hea'] as const;
+export type StatName = (typeof STATS)[number];
+export type Stats = Record<StatName, number>;
+
+export const DARK = ['mach', 'narc', 'ruth'] as const;
+export type DarkName = (typeof DARK)[number];
+export type DarkTraits = Record<DarkName, number>;
+/** 0 unknown, 1 hint, 2 known */
+export type Visibility = 0 | 1 | 2;
+
+export const MOTIVES = [
+  'belief',
+  'belonging',
+  'wealth',
+  'status',
+  'power',
+  'revenge',
+  'family',
+  'order',
+  'revenue',
+] as const;
+export type Motive = (typeof MOTIVES)[number];
+
+export const ROLES = [
+  'founder',
+  'preacher',
+  'recruiter',
+  'missionary',
+  'organiser',
+  'theologian',
+  'healer',
+  'envoy',
+  'spymaster',
+  'patron',
+] as const;
+export type Role = (typeof ROLES)[number];
+
+export interface LoyaltyParts {
+  belief: number;
+  gratitude: number;
+  incentives: number;
+  bonds: number;
+  grievances: number;
+  offers: number;
+}
+
+export interface Memory {
+  year: number;
+  kind: 'grudge' | 'debt' | 'betrayed' | 'slighted' | 'rewarded' | 'protected' | 'grief' | 'persecuted';
+  /** Character id the memory is about, if any. */
+  about?: string;
+  weight: number;
+  note?: string;
+}
+
+export type CharStatus = 'free' | 'imprisoned' | 'dead' | 'departed';
+
+export interface Character {
+  id: string;
+  name: string;
+  /** Short descriptor, e.g. "dock widow". */
+  title: string;
+  age: number;
+  status: CharStatus;
+  deathYear?: number;
+  regionId: string;
+  nodeId: string;
+  cls: ClassName;
+  occupation: string;
+  persona: Persona;
+  stats: Stats;
+  dark: DarkTraits;
+  vis: Record<DarkName, Visibility>;
+  motives: Motive[];
+  faithId: string;
+  role: Role | null;
+  /** 0 member, 1 circle, 2 inner circle, 3 leader. */
+  rank: number;
+  loyalty: LoyaltyParts;
+  kin: string[];
+  memory: Memory[];
+  /** Years worked closely with the faith's leader (reveals hidden traits). */
+  yearsClose: number;
+  joinedYear: number;
+  imprisonedUntil?: number;
+  tags: string[];
+}
+
+// ---------------------------------------------------------------- world
+export interface Realm {
+  id: string;
+  name: string;
+  rulerId: string | null;
+  churchId: string;
+  namingStyle: string;
+  /** Ruler's baseline tolerance 0..1 (from traits); scales Heat response. */
+  tolerance: number;
+  /** Heat toward each movement faith, 0..100. */
+  heat: Record<string, number>;
+  stub: boolean;
+}
+
+export interface Region {
+  id: string;
+  realmId: string;
+  name: string;
+  terrain: string;
+  pop: number;
+  nodeIds: string[];
+  /** Regions linked by trade routes. */
+  trade: string[];
+}
+
+export type NodeKind = 'village' | 'quarter' | 'town' | 'estate';
+export type LinkType = 'kin' | 'neighbour' | 'trade' | 'guild' | 'patronage';
+
+export interface Needs {
+  hunger: number; // 0..1
+  insecurity: number; // 0..1
+  meaning: number; // 0..1
+  status: number; // 0..1
+}
+
+export interface NetNode {
+  id: string;
+  regionId: string;
+  name: string;
+  kind: NodeKind;
+  pop: number;
+  classMix: ClassVec;
+  personaMix: PersonaVec;
+  needs: Needs;
+  /** Fraction of each persona slice belonging to each movement faith. Remainder follows the realm church. */
+  members: Record<string, PersonaVec>;
+  /** Commitment of members of each faith in this node, 0..100. */
+  fervor: Record<string, number>;
+  /** Temporary pressure from preaching this year (decays). */
+  preach: Record<string, number>;
+  /** Material help delivered this year (decays), 0..1. */
+  relief: Record<string, number>;
+}
+
+export interface Link {
+  a: string;
+  b: string;
+  type: LinkType;
+  w: number;
+}
+
+// ---------------------------------------------------------------- faiths
+export type FaithKind = 'church' | 'movement';
+
+export interface Faith {
+  id: string;
+  name: string;
+  memberName: string;
+  kind: FaithKind;
+  isPlayer: boolean;
+  doctrine: Doctrine;
+  founding: Doctrine;
+  colour: string;
+  leaderId: string | null;
+  foundedYear: number;
+  parentId?: string;
+  successions: number;
+  /** Church only: home realm. */
+  realmId?: string;
+}
+
+// ---------------------------------------------------------------- log
+export type SimEventKind =
+  | 'founding'
+  | 'action'
+  | 'growth'
+  | 'newRegion'
+  | 'heat'
+  | 'investigate'
+  | 'crackdown'
+  | 'purge'
+  | 'arrest'
+  | 'release'
+  | 'martyr'
+  | 'death'
+  | 'betrayal'
+  | 'reveal'
+  | 'hint'
+  | 'newCharacter'
+  | 'succession'
+  | 'loyaltyWarning'
+  | 'bribe'
+  | 'gameOver';
+
+export interface SimEvent {
+  year: number;
+  kind: SimEventKind;
+  /** Slot values for text templates. Character/region ids go in refs. */
+  data: Record<string, string | number>;
+  /** Entity references, e.g. { who: 'c3', where: 'merrow' }. */
+  refs?: Record<string, string>;
+}
+
+export interface YearStats {
+  year: number;
+  followers: number;
+  fervor: number;
+  coin: number;
+  maxHeat: number;
+  heat: Record<string, number>;
+  regionsPresent: number;
+}
+
+export type Outcome =
+  | { kind: 'crushed'; reason: string }
+  | { kind: 'dissolved'; reason: string }
+  | { kind: 'fractured'; reason: string }
+  | { kind: 'dominance'; reason: string }
+  | { kind: 'endurance'; reason: string }
+  | { kind: 'timeout'; reason: string };
+
+export interface GameState {
+  version: number;
+  seed: string;
+  year: number;
+  startYear: number;
+  rng: RngState;
+  /** Separate stream for text variety so wording never changes the simulation. */
+  textRng: RngState;
+  realms: Realm[];
+  regions: Region[];
+  nodes: NetNode[];
+  links: Link[];
+  faiths: Faith[];
+  playerFaithId: string;
+  characters: Character[];
+  coin: number;
+  log: SimEvent[];
+  history: YearStats[];
+  counters: {
+    lowFervorYears: number;
+    betrayals: number;
+    nextId: number;
+  };
+  outcome: Outcome | null;
+}
+
+// ---------------------------------------------------------------- selectors
+
+export const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
+
+export function personaIndex(p: Persona): number {
+  return PERSONAS.indexOf(p);
+}
+
+export function faithById(s: GameState, id: string): Faith {
+  const f = s.faiths.find((x) => x.id === id);
+  if (!f) throw new Error(`No faith ${id}`);
+  return f;
+}
+
+export function playerFaith(s: GameState): Faith {
+  return faithById(s, s.playerFaithId);
+}
+
+export function charById(s: GameState, id: string | null | undefined): Character | undefined {
+  if (!id) return undefined;
+  return s.characters.find((c) => c.id === id);
+}
+
+export function regionById(s: GameState, id: string): Region {
+  const r = s.regions.find((x) => x.id === id);
+  if (!r) throw new Error(`No region ${id}`);
+  return r;
+}
+
+export function realmById(s: GameState, id: string): Realm {
+  const r = s.realms.find((x) => x.id === id);
+  if (!r) throw new Error(`No realm ${id}`);
+  return r;
+}
+
+export function nodeById(s: GameState, id: string): NetNode {
+  const n = s.nodes.find((x) => x.id === id);
+  if (!n) throw new Error(`No node ${id}`);
+  return n;
+}
+
+export function realmOfNode(s: GameState, n: NetNode): Realm {
+  return realmById(s, regionById(s, n.regionId).realmId);
+}
+
+/** Share (0..1) of a node's whole population in a movement faith. */
+export function nodeShare(n: NetNode, faithId: string): number {
+  const m = n.members[faithId];
+  if (!m) return 0;
+  let s = 0;
+  for (let i = 0; i < m.length; i++) s += m[i] * n.personaMix[i];
+  return s;
+}
+
+export function nodeFollowers(n: NetNode, faithId: string): number {
+  return nodeShare(n, faithId) * n.pop;
+}
+
+export function followers(s: GameState, faithId: string): number {
+  let t = 0;
+  for (const n of s.nodes) t += nodeFollowers(n, faithId);
+  return t;
+}
+
+/** Follower-weighted mean of node fervor. */
+export function fervor(s: GameState, faithId: string): number {
+  let w = 0;
+  let t = 0;
+  for (const n of s.nodes) {
+    const f = nodeFollowers(n, faithId);
+    w += f;
+    t += f * (n.fervor[faithId] ?? 0);
+  }
+  return w > 0 ? t / w : 0;
+}
+
+export function regionFollowers(s: GameState, regionId: string, faithId: string): number {
+  let t = 0;
+  for (const id of regionById(s, regionId).nodeIds) t += nodeFollowers(nodeById(s, id), faithId);
+  return t;
+}
+
+export function heatOf(s: GameState, realmId: string, faithId = s.playerFaithId): number {
+  return realmById(s, realmId).heat[faithId] ?? 0;
+}
+
+export function membersOf(s: GameState, faithId: string): Character[] {
+  return s.characters.filter((c) => c.faithId === faithId && c.status !== 'dead' && c.status !== 'departed');
+}
+
+export function activeMembers(s: GameState, faithId: string): Character[] {
+  return s.characters.filter((c) => c.faithId === faithId && c.status === 'free');
+}
+
+export function newId(s: GameState, prefix: string): string {
+  return `${prefix}${s.counters.nextId++}`;
+}
+
+/** Euclidean drift between two doctrines, as a percentage of the max possible distance. */
+export function drift(a: Doctrine, b: Doctrine): number {
+  let d = 0;
+  for (const ax of AXES) d += (a[ax] - b[ax]) ** 2;
+  return (Math.sqrt(d) / Math.sqrt(AXES.length * 400)) * 100;
+}
