@@ -18,6 +18,7 @@ import {
 } from '../engine/state';
 import { AXIS_LABEL } from './founding';
 import { holdingPower, memberWish, strongestPulls } from '../engine/doctrine';
+import { VARIANTS, variantRows } from '../engine/variants';
 import { CONTROL_DIMS, loadContent } from '../engine/content';
 import { controlProfile, strainBand } from '../engine/control';
 import { careCost, collection, reach, stipends } from '../engine/economy';
@@ -28,6 +29,34 @@ import { favourCeiling, victoryProgress } from '../engine/victory';
 import { h, select } from './dom';
 
 export type LedgerTab = 'faith' | 'people' | 'realms' | 'rivals';
+
+function renderVariants(s: GameState): HTMLElement {
+  const f = playerFaith(s);
+  const rows = variantRows(s, loadContent(), f);
+  return h(
+    'div',
+    {},
+    h('h3', {}, 'Regional practice'),
+    rows.length
+      ? h(
+          'table',
+          {},
+          h('tr', {}, h('th', {}, 'Where'), h('th', {}, 'Apart'), h('th', {}, 'Tension'), h('th', {}, '')),
+          ...rows.map((r) =>
+            h(
+              'tr',
+              {},
+              h('td', {}, r.gap >= VARIANTS.variantAt ? r.name : s.regions.find((x) => x.id === r.regionId)!.name),
+              h('td', {}, `${r.gap.toFixed(0)}%`),
+              h('td', {}, `${Math.round(r.tension)}${r.tension >= VARIANTS.warnAt ? ' (warning signs)' : ''}`),
+              h('td', { class: 'sub' }, [r.recognised ? 'recognised' : '', r.shift ? `leans toward ${r.shift}` : ''].filter(Boolean).join('; ')),
+            ),
+          ),
+        )
+      : h('p', { class: 'note' }, 'Too few followers anywhere to keep the faith their own way.'),
+    h('p', { class: 'note' }, `A region far from the leader's seat drifts toward what its members want and the customs of its church. Past ${VARIANTS.variantAt}% apart it is a variant; at tension ${VARIANTS.splitAt}, with a local leader, it may break away.`),
+  );
+}
 
 function renderDoctrine(s: GameState): HTMLElement {
   const f = playerFaith(s);
@@ -82,6 +111,7 @@ export function renderFaith(s: GameState): HTMLElement {
       h('dd', {}, s.characters.find((c) => c.id === f.heirId && c.status !== 'dead' && c.status !== 'departed')?.name ?? 'none'),
     ),
     renderDoctrine(s),
+    renderVariants(s),
     h('h3', {}, 'Tenets'),
     f.tenets.length
       ? h(

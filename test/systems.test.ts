@@ -378,3 +378,38 @@ describe('long-game victory paths', () => {
     expect(f.endured).toBe(1);
   });
 });
+
+describe('regional variants', () => {
+  it('far regions drift into variants; tension past the line splits the region off', async () => {
+    const { variantsStep, variantGap, VARIANTS } = await import('../src/engine/variants');
+    const s = newGame({ seed: 'variant', length: 'long' });
+    const f = playerFaith(s);
+    // Plant the faith in a distant region, with a charismatic local.
+    const far = s.regions.find((r) => r.realmId !== 'vael')!;
+    for (const id of far.nodeIds) { const n = s.nodes.find((x) => x.id === id)!; n.members[f.id] = n.members[f.id].map(() => 0.4); n.fervor[f.id] = 60; }
+    const ctx = ctxFor(s);
+    for (let i = 0; i < 30; i++) variantsStep(ctx);
+    expect(variantGap(f, far.id)).toBeGreaterThan(VARIANTS.variantAt);
+    const local = s.characters.find((c) => c.faithId === f.id && c.id !== f.leaderId && c.status === 'free')!;
+    local.regionId = far.id;
+    local.nodeId = far.nodeIds[0];
+    local.stats.cha = 18;
+    f.variantTension![far.id] = 119;
+    for (let i = 0; i < 40 && !s.log.some((e) => e.kind === 'schism'); i++) { f.variantTension![far.id] = 119; variantsStep(ctx); }
+    expect(s.log.some((e) => e.kind === 'schism' && e.data.cause === 'variant')).toBe(true);
+  });
+
+  it('recognising a variant eases tension but loosens the hold on the creed', async () => {
+    const { recognise } = await import('../src/engine/variants');
+    const { holdingPower } = await import('../src/engine/doctrine');
+    const s = newGame({ seed: 'recog', length: 'long' });
+    const f = playerFaith(s);
+    const r = s.regions[0];
+    f.local = { [r.id]: { strictness: -4 } };
+    f.variantTension = { [r.id]: 80 };
+    const before = holdingPower(s, loadContent(), f).total;
+    recognise(ctxFor(s), r.id);
+    expect(f.variantTension[r.id]).toBeLessThan(80);
+    expect(holdingPower(s, loadContent(), f).total).toBeLessThan(before);
+  });
+});

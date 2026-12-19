@@ -6,6 +6,7 @@
 import type { Content, PersonaSpec } from './content';
 import { regionEffects } from './institutions';
 import { controlProfile } from './control';
+import { localDoctrine } from './variants';
 import {
   AXES,
   PERSONAS,
@@ -81,9 +82,11 @@ export function socialRisk(s: GameState, spec: PersonaSpec, node: NetNode, faith
 export function appealVector(s: GameState, content: Content, node: NetNode, faith: Faith): number[] {
   const met = needsMet(s, node, faith);
   const ctl = faith.kind === 'movement' ? controlProfile(s, content, faith).appeal : null;
+  // Locals judge the faith as it is practised where they live.
+  const d = faith.isPlayer ? localDoctrine(faith, node.regionId) : faith.doctrine;
   return PERSONAS.map((p) => {
     const spec = content.personas[p];
-    let a = appealOfDoctrine(spec, faith.doctrine) + needsScore(spec, met) - costOf(spec, faith.doctrine) - socialRisk(s, spec, node, faith);
+    let a = appealOfDoctrine(spec, d) + needsScore(spec, met) - costOf(spec, d) - socialRisk(s, spec, node, faith);
     if (faith.kind === 'church') a += spec.establishment;
     // A church denunciation makes respectable people keep their distance.
     else if ((realmOfNode(s, node).relations[faith.id]?.denouncedUntil ?? -1) >= s.year && (p === 'traditionalist' || p === 'statusSeeker' || p === 'pragmatist')) a -= 0.3;

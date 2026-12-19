@@ -30,6 +30,7 @@ import { COIN_GIFT, PROTECTION_COST, almsCost, courtCost, renewalCost } from './
 import { abandon, adopt, adoptError, court, listen, renewal } from './practices';
 import { councilCost, embrace, restate } from './doctrine';
 import { answerVision } from './visions';
+import { recognise, unify, visitCost } from './variants';
 
 export const ACTIONS_PER_YEAR = 2;
 export { COIN_GIFT, PROTECTION_COST } from './economy';
@@ -54,7 +55,9 @@ export type PlayerAction =
   | { type: 'court'; realmId: string }
   | { type: 'restate' }
   | { type: 'embrace' }
-  | { type: 'vision'; response: VisionResponse };
+  | { type: 'vision'; response: VisionResponse }
+  | { type: 'unify'; regionId: string }
+  | { type: 'recognise'; regionId: string };
 
 export function isFree(a: PlayerAction): boolean {
   return a.type === 'assign' || a.type === 'vision';
@@ -103,6 +106,12 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return null;
     case 'vision':
       return faith.vision ? null : 'No vision awaits an answer.';
+    case 'unify':
+      if (!faith.local?.[a.regionId]) return 'The faith has no local version there.';
+      return s.coin < visitCost(s, a.regionId) ? `A visit costs ${visitCost(s, a.regionId)} coin.` : null;
+    case 'recognise':
+      if (!faith.local?.[a.regionId]) return 'The faith has no local version there.';
+      return faith.recognised?.includes(a.regionId) ? 'Already recognised.' : null;
     case 'renewal':
       return s.coin < renewalCost(s) ? `A retreat for the whole flock costs ${renewalCost(s)} coin.` : null;
     case 'court': {
@@ -252,6 +261,11 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       return null;
     case 'vision':
       answerVision(ctx, a.response);
+      return null;
+    case 'unify':
+      return unify(ctx, a.regionId);
+    case 'recognise':
+      recognise(ctx, a.regionId);
       return null;
   }
 }

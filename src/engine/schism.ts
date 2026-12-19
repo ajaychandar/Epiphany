@@ -14,6 +14,7 @@ import {
   nodeById,
   type Axis,
   type Character,
+  type Doctrine,
   type Faith,
 } from './state';
 
@@ -29,19 +30,29 @@ function memberName(leader: string): string {
  * the leader's own node that follows; neighbours in the same region follow at
  * a lower rate. Returns the new faith.
  */
-export function breakaway(ctx: Ctx, leader: Character, origin: Faith, share: number, cause: string): Faith {
+export interface BreakawayOpts {
+  /** Use this doctrine instead of twisting the parent's toward the founder. */
+  doctrine?: Doctrine;
+  /** Take `share` from every node of the leader's region, not just home and neighbours. */
+  regionWide?: boolean;
+  name?: string;
+}
+
+export function breakaway(ctx: Ctx, leader: Character, origin: Faith, share: number, cause: string, opts: BreakawayOpts = {}): Faith {
   const { s, content, rng } = ctx;
   const id = `f${s.counters.nextId++}`;
-  const doctrine = { ...origin.doctrine };
-  // Twist the doctrine toward the founder's persona: the three axes they care most about.
-  const w = content.personas[leader.persona].weights;
-  const axes = (Object.keys(w) as Axis[]).sort((a, b) => Math.abs(w[b]!) - Math.abs(w[a]!)).slice(0, 3);
-  for (const ax of axes) doctrine[ax] = clamp(Math.round(doctrine[ax] + Math.sign(w[ax]!) * rng.int(3, 5)), -10, 10);
-  if (leader.dark.narc >= 13) doctrine.authority = clamp(doctrine.authority + 3, -10, 10); // a cult of personality
+  const doctrine = opts.doctrine ? { ...opts.doctrine } : { ...origin.doctrine };
+  if (!opts.doctrine) {
+    // Twist the doctrine toward the founder's persona: the three axes they care most about.
+    const w = content.personas[leader.persona].weights;
+    const axes = (Object.keys(w) as Axis[]).sort((a, b) => Math.abs(w[b]!) - Math.abs(w[a]!)).slice(0, 3);
+    for (const ax of axes) doctrine[ax] = clamp(Math.round(doctrine[ax] + Math.sign(w[ax]!) * rng.int(3, 5)), -10, 10);
+    if (leader.dark.narc >= 13) doctrine.authority = clamp(doctrine.authority + 3, -10, 10); // a cult of personality
+  }
   const used = new Set(s.faiths.map((f) => f.colour));
   const faith: Faith = {
     id,
-    name: `${leader.name.split(' ')[0]}'s ${origin.name.replace(/^the /i, '')}`,
+    name: opts.name ?? `${leader.name.split(' ')[0]}'s ${origin.name.replace(/^the /i, '')}`,
     memberName: memberName(leader.name),
     kind: 'movement',
     isPlayer: false,
@@ -75,7 +86,9 @@ export function breakaway(ctx: Ctx, leader: Character, origin: Faith, share: num
   // Followers split along the network: the leader's node, then same-region neighbours.
   const home = nodeById(s, leader.nodeId);
   const take = new Map<string, number>([[home.id, share]]);
-  for (const nb of neighbours(s, home.id)) if (nb.node.regionId === home.regionId) take.set(nb.node.id, Math.max(take.get(nb.node.id) ?? 0, share * 0.35 * nb.w));
+  if (opts.regionWide) {
+    for (const n of s.nodes) if (n.regionId === home.regionId) take.set(n.id, share);
+  } else for (const nb of neighbours(s, home.id)) if (nb.node.regionId === home.regionId) take.set(nb.node.id, Math.max(take.get(nb.node.id) ?? 0, share * 0.35 * nb.w));
   let moved = 0;
   for (const [nid, k] of take) {
     const n = nodeById(s, nid);

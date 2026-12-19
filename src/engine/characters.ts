@@ -9,6 +9,7 @@ import { contest, statMod } from './dice';
 import { NameGen } from './names';
 import { appealOfDoctrine } from './personas';
 import { breakaway } from './schism';
+import { localDoctrine } from './variants';
 import type { Rng } from './rng';
 import {
   DARK,
@@ -204,7 +205,7 @@ export function updateLoyalty(ctx: Ctx, c: Character) {
   const node = nodeById(s, c.nodeId);
   const heat = heatOf(s, realmOfNode(s, node).id);
   // Belief: devotion plus how well today's doctrine suits this person (couples to drift).
-  const align = appealOfDoctrine(content.personas[c.persona], faith.doctrine);
+  const align = appealOfDoctrine(content.personas[c.persona], localDoctrine(faith, c.regionId));
   let beliefTarget = (c.stats.dev - 8) * 3 + align * 15;
   if (heat > 25 && heat < 85 && c.stats.dev >= 12) beliefTarget += 5; // persecution hardens the devout
   if (c.persona === 'statusSeeker' || c.persona === 'pragmatist')

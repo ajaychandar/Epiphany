@@ -284,6 +284,14 @@ export interface Faith {
   endured?: number;
   /** Player faith: consecutive years each realm's ruler has been won over (Patronage). */
   patronYears?: Record<string, number>;
+  /** Player faith: each region's local practice, as an offset from the doctrine. */
+  local?: Record<string, Partial<Doctrine>>;
+  /** Player faith: tension between each regional variant and the centre, 0..120. */
+  variantTension?: Record<string, number>;
+  /** Player faith: regions whose variant has been recognised. */
+  recognised?: string[];
+  /** Player faith: chronicled variant level per region (1 formed, 2 warning). */
+  variantNoted?: Record<string, number>;
   /** A vision awaiting the leadership's answer (player faith). */
   vision?: Vision;
 }
@@ -342,6 +350,7 @@ export interface Settings {
 export type SimEventKind =
   | 'founding'
   | 'drift'
+  | 'variant'
   | 'vision'
   | 'action'
   | 'growth'
@@ -557,7 +566,7 @@ export function drift(a: Doctrine, b: Doctrine): number {
 
 export type CoinCategory =
   | 'tithes' | 'organisers' | 'patrons' | 'giving' | 'sponsor'
-  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council';
+  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits';
 
 /** Every change to the treasury goes through here, so the year's accounts add up. Never takes coin below 0. */
 export function coinFlow(s: GameState, cat: CoinCategory, amount: number): number {

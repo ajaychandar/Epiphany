@@ -45,6 +45,10 @@ interface RunReport {
   councils: number;
   visions: Record<string, number>;
   prophetHeresies: number;
+  variantsFormed: number;
+  variantSchisms: number;
+  visits: number;
+  recognitions: number;
   blessings: number;
   dominantPersona: string;
   dominantRegion: string;
@@ -180,6 +184,10 @@ function runOne(seed: string, i: number): RunReport {
       return Math.abs(g) < 1 ? 'none' : `${ax}${g > 0 ? '+' : '-'}`;
     })(),
     visions: s.log.filter((e) => e.kind === 'vision').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
+    variantsFormed: s.log.filter((e) => e.kind === 'variant' && e.data.event === 'formed').length,
+    variantSchisms: s.log.filter((e) => e.kind === 'schism' && e.data.cause === 'variant').length,
+    visits: s.log.filter((e) => e.kind === 'action' && e.data.action === 'unify').length,
+    recognitions: s.log.filter((e) => e.kind === 'action' && e.data.action === 'recognise').length,
     prophetHeresies: s.log.filter((e) => e.kind === 'schism' && e.data.cause === 'revelation').length,
     councils: s.log.filter((e) => e.kind === 'action' && e.data.action === 'restate').length,
     blessings: s.log.filter((e) => e.kind === 'action' && e.data.action === 'embrace').length,
@@ -254,6 +262,7 @@ console.log('  axis moved furthest: ' + tally(reports.map((r) => r.topShift)).sl
   for (const x of reports) for (const [k, n] of Object.entries(x.visions)) v[k] = (v[k] ?? 0) + n;
   console.log(`Visions per run: ${(((v.tenet ?? 0) + (v.practice ?? 0)) / RUNS).toFixed(2)} (tenet ${((v.tenet ?? 0) / RUNS).toFixed(2)}, practice ${((v.practice ?? 0) / RUNS).toFixed(2)}); answered: ${['endorse', 'optional', 'suppress', 'ignored'].map((k) => `${k} ${((v[k] ?? 0) / RUNS).toFixed(2)}`).join(', ')}; schisms led by silenced prophets ${(reports.reduce((a, x) => a + x.prophetHeresies, 0) / RUNS).toFixed(2)}`);
 }
+console.log(`Regional variants: formed ${mean(reports.map((r) => r.variantsFormed)).toFixed(2)}/run, regional schisms ${mean(reports.map((r) => r.variantSchisms)).toFixed(2)}/run (in ${pct(reports.filter((r) => r.variantSchisms > 0).length / RUNS)} of runs); visits ${mean(reports.map((r) => r.visits)).toFixed(2)}, recognitions ${mean(reports.map((r) => r.recognitions)).toFixed(2)}`);
 console.log(`  councils to restate the creed ${mean(reports.map((r) => r.councils)).toFixed(2)}/run, blessings of the new ways ${mean(reports.map((r) => r.blessings)).toFixed(2)}/run`);
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);
 
@@ -293,7 +302,7 @@ for (const st of STYLES) {
   );
   const wins = rs.filter((r) => r.outcome === r.path).length;
   console.log(
-    `           drift ${mean(rs.map((r) => r.drift)).toFixed(0)}% (peak ${mean(rs.map((r) => r.peakDrift)).toFixed(0)}%), councils ${mean(rs.map((r) => r.councils)).toFixed(1)} | fervor ${mean(rs.map((r) => r.finalFervor)).toFixed(0)}, coin ${Math.round(mean(rs.map((r) => r.finalCoin)))} | won own path ${pct(wins / rs.length)}: ` +
+    `           variants ${mean(rs.map((r) => r.variantsFormed)).toFixed(1)}, regional schisms ${mean(rs.map((r) => r.variantSchisms)).toFixed(2)} | drift ${mean(rs.map((r) => r.drift)).toFixed(0)}% (peak ${mean(rs.map((r) => r.peakDrift)).toFixed(0)}%), councils ${mean(rs.map((r) => r.councils)).toFixed(1)} | fervor ${mean(rs.map((r) => r.finalFervor)).toFixed(0)}, coin ${Math.round(mean(rs.map((r) => r.finalCoin)))} | won own path ${pct(wins / rs.length)}: ` +
       [...new Set(rs.map((r) => r.path))].map((p) => { const x = rs.filter((r) => r.path === p); return `${p} ${x.filter((r) => r.outcome === p).length}/${x.length}`; }).join(', '),
   );
 }

@@ -38,6 +38,12 @@ Hold on the creed resists the pull: a closed belief system and the leader's word
 
 **Becoming the custom.** Once a movement holds more than about a third of a place, joining it becomes what respectable people do: the established church's home advantage with Traditionalists, Status-seekers and Pragmatists passes to it, fully at 70%. This is what makes Dominance (a majority in 60% of regions) reachable.
 
+## Regional variants
+
+In each region the faith is practised a little differently. Each year the local practice drifts toward what that region's members want, and absorbs 30% of the local church's teaching (syncretism). Distance from the leader's seat speeds the drift; the hold on the creed, nearness to the seat and named preachers or theologians working there slow it. Past 12% apart, a region is a variant ("the Merrow Waking"). Its tension builds with the gap and with how much of the faith lives there. At 60, warning signs appear (local synods, titles); at 100, with a charismatic local to lead, the region breaks away as its own faith, taking most of its followers.
+
+Two answers: *send a visitor to bring a region back into line* (coin; pulls the practice back, eases tension, locals resent it) or *recognise a regional variant* (tension eases and builds at half rate, but each recognised variant loosens the hold on the creed and pulls the whole faith's doctrine toward it). Locals judge the faith, and members their loyalty, by the practice where they live. Sprawling faiths fragment; small, tightly held ones barely vary.
+
 ## Long-game victory paths
 
 The 200-year chronicle's paths are meant to be earned, not waited out:

@@ -60,15 +60,16 @@ export interface MemberWish {
 }
 
 /** The doctrine the faith's members would choose, and how hard they push. */
-export function memberWish(s: GameState, content: Content, f: Faith): MemberWish {
+export function memberWish(s: GameState, content: Content, f: Faith, regionId?: string): MemberWish {
   const weight = PERSONAS.map(() => 0);
   for (const n of s.nodes) {
+    if (regionId && n.regionId !== regionId) continue;
     const m = n.members[f.id];
     if (!m) continue;
     const fv = 0.5 + (n.fervor[f.id] ?? 50) / 100; // the committed speak louder
     for (let i = 0; i < m.length; i++) weight[i] += m[i] * n.pop * n.personaMix[i] * fv;
   }
-  for (const c of activeMembers(s, f.id)) if (c.tags.includes('voice')) weight[personaIndex(c.persona)] += DRIFT.voiceWeight;
+  for (const c of activeMembers(s, f.id)) if (c.tags.includes('voice') && (!regionId || c.regionId === regionId)) weight[personaIndex(c.persona)] += DRIFT.voiceWeight;
   const total = weight.reduce((a, b) => a + b, 0) || 1;
   const target = { ...f.doctrine };
   const strength = Object.fromEntries(AXES.map((ax) => [ax, 0])) as Record<Axis, number>;
@@ -107,6 +108,7 @@ export function holdingPower(s: GameState, content: Content, f: Faith): HoldingP
     { label: 'a theologian', value: theologian * 0.25 },
     { label: 'seminaries', value: Math.min(2, seminaries) * 0.07 },
     { label: f.doctrine.revelation > 0 ? 'ongoing prophecy' : 'a closed canon', value: (-f.doctrine.revelation / 10) * 0.15 },
+    { label: 'recognised regional variants', value: -Math.min(3, f.recognised?.length ?? 0) * 0.04 },
   ];
   return { total: clamp(parts.reduce((a, p) => a + p.value, 0), 0, 0.85), parts };
 }

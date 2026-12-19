@@ -7,9 +7,10 @@ import { loadContent } from '../engine/content';
 import { almsCost, courtCost, renewalCost } from '../engine/economy';
 import { councilCost } from '../engine/doctrine';
 import { VISIONS, towardFounding } from '../engine/visions';
+import { variantName, variantRows, visitCost } from '../engine/variants';
 import { h, select } from './dom';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -27,6 +28,8 @@ const KIND_LABEL: Record<Kind, string> = {
   anoint: 'Anoint an heir',
   restate: 'Call a council to restate the creed',
   embrace: 'Bless the new ways',
+  unify: 'Bring a region back into line',
+  recognise: 'Recognise a regional variant',
 };
 
 export function describeAction(s: GameState, a: PlayerAction): string {
@@ -64,6 +67,10 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return 'A council to restate the founding creed';
     case 'embrace':
       return 'Bless the new ways the faithful have found';
+    case 'unify':
+      return `A visitor to bring ${variantName(s, playerFaith(s), a.regionId)} back into line`;
+    case 'recognise':
+      return `Recognise ${variantName(s, playerFaith(s), a.regionId)}`;
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
     case 'court':
@@ -140,6 +147,10 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return { type: 'renewal' };
       case 'restate':
         return { type: 'restate' };
+      case 'unify':
+        return draft.variant ? { type: 'unify', regionId: draft.variant } : null;
+      case 'recognise':
+        return draft.variant ? { type: 'recognise', regionId: draft.variant } : null;
       case 'embrace':
         return { type: 'embrace' };
       case 'anoint':
@@ -204,6 +215,19 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       const regions = s.regions.filter((r) => members.some((c) => c.regionId === r.id) || r.realmId === 'vael');
       draft.regionId ??= regions[0]?.id ?? '';
       fields.push(select(regions.map((r) => ({ value: r.id, label: `${r.name} (${almsCost(s, r.id)} coin)` })), draft.regionId, (v) => (draft.regionId = v)));
+    }
+    if (kind === 'unify' || kind === 'recognise') {
+      const rows = variantRows(s, loadContent(), faith);
+      draft.variant ??= rows[0]?.regionId ?? '';
+      if (!rows.some((r) => r.regionId === draft.variant)) draft.variant = rows[0]?.regionId ?? '';
+      fields.push(
+        rows.length
+          ? select(rows.map((r) => ({ value: r.regionId, label: `${r.name}: ${r.gap.toFixed(0)}% apart, tension ${Math.round(r.tension)}${kind === 'unify' ? `; ${visitCost(s, r.regionId)} coin` : ''}` })), draft.variant, (v) => (draft.variant = v))
+          : h('div', { class: 'sub' }, 'The faith is kept much the same everywhere for now.'),
+      );
+      fields.push(
+        h('div', { class: 'sub' }, kind === 'unify' ? 'Pulls the local practice back toward the doctrine and eases tension; locals resent it.' : 'Tension there eases and builds slowly from now on, but each recognised variant loosens the hold on the creed.'),
+      );
     }
     if (kind === 'restate')
       fields.push(h('div', { class: 'sub' }, `${councilCost(s)} coin. Pulls the teaching back toward the founding; purists are pleased, those who liked the new ways are not. A theologian argues the case.`));

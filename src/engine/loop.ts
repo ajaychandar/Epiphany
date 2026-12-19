@@ -2,7 +2,7 @@
 //  1. Draw events (event system: not yet built)
 //  2-3. Player actions, resolved with d20 + modifiers
 //  4. Faith spreads on the network
-//  5. Faith morphs: member pull against holding power; visions
+//  5. Faith morphs: member pull against holding power; visions; regional variants
 //  6. Characters act: age, loyalty, betrayal, death
 //  7. Rival actors respond
 //  8. Succession, new characters, control and strain, win and loss
@@ -23,6 +23,7 @@ import { controlProfile } from './control';
 import { controlStep } from './practices';
 import { doctrineStep } from './doctrine';
 import { visionsStep } from './visions';
+import { variantsStep } from './variants';
 import { Rng } from './rng';
 import {
   charById,
@@ -80,6 +81,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   // 5. Morph: members pull the doctrine; institutions pull toward hierarchy (below).
   doctrineStep(ctx);
   visionsStep(ctx);
+  variantsStep(ctx);
   // 6. Characters.
   const leader = charById(s, faith.leaderId);
   ctx.turn.leaderless = !leader || leader.status !== 'free';

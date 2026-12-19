@@ -426,5 +426,27 @@
   "favour.courtship": [
     "The ruler of {realm} sends for our teachers. There is talk at court of making the faith the realm's own, and the church is furious.",
     "In {realm} the throne leans our way. If the favour holds, the realm may yet take our faith as its own."
+  ],
+  "variant.formed": [
+    "In {region} the faith is kept its own way, with more and more {shift}. People have started calling it {name}.",
+    "Far from the seat, the faithful of {region} have taken in the local saints and feasts. Travellers speak of {name}."
+  ],
+  "variant.warning": [
+    "{name} holds its own synods now and gives its elders their own titles. It has not yet called itself a separate faith.",
+    "Pamphlets from {region} question the leadership's authority. {name} is drifting toward a break."
+  ],
+  "action.unify.triumph": [
+    "{who} travels to {region} and wins the faithful back to the common teaching. {name} fades into the whole again."
+  ],
+  "action.unify.failure": [
+    "The visit to {region} goes badly. {who} is heckled at the meeting house, and {name} digs in."
+  ],
+  "action.unify": [
+    "{who} visits {region} to correct the local practice. Some grumble, but {name} draws closer to the centre.",
+    "A visitor from the seat walks the meeting houses of {region}, setting the teaching straight."
+  ],
+  "action.recognise": [
+    "The leadership recognises {name} as a true way of keeping the faith. {region} rejoices; purists elsewhere frown.",
+    "{name} is blessed as a legitimate branch of the whole. The faith is now a family of practices."
   ]
 }

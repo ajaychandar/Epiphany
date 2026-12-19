@@ -14,6 +14,7 @@ import { loadContent } from '../engine/content';
 import { buildError } from '../engine/institutions';
 import { councilCost, strongestPulls } from '../engine/doctrine';
 import { towardFounding } from '../engine/visions';
+import { variantRows, visitCost } from '../engine/variants';
 import { Rng } from '../engine/rng';
 import {
   activeMembers,
@@ -162,6 +163,12 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
   // A silenced prophet holding separate gatherings: open and moderate leaderships give them a voice.
   if (cstyle !== 'high')
     for (const c of members) if (c.tags.includes('gathering')) options.push({ a: { type: 'reward', charId: c.id, kind: 'voice' }, score: 2.6 + rng.next() });
+  // Regional variants: keepers send visitors; open leaderships recognise them, once warning signs show.
+  for (const r of variantRows(s, C, faith))
+    if (r.tension >= 50 && !r.recognised) {
+      if (cstyle === 'open' && s.settings.victory !== 'fidelity') options.push({ a: { type: 'recognise', regionId: r.regionId }, score: 1.5 + r.tension / 60 + rng.next() });
+      else if (s.coin >= visitCost(s, r.regionId) + reserve) options.push({ a: { type: 'unify', regionId: r.regionId }, score: 1.4 + r.tension / 50 + rng.next() });
+    }
   // Doctrine: keepers of the creed call a council once drift shows; open leaderships bless the new ways.
   const d = drift(faith.doctrine, faith.founding);
   const limit = s.settings.victory === 'fidelity' ? 10 : cstyle === 'high' ? 15 : cstyle === 'moderate' ? 22 : 99;
