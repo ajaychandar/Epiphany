@@ -24,7 +24,7 @@ import { careCost, collection, reach, stipends } from '../engine/economy';
 import { seenLoyalty } from '../engine/practices';
 import { lineage } from '../engine/schism';
 import { rulerView } from '../ai/utility';
-import { victoryProgress } from '../engine/victory';
+import { favourCeiling, victoryProgress } from '../engine/victory';
 import { h, select } from './dom';
 
 export type LedgerTab = 'faith' | 'people' | 'realms' | 'rivals';
@@ -364,7 +364,7 @@ export function renderRealms(s: GameState, focus: string | null): HTMLElement {
         'section',
         { class: `realm ${focus === `realm:${realm.id}` ? 'focus' : ''}`, id: `realm-${realm.id}` },
         h('h3', {}, realm.name),
-        h('p', { class: 'sub' }, `${ruler ? ruler.name : 'No ruler'} · ${church.name} · Heat ${Math.round(heat)} (${band}) · ruler's favour ${Math.round(realm.favour[f.id] ?? 0)} · influence ${Math.round(realm.influence[f.id] ?? 0)}`),
+        h('p', { class: 'sub' }, `${ruler ? ruler.name : 'No ruler'} · ${church.name} · Heat ${Math.round(heat)} (${band}) · ruler's favour ${Math.round(realm.favour[f.id] ?? 0)}${favourCeiling(s, realm) < 95 ? ` (a devout ruler: no more than ${favourCeiling(s, realm)})` : ''}${(f.patronYears?.[realm.id] ?? 0) > 0 ? `, won over for ${f.patronYears![realm.id]} of ${s.settings.patronageYears} years` : ''} · influence ${Math.round(realm.influence[f.id] ?? 0)}`),
         stanceLine(s, realm.id, f.id),
         h(
           'table',

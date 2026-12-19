@@ -164,7 +164,7 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     for (const c of members) if (c.tags.includes('gathering')) options.push({ a: { type: 'reward', charId: c.id, kind: 'voice' }, score: 2.6 + rng.next() });
   // Doctrine: keepers of the creed call a council once drift shows; open leaderships bless the new ways.
   const d = drift(faith.doctrine, faith.founding);
-  const limit = s.settings.victory === 'fidelity' ? 12 : cstyle === 'high' ? 15 : cstyle === 'moderate' ? 22 : 99;
+  const limit = s.settings.victory === 'fidelity' ? 10 : cstyle === 'high' ? 15 : cstyle === 'moderate' ? 22 : 99;
   if (d >= limit && s.coin >= councilCost(s) + reserve) options.push({ a: { type: 'restate' }, score: 1.5 + (d - limit) / 8 + rng.next() });
   if (cstyle === 'open' && s.settings.victory !== 'fidelity' && fervor(s, faith.id) < 60 && strongestPulls(s, C, faith, 1).length && rng.chance(0.25))
     options.push({ a: { type: 'embrace' }, score: 1.3 + rng.next() });

@@ -280,6 +280,10 @@ export interface Faith {
   driftBand?: number;
   /** Named beliefs: founding tenets and endorsed visions. */
   tenets: Tenet[];
+  /** Successions the faith came through whole (Endurance). */
+  endured?: number;
+  /** Player faith: consecutive years each realm's ruler has been won over (Patronage). */
+  patronYears?: Record<string, number>;
   /** A vision awaiting the leadership's answer (player faith). */
   vision?: Vision;
 }
@@ -330,6 +334,8 @@ export interface Settings {
   length: CampaignLength;
   maxYears: number;
   enduranceTarget: number;
+  /** Years a ruler must stay won over for Patronage. */
+  patronageYears: number;
 }
 
 // ---------------------------------------------------------------- log

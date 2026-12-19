@@ -342,3 +342,39 @@ describe('becoming the custom', () => {
     expect(high - low).toBeGreaterThan(0.6);
   });
 });
+
+describe('long-game victory paths', () => {
+  it('patronage needs a ruler kept won over for years; a devout ruler cannot be fully won', async () => {
+    const { favourCeiling, favourInfluenceStep, victoryProgress } = await import('../src/engine/victory');
+    const s = newGame({ seed: 'patron', length: 'long' });
+    const f = playerFaith(s);
+    const realm = s.realms[0];
+    const ruler = charById(s, realm.rulerId)!;
+    ruler.stats.dev = 16;
+    expect(favourCeiling(s, realm)).toBeLessThan(95);
+    ruler.stats.dev = 6;
+    expect(favourCeiling(s, realm)).toBe(100);
+    // Fill the realm with the faith and court the ruler.
+    for (const r of s.regions) if (r.realmId === realm.id) for (const id of r.nodeIds) { const n = s.nodes.find((x) => x.id === id)!; n.members[f.id] = n.members[f.id].map(() => 0.5); }
+    realm.favour[f.id] = 100;
+    realm.heat[f.id] = 0;
+    const ctx = ctxFor(s);
+    favourInfluenceStep(ctx);
+    expect(f.patronYears![realm.id]).toBe(1);
+    const p = victoryProgress(s).find((x) => x.path === 'patronage')!;
+    expect(p.progress).toBeGreaterThan(0.5);
+    expect(p.progress).toBeLessThan(1);
+  });
+
+  it('only a clean handover that keeps the faith whole counts toward Endurance', async () => {
+    const { noteSuccession } = await import('../src/engine/victory');
+    const s = newGame({ seed: 'endure', length: 'long' });
+    const f = playerFaith(s);
+    for (const n of s.nodes) if (n.fervor[f.id] !== undefined) n.fervor[f.id] = 80;
+    expect(noteSuccession(s, f, false)).toBe(false);
+    expect(noteSuccession(s, f, true)).toBe(true);
+    for (const n of s.nodes) if (n.fervor[f.id] !== undefined) n.fervor[f.id] = 20;
+    expect(noteSuccession(s, f, true)).toBe(false);
+    expect(f.endured).toBe(1);
+  });
+});

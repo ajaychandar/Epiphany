@@ -135,6 +135,7 @@ export function createGame(opts: NewGameOptions): GameState {
       length: opts.length ?? 'campaign1',
       maxYears: camp.lengths[opts.length ?? 'campaign1'],
       enduranceTarget: camp.victoryPaths.endurance[opts.length ?? 'campaign1'],
+      patronageYears: camp.victoryPaths.patronageYears[opts.length ?? 'campaign1'],
     },
     coin: camp.coin,
     accounts: {},

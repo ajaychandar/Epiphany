@@ -127,6 +127,12 @@ export interface CampaignSpec {
   }[];
   victoryPaths: {
     endurance: { campaign1: number; long: number };
+    /** A succession counts only if fervor is at least this afterwards... */
+    enduranceFervor: number;
+    /** ...and the faith kept this fraction of its followers of five years before. */
+    enduranceKeep: number;
+    /** Years a ruler must stay won over before adopting the faith. */
+    patronageYears: { campaign1: number; long: number };
     dominance: number;
     fidelityShare: number;
     fidelityDrift: number;
@@ -353,7 +359,13 @@ export function validateCampaign(raw: unknown, realms: RealmSpec[]): CampaignSpe
     obj(ro.traits, `rivals[${i}].traits`);
   });
   const vp = obj(o.victoryPaths, 'campaign.victoryPaths');
-  obj(vp.endurance, 'campaign.victoryPaths.endurance');
+  for (const k of ['endurance', 'patronageYears'] as const) {
+    const e = obj(vp[k], `campaign.victoryPaths.${k}`);
+    num(e.campaign1, `campaign.victoryPaths.${k}.campaign1`, 1);
+    num(e.long, `campaign.victoryPaths.${k}.long`, 1);
+  }
+  num(vp.enduranceFervor, 'campaign.victoryPaths.enduranceFervor', 0, 100);
+  num(vp.enduranceKeep, 'campaign.victoryPaths.enduranceKeep', 0, 1);
   const ln = obj(o.lengths, 'campaign.lengths');
   num(ln.campaign1, 'campaign.lengths.campaign1', 1);
   num(ln.long, 'campaign.lengths.long', 1);

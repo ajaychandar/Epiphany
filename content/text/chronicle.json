@@ -422,5 +422,9 @@
   "vision.gathering": [
     "{who} has begun holding gatherings of their own, where the forbidden vision is spoken aloud. A voice in doctrine might bring them back; silence will not.",
     "Word comes that {who} meets apart with those who believe the suppressed vision. They call it a fellowship. Others call it the start of a schism."
+  ],
+  "favour.courtship": [
+    "The ruler of {realm} sends for our teachers. There is talk at court of making the faith the realm's own, and the church is furious.",
+    "In {realm} the throne leans our way. If the favour holds, the realm may yet take our faith as its own."
   ]
 }

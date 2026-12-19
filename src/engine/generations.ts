@@ -1,6 +1,7 @@
 // Generations (thin): standout converts become named characters; leaders
 // die and are succeeded; dead rulers and church heads are replaced.
 
+import { noteSuccession } from './victory';
 import { loyaltyOf, makeCharacter, nameGenFor, remember } from './characters';
 import { check, contest, statMod } from './dice';
 import { breakaway } from './schism';
@@ -121,12 +122,13 @@ export function successionStep(ctx: Ctx): boolean {
   h.rank = 3;
   h.role = 'founder';
   faith.successions += 1;
+  const whole = noteSuccession(s, faith, s.counters.interregnum === 0 && winner === heir && (acceptance.band === 'success' || acceptance.band === 'triumph'));
   s.counters.interregnum = 0;
   for (const { c } of field.slice(1, 4)) if (c !== h && ambitious(c) && c.faithId === faith.id) remember(c, { year: s.year, kind: 'slighted', about: h.id, weight: 8 });
   // A clean handover to the anointed heir is not a shock to the flock.
   if (h === anointed && (acceptance.band === 'success' || acceptance.band === 'triumph')) ctx.turn.succession = false;
   faith.heirId = undefined;
-  ctx.emit('succession', { n: faith.successions, band: acceptance.band, ...(h === anointed ? { anointed: 1 } : {}) }, { who: h.id, ...(prev ? { prev } : {}) });
+  ctx.emit('succession', { n: faith.successions, band: acceptance.band, ...(h === anointed ? { anointed: 1 } : {}), ...(faith.isPlayer ? { whole: whole ? 1 : 0 } : {}) }, { who: h.id, ...(prev ? { prev } : {}) });
   return true;
 }
 
@@ -151,6 +153,9 @@ export function replaceDeadPowers(ctx: Ctx) {
       heir.tags.push('ruler');
       s.characters.push(heir);
       realm.rulerId = heir.id;
+      // A new court must be won anew.
+      for (const fid of Object.keys(realm.favour)) realm.favour[fid] *= 0.5;
+      for (const f of s.faiths) if (f.patronYears) f.patronYears[realm.id] = 0;
       ctx.emit('succession', { n: 0, ruler: 1 }, { who: heir.id, prev: ruler.id, realm: realm.id });
     }
     const church = s.faiths.find((f) => f.id === realm.churchId)!;

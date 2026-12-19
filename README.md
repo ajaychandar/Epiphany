@@ -38,6 +38,18 @@ Hold on the creed resists the pull: a closed belief system and the leader's word
 
 **Becoming the custom.** Once a movement holds more than about a third of a place, joining it becomes what respectable people do: the established church's home advantage with Traditionalists, Status-seekers and Pragmatists passes to it, fully at 70%. This is what makes Dominance (a majority in 60% of regions) reachable.
 
+## Long-game victory paths
+
+The 200-year chronicle's paths are meant to be earned, not waited out:
+
+- **Patronage:** win a ruler's favour (95+) with 25% of the realm, then keep them won over for 15 years (2 in Campaign 1). The church's grudge grows through the courtship and lobbies against you. A ruler devout in the established church can't be fully won (favour capped at 100 − 5 × (Devotion − 8)), and a new ruler halves your favour, so each court is won again.
+- **Endurance:** 9 successions weathered whole (3 in Campaign 1): a clean handover (accepted, no interregnum, not a coup) that leaves fervor at 45+ and keeps three-quarters of the faithful of five years before.
+- **Influence:** each realm's influence settles toward a level set by the share of its elite who belong, schools, endorsed tenets and a visible presence; Heat pushes it back. Reach 100 in 3 realms.
+- **Fidelity:** 20% of the world while drift stays under 20%.
+- **Dominance:** a majority in 60% of regions (see *becoming the custom*).
+
+Parameters live in `content/campaign1.json` under `victoryPaths`.
+
 ## Layout
 
 - `src/engine/`: the simulation (no DOM). `loop.ts` runs one year; systems are in their own files.

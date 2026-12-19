@@ -2,6 +2,7 @@
 // Nobody is scripted as traitor or saint; behaviour comes from traits meeting
 // circumstances, and what happens is remembered.
 
+import { noteSuccession } from './victory';
 import type { CastSpec, Content } from './content';
 import type { Ctx } from './ctx';
 import { contest, statMod } from './dice';
@@ -441,6 +442,7 @@ export function betray(ctx: Ctx, c: Character, kind: BetrayalKind, opening: stri
         leader.role = null;
         remember(leader, { year: s.year, kind: 'grudge', about: c.id, weight: 30 });
         faith.successions += 1;
+        noteSuccession(s, faith, false); // a coup is never a clean handover
         ctx.turn.succession = true;
         base.result = 'won';
         ctx.emit('betrayal', base, { who: c.id, victim: leader.id });

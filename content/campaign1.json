@@ -429,13 +429,19 @@
   "victoryPaths": {
     "endurance": {
       "campaign1": 3,
-      "long": 5
+      "long": 9
     },
     "dominance": 0.6,
-    "fidelityShare": 0.25,
-    "fidelityDrift": 30,
+    "fidelityShare": 0.2,
+    "fidelityDrift": 20,
     "patronageShare": 0.25,
-    "influenceRealms": 3
+    "influenceRealms": 3,
+    "enduranceFervor": 45,
+    "enduranceKeep": 0.75,
+    "patronageYears": {
+      "campaign1": 2,
+      "long": 15
+    }
   },
   "lengths": {
     "campaign1": 30,

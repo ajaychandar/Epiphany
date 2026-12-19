@@ -115,7 +115,7 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
             { value: 'dominance', label: 'Dominance: a majority in 60% of regions' },
             { value: 'patronage', label: 'Patronage: a ruler adopts the faith' },
             { value: 'influence', label: 'Influence: tenets enter the law of 3 realms' },
-            { value: 'fidelity', label: 'Fidelity: 25% of the world, drift under 30%' },
+            { value: 'fidelity', label: 'Fidelity: 20% of the world, drift under 20%' },
           ],
           victory,
           (v) => (victory = v as VictoryPath),
