@@ -433,3 +433,67 @@ describe('name cultures', () => {
     }
   });
 });
+
+describe('state capture', () => {
+  it('envoys at court raise the grip target, and only an organised faction can be found out', async () => {
+    const { gripTarget, captureStep } = await import('../src/engine/capture');
+    const s = newGame({ seed: 'capture', victory: 'capture' });
+    const f = playerFaith(s);
+    const vael = s.realms.find((r) => r.id === 'vael')!;
+    const before = gripTarget(s, loadContent(), f, vael).target;
+    const here = s.characters.filter((c) => c.faithId === f.id && c.status === 'free' && c.id !== f.leaderId && s.regions.find((r) => r.id === c.regionId)!.realmId === 'vael');
+    for (const c of here.slice(0, 3)) c.role = 'envoy';
+    expect(gripTarget(s, loadContent(), f, vael).target).toBeGreaterThan(before + 10);
+    // Without envoys, a high grip is never exposed.
+    for (const c of here) c.role = null;
+    f.capture = { vael: 80 };
+    for (let i = 0; i < 30; i++) captureStep(ctxFor(s));
+    expect(s.log.some((e) => e.kind === 'capture' && e.data.event === 'exposed')).toBe(false);
+  });
+
+  it('a strong grip crowns one of ours when the ruler dies, and a believing ruler sponsors the faith', async () => {
+    const { rulerView } = await import('../src/ai/utility');
+    const s = newGame({ seed: 'heir', victory: 'capture' });
+    const f = playerFaith(s);
+    const vael = s.realms.find((r) => r.id === 'vael')!;
+    f.capture = { vael: 100 };
+    charById(s, vael.rulerId)!.status = 'dead';
+    const { replaceDeadPowers } = await import('../src/engine/generations');
+    replaceDeadPowers(ctxFor(s));
+    const king = charById(s, vael.rulerId)!;
+    expect(king.faithId).toBe(f.id);
+    const view = rulerView(s, loadContent(), vael, f);
+    const best = Object.entries(view.scores).sort((a, b) => b[1] - a[1])[0][0];
+    expect(best).toBe('sponsor');
+  });
+
+  it('seizing the throne crowns our claimant; holding the court for the years required wins', async () => {
+    const { seize, seizeError, captureStep, claimant } = await import('../src/engine/capture');
+    const { checkOutcome } = await import('../src/engine/victory');
+    const s = newGame({ seed: 'seize', victory: 'capture' });
+    const f = playerFaith(s);
+    const vael = s.realms.find((r) => r.id === 'vael')!;
+    const old = charById(s, vael.rulerId)!;
+    old.stats.res = 1;
+    old.stats.cun = 1;
+    f.capture = { vael: 100 };
+    s.coin = 500;
+    const who = claimant(s, f, vael)!;
+    who.stats.cha = 20;
+    who.stats.cun = 20;
+    who.role = 'envoy';
+    expect(seizeError(s, 'vael')).toBeNull();
+    seize(ctxFor(s), 'vael');
+    expect(vael.rulerId).toBe(who.id);
+    expect(old.status).toBe('departed');
+    expect(seizeError(s, 'vael')).not.toBeNull();
+    // Keep the church quiet and the grip high: the years count up to victory.
+    for (let i = 0; i < s.settings.captureYears!; i++) {
+      vael.relations[f.id].churchGrudge = 0;
+      f.capture!.vael = 100;
+      captureStep(ctxFor(s));
+    }
+    expect(f.heldYears!.vael).toBeGreaterThanOrEqual(s.settings.captureYears!);
+    expect(checkOutcome(s)?.kind).toBe('capture');
+  });
+});

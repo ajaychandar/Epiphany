@@ -24,6 +24,7 @@ import { controlStep } from './practices';
 import { doctrineStep } from './doctrine';
 import { visionsStep } from './visions';
 import { variantsStep } from './variants';
+import { captureStep } from './capture';
 import { Rng } from './rng';
 import {
   charById,
@@ -94,6 +95,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   rivalAiStep(ctx);
   plantAgents(ctx);
   favourInfluenceStep(ctx);
+  captureStep(ctx);
   // 8. Succession, generations, institutions, treasury, end checks.
   const hasLeader = successionStep(ctx);
   replaceDeadPowers(ctx);

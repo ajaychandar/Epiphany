@@ -31,6 +31,7 @@ import { abandon, adopt, adoptError, court, listen, renewal } from './practices'
 import { councilCost, embrace, restate } from './doctrine';
 import { answerVision } from './visions';
 import { recognise, unify, visitCost } from './variants';
+import { seize, seizeError } from './capture';
 
 export const ACTIONS_PER_YEAR = 2;
 export { COIN_GIFT, PROTECTION_COST } from './economy';
@@ -57,7 +58,8 @@ export type PlayerAction =
   | { type: 'embrace' }
   | { type: 'vision'; response: VisionResponse }
   | { type: 'unify'; regionId: string }
-  | { type: 'recognise'; regionId: string };
+  | { type: 'recognise'; regionId: string }
+  | { type: 'seize'; realmId: string };
 
 export function isFree(a: PlayerAction): boolean {
   return a.type === 'assign' || a.type === 'vision';
@@ -109,6 +111,8 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
     case 'unify':
       if (!faith.local?.[a.regionId]) return 'The faith has no local version there.';
       return s.coin < visitCost(s, a.regionId) ? `A visit costs ${visitCost(s, a.regionId)} coin.` : null;
+    case 'seize':
+      return seizeError(s, a.realmId);
     case 'recognise':
       if (!faith.local?.[a.regionId]) return 'The faith has no local version there.';
       return faith.recognised?.includes(a.regionId) ? 'Already recognised.' : null;
@@ -267,6 +271,8 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
     case 'recognise':
       recognise(ctx, a.regionId);
       return null;
+    case 'seize':
+      return seize(ctx, a.realmId);
   }
 }
 

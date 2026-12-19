@@ -5,6 +5,7 @@ import { noteSuccession } from './victory';
 import { loyaltyOf, makeCharacter, nameGenFor, remember } from './characters';
 import { check, contest, statMod } from './dice';
 import { breakaway } from './schism';
+import { capturedHeirFaith } from './capture';
 import type { Ctx } from './ctx';
 import { charismaticDependence } from './control';
 import {
@@ -19,6 +20,7 @@ import {
   type Character,
   type ClassName,
   type Persona,
+  type Realm,
 } from './state';
 
 export const MAX_ACTIVE_CHARACTERS = 18;
@@ -132,31 +134,45 @@ export function successionStep(ctx: Ctx): boolean {
   return true;
 }
 
+/** Put a new ruler on a realm's throne after `prev`, of the given faith. A new court must be won anew. */
+export function crown(ctx: Ctx, realm: Realm, prev: Character, faithId: string, who?: Character): Character {
+  const { s, rng, content } = ctx;
+  const heir =
+    who ??
+    makeCharacter(s, rng, nameGenFor(s, rng), content, {
+      regionId: prev.regionId,
+      nodeId: prev.nodeId,
+      cls: prev.cls,
+      persona: rng.pick(['pragmatist', 'traditionalist', 'statusSeeker'] as const),
+      faithId,
+      age: rng.int(18, 40),
+      idPrefix: 'r',
+    });
+  heir.title = prev.title;
+  heir.occupation = 'ruler';
+  if (!who) {
+    heir.rank = 3;
+    s.characters.push(heir);
+  }
+  if (!heir.tags.includes('ruler')) heir.tags.push('ruler');
+  prev.tags = prev.tags.filter((t) => t !== 'ruler');
+  realm.rulerId = heir.id;
+  for (const fid of Object.keys(realm.favour)) realm.favour[fid] *= 0.5;
+  for (const f of s.faiths) if (f.patronYears) f.patronYears[realm.id] = 0;
+  return heir;
+}
+
 /** Rulers and church heads who die are replaced by an heir. */
 export function replaceDeadPowers(ctx: Ctx) {
   const { s, rng, content } = ctx;
   for (const realm of s.realms) {
     const ruler = charById(s, realm.rulerId);
     if (ruler && ruler.status === 'dead') {
-      const heir = makeCharacter(s, rng, nameGenFor(s, rng), content, {
-        regionId: ruler.regionId,
-        nodeId: ruler.nodeId,
-        cls: ruler.cls,
-        persona: rng.pick(['pragmatist', 'traditionalist', 'statusSeeker'] as const),
-        faithId: ruler.faithId,
-        age: rng.int(18, 40),
-        idPrefix: 'r',
-      });
-      heir.title = ruler.title;
-      heir.occupation = 'ruler';
-      heir.rank = 3;
-      heir.tags.push('ruler');
-      s.characters.push(heir);
-      realm.rulerId = heir.id;
-      // A new court must be won anew.
-      for (const fid of Object.keys(realm.favour)) realm.favour[fid] *= 0.5;
-      for (const f of s.faiths) if (f.patronYears) f.patronYears[realm.id] = 0;
+      // A faith that holds the court can see one of its own crowned.
+      const heirFaith = capturedHeirFaith(ctx, realm) ?? (ruler.faithId === playerFaith(s).id ? realm.churchId : ruler.faithId);
+      const heir = crown(ctx, realm, ruler, heirFaith);
       ctx.emit('succession', { n: 0, ruler: 1 }, { who: heir.id, prev: ruler.id, realm: realm.id });
+      if (heir.faithId === playerFaith(s).id) ctx.emit('capture', { event: 'heir' }, { who: heir.id, realm: realm.id });
     }
     const church = s.faiths.find((f) => f.id === realm.churchId)!;
     const head = charById(s, church.leaderId);

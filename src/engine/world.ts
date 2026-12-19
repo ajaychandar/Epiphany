@@ -139,6 +139,7 @@ export function createGame(opts: NewGameOptions): GameState {
       culture: opts.culture ?? 'invented',
       enduranceTarget: camp.victoryPaths.endurance[opts.length ?? 'campaign1'],
       patronageYears: camp.victoryPaths.patronageYears[opts.length ?? 'campaign1'],
+      captureYears: camp.victoryPaths.captureYears[opts.length ?? 'campaign1'],
     },
     coin: camp.coin,
     accounts: {},

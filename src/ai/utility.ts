@@ -249,6 +249,11 @@ export function rulerView(s: GameState, content: Content, realm: Realm, faith: F
         : -9,
     sponsor: present && favour >= 40 ? favour / 40 + faith.doctrine.state / 10 + share * 6 + t.greed * 0.3 - lobby * t.piety * 1.5 - threat / 50 - 1.5 : -9,
   };
+  // A believer on the throne protects their own faith.
+  const ruler = charById(s, realm.rulerId);
+  if (ruler && ruler.faithId === faith.id) {
+    for (const k of STANCES) scores[k] = k === 'sponsor' ? 5 : k === 'tolerate' ? 2 : -9;
+  }
   scores[r.stance] += 0.35; // policies have inertia
   return { share, threat, incidents, unrest, lobby, traits: t, scores, parts };
 }

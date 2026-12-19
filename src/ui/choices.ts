@@ -5,12 +5,13 @@ import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type
 import { INSTITUTION_TYPES, activeMembers, charById, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
 import { loadContent } from '../engine/content';
 import { almsCost, courtCost, renewalCost } from '../engine/economy';
+import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
 import { councilCost } from '../engine/doctrine';
 import { VISIONS, towardFounding } from '../engine/visions';
 import { variantName, variantRows, visitCost } from '../engine/variants';
 import { h, select } from './dom';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -30,6 +31,7 @@ const KIND_LABEL: Record<Kind, string> = {
   embrace: 'Bless the new ways',
   unify: 'Bring a region back into line',
   recognise: 'Recognise a regional variant',
+  seize: 'Seize the throne',
 };
 
 export function describeAction(s: GameState, a: PlayerAction): string {
@@ -73,6 +75,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `Recognise ${variantName(s, playerFaith(s), a.regionId)}`;
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'seize':
+      return `Put ${claimant(s, playerFaith(s), s.realms.find((r) => r.id === a.realmId)!)?.name ?? 'our claimant'} on the throne of ${s.realms.find((r) => r.id === a.realmId)!.name}`;
     case 'court':
       return `Gifts and envoys to the court of ${s.realms.find((r) => r.id === a.realmId)!.name}`;
   }
@@ -157,6 +161,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.charId ? { type: 'anoint', charId: draft.charId } : null;
       case 'court':
         return draft.realmId ? { type: 'court', realmId: draft.realmId } : null;
+      case 'seize':
+        return draft.realmId ? { type: 'seize', realmId: draft.realmId } : null;
     }
   };
 
@@ -244,6 +250,18 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
     if (kind === 'court') {
       draft.realmId ??= s.realms[0].id;
       fields.push(select(s.realms.map((r) => ({ value: r.id, label: `${r.name} (favour ${Math.round(r.favour[faith.id] ?? 0)}; ${courtCost(s, r.id)} coin)` })), draft.realmId, (v) => (draft.realmId = v)));
+    }
+    if (kind === 'seize') {
+      const rows = s.realms.filter((r) => !believerRules(s, faith, r));
+      draft.realmId ??= [...rows].sort((a, b) => (faith.capture?.[b.id] ?? 0) - (faith.capture?.[a.id] ?? 0))[0]?.id ?? '';
+      fields.push(
+        select(
+          rows.map((r) => ({ value: r.id, label: `${r.name} (grip ${Math.round(faith.capture?.[r.id] ?? 0)}; ${claimant(s, faith, r)?.name ?? 'no one at court'}; ${seizeCost(s, r.id)} coin)` })),
+          draft.realmId,
+          (v) => (draft.realmId = v),
+        ),
+        h('div', { class: 'sub' }, `Needs a grip of ${CAPTURE.seizeAt} on the court. Success crowns our claimant and alarms every other court; failure costs the claimant's life, the envoys' freedom and the whole grip.`),
+      );
     }
     if (kind === 'lieLow') {
       draft.realmId ??= s.realms[0].id;

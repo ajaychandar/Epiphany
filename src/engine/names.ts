@@ -23,8 +23,8 @@ function fromLists(rng: Rng, style: NameStyle, format: string, gender?: 'f' | 'm
     .replace('{family}', rng.pick(style.family!))
     .replace('{root}', rng.pick(style.placeRoots!))
     .replace('{saint}', style.saints?.length ? rng.pick(style.saints) : rng.pick(style.givenM!));
-  // Tidy a doubled vowel at a join (Surya + abad).
-  return out.replace(/([a-z])aa/g, '$1a');
+  // Tidy a doubled vowel at a join (Surya + abad), and a root that repeats its suffix (Mont + mont).
+  return out.replace(/([a-z])aa/g, '$1a').replace(/\b(\p{Lu}\p{Ll}{2,})\1\b/giu, '$1');
 }
 
 export class NameGen {

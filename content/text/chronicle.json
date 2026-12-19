@@ -448,5 +448,30 @@
   "action.recognise": [
     "The leadership recognises {name} as a true way of keeping the faith. {region} rejoices; purists elsewhere frown.",
     "{name} is blessed as a legitimate branch of the whole. The faith is now a family of practices."
+  ],
+  "capture.faction": [
+    "At court in {realm}, more and more of the clerks, stewards and councillors are quietly ours. They meet after the audiences and vote together.",
+    "In {realm} the faith has a faction at court now. Nobody names it, and everybody can count it."
+  ],
+  "capture.exposed": [
+    "The court of {realm} finds a faction in its midst. {who} is taken in the night; the rest burn their letters and keep their heads down.",
+    "A ledger falls into the wrong hands in {realm}. The ruler learns how many of the court are ours, and {who} pays for it.",
+    "Someone at court in {realm} talks. The faction is broken up and its friends fall from favour."
+  ],
+  "capture.heir": [
+    "When the throne of {realm} passes, the court has done its work: {who} is crowned, and {who} is one of us.",
+    "The councillors of {realm} choose {who} as ruler. Few outside the faith know where the new ruler goes to pray."
+  ],
+  "capture.seized": [
+    "Before dawn, the guard at the palace of {realm} opens its gates. By noon {who} sits on the throne, and {prev} is gone. (Roll {roll}, total {total} against {dc}.)",
+    "In {realm} the faithful at court move as one. {prev} is bundled out of the city and {who} is proclaimed ruler. Every other court is watching. (Roll {roll}, total {total} against {dc}.)"
+  ],
+  "capture.failed": [
+    "The plot in {realm} is betrayed at the last hour. {who} dies on the scaffold, and {by} has the envoys rounded up. (Roll {roll}, total {total} against {dc}.)",
+    "The guard does not open the gates. {who} is cut down in the palace yard, and the faith's friends at court are hunted. (Roll {roll}, total {total} against {dc}.)"
+  ],
+  "capture.overthrown": [
+    "The church will not suffer a heretic on the throne. With its blessing, the nobles of {realm} depose {prev} and crown {who}.",
+    "A coup in {realm}: {prev} is driven from the palace and {who}, the church's choice, takes the throne."
   ]
 }

@@ -152,6 +152,8 @@ export interface CampaignSpec {
     enduranceKeep: number;
     /** Years a ruler must stay won over before adopting the faith. */
     patronageYears: { campaign1: number; long: number };
+    /** Years a believing ruler must hold the court for State capture. */
+    captureYears: { campaign1: number; long: number };
     dominance: number;
     fidelityShare: number;
     fidelityDrift: number;
@@ -380,7 +382,7 @@ export function validateCampaign(raw: unknown, realms: RealmSpec[]): CampaignSpe
     obj(ro.traits, `rivals[${i}].traits`);
   });
   const vp = obj(o.victoryPaths, 'campaign.victoryPaths');
-  for (const k of ['endurance', 'patronageYears'] as const) {
+  for (const k of ['endurance', 'patronageYears', 'captureYears'] as const) {
     const e = obj(vp[k], `campaign.victoryPaths.${k}`);
     num(e.campaign1, `campaign.victoryPaths.${k}.campaign1`, 1);
     num(e.long, `campaign.victoryPaths.${k}.long`, 1);

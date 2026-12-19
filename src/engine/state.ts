@@ -284,6 +284,10 @@ export interface Faith {
   endured?: number;
   /** Player faith: consecutive years each realm's ruler has been won over (Patronage). */
   patronYears?: Record<string, number>;
+  /** Player faith: grip on each realm's court, 0..100 (State capture). */
+  capture?: Record<string, number>;
+  /** Player faith: years a believer has ruled each realm with the court held (State capture). */
+  heldYears?: Record<string, number>;
   /** Player faith: each region's local practice, as an offset from the doctrine. */
   local?: Record<string, Partial<Doctrine>>;
   /** Player faith: tension between each regional variant and the centre, 0..120. */
@@ -333,7 +337,7 @@ export interface Institution {
   builtYear: number;
 }
 
-export const VICTORY_PATHS = ['dominance', 'patronage', 'endurance', 'influence', 'fidelity'] as const;
+export const VICTORY_PATHS = ['dominance', 'patronage', 'endurance', 'influence', 'fidelity', 'capture'] as const;
 export type VictoryPath = (typeof VICTORY_PATHS)[number];
 export type CampaignLength = 'campaign1' | 'long';
 
@@ -344,6 +348,8 @@ export interface Settings {
   enduranceTarget: number;
   /** Years a ruler must stay won over for Patronage. */
   patronageYears: number;
+  /** Years a believing ruler and a firm grip on the court must last for State capture. */
+  captureYears?: number;
   /** Name culture the world was generated in. */
   culture?: string;
 }
@@ -352,6 +358,7 @@ export interface Settings {
 export type SimEventKind =
   | 'founding'
   | 'drift'
+  | 'capture'
   | 'variant'
   | 'vision'
   | 'action'
@@ -425,6 +432,7 @@ export type Outcome =
   | { kind: 'patronage'; reason: string }
   | { kind: 'influence'; reason: string }
   | { kind: 'fidelity'; reason: string }
+  | { kind: 'capture'; reason: string }
   | { kind: 'timeout'; reason: string };
 
 export interface GameState {

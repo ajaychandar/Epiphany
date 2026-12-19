@@ -57,6 +57,20 @@ The 200-year chronicle's paths are meant to be earned, not waited out:
 - **Influence:** each realm's influence settles toward a level set by the share of its elite who belong, schools, endorsed tenets and a visible presence; Heat pushes it back. Reach 100 in 3 realms.
 - **Fidelity:** 20% of the world while drift stays under 20%.
 - **Dominance:** a majority in 60% of regions (see *becoming the custom*).
+- **State capture:** take a realm's state from within, then hold it for 12 years (3 in Campaign 1). See below.
+
+### State capture
+
+Instead of winning the people or the ruler, the faith fills a court with its own. Each realm has a hidden **grip on the court** (0–100, shown under Realms) that settles toward a level set by:
+- envoys placed there, by their Charisma and Cunning;
+- the share of the realm's elite who belong (capped, because believers in office vote as a bloc only so far);
+- the faith's discipline, which scales the total: secrecy, control and a throne-friendly doctrine. A believer on the throne adds a large fixed amount. High Heat drags grip down.
+
+An organised faction (one with envoys at court) can be found out. Being found out raises Heat, damages trust, gets an envoy arrested and halves the grip.
+
+From a grip of 50, a dead ruler's heir may be one of ours. From 60, **Seize the throne** sets our ablest person at court against the ruler. Success crowns them and alarms every other court. Failure kills the claimant, gets the other envoys arrested and wipes out the grip.
+
+A believing ruler sponsors the faith, but the church plots against them every year (harder the deeper its grudge). The years count only while the grip stays at 60 or more. The path suits small, disciplined faiths: it needs no mass membership, but it is the riskiest way to win. Tuning is in `CAPTURE` in `src/engine/capture.ts`.
 
 Parameters live in `content/campaign1.json` under `victoryPaths`.
 

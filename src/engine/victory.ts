@@ -7,6 +7,7 @@
 //  Influence: tenets enter law or custom in 3 realms, even as a minority. Influence
 //    settles toward a level set by how much of the elite belongs to the faith.
 //  Fidelity: reach 20% of the world while drift stays under 20%.
+//  State capture: a believer rules a realm and the faith holds its court for N years.
 
 import type { Ctx } from './ctx';
 import { realmFollowersPop } from './actors';
@@ -30,6 +31,7 @@ import {
   type VictoryPath,
 } from './state';
 import { loadContent } from './content';
+import { CAPTURE, believerRules, captureYearsNeeded } from './capture';
 
 export const LOSS = { dissolvedYears: 8, dissolvedFervor: 20 };
 
@@ -150,6 +152,20 @@ export function victoryProgress(s: GameState): PathProgress[] {
   const infl = s.realms.filter((r) => (r.influence[f.id] ?? 0) >= 99.5).length;
   const inflProgress = [...s.realms].map((r) => Math.min(1, (r.influence[f.id] ?? 0) / 99.5)).sort((a, b) => b - a).slice(0, vp.influenceRealms).reduce((a, b) => a + b, 0) / vp.influenceRealms;
   const endured = f.endured ?? 0;
+  // State capture: grip on a court takes the first half; a believer on the throne holding it, the rest.
+  const capNeed = captureYearsNeeded(s);
+  let capBest = 0;
+  let capDetail = `Hold a court (grip ${CAPTURE.seizeAt}+), put a believer on its throne, and keep it for ${capNeed} years`;
+  for (const r of s.realms) {
+    const g = f.capture?.[r.id] ?? 0;
+    const held = f.heldYears?.[r.id] ?? 0;
+    const ours = believerRules(s, f, r);
+    const p = ours ? 0.5 + 0.5 * Math.min(1, held / capNeed) : 0.45 * Math.min(1, g / CAPTURE.seizeAt);
+    if (p > capBest) {
+      capBest = p;
+      capDetail = ours ? `A believer rules ${r.name}; the court held for ${held} of ${capNeed} years` : `Grip on the court of ${r.name}: ${Math.round(g)} (${CAPTURE.seizeAt} to reach for the throne)`;
+    }
+  }
   return [
     { path: 'dominance', label: 'Dominance', progress: majority / needRegions, detail: `Majority in ${majority} of ${needRegions} regions needed` },
     {
@@ -171,6 +187,7 @@ export function victoryProgress(s: GameState): PathProgress[] {
       progress: d < vp.fidelityDrift ? worldShare / vp.fidelityShare : 0,
       detail: `${(worldShare * 100).toFixed(1)}% of the world (need ${vp.fidelityShare * 100}%), drift ${d.toFixed(0)}% (must stay under ${vp.fidelityDrift}%)`,
     },
+    { path: 'capture', label: 'State capture', progress: capBest, detail: capDetail },
   ];
 }
 
@@ -190,6 +207,11 @@ export function checkOutcome(s: GameState): Outcome | null {
     if (p.path === 'patronage') {
       const realm = s.realms.find((r) => (f.patronYears?.[r.id] ?? 0) >= s.settings.patronageYears);
       return { kind: 'patronage', reason: `${realm?.name ?? 'A realm'} adopts ${f.name} as its state religion.` };
+    }
+    if (p.path === 'capture') {
+      const realm = s.realms.find((r) => (f.heldYears?.[r.id] ?? 0) >= captureYearsNeeded(s));
+      const king = realm ? s.characters.find((c) => c.id === realm.rulerId) : undefined;
+      return { kind: 'capture', reason: `${realm?.name ?? 'A realm'} is ours: ${king ? `${king.name} rules it` : 'a believer rules it'}, and the court answers to ${f.name}.` };
     }
     return { kind: p.path, reason: `${p.label}: ${p.detail}.` } as Outcome;
   }

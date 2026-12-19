@@ -441,6 +441,7 @@
     "influenceRealms": 3,
     "enduranceFervor": 45,
     "enduranceKeep": 0.75,
+    "captureYears": { "campaign1": 3, "long": 12 },
     "patronageYears": {
       "campaign1": 2,
       "long": 15

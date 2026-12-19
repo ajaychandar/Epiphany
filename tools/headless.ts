@@ -47,6 +47,7 @@ interface RunReport {
   prophetHeresies: number;
   variantsFormed: number;
   variantSchisms: number;
+  capture: Record<string, number>;
   visits: number;
   recognitions: number;
   blessings: number;
@@ -186,6 +187,7 @@ function runOne(seed: string, i: number): RunReport {
     visions: s.log.filter((e) => e.kind === 'vision').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     variantsFormed: s.log.filter((e) => e.kind === 'variant' && e.data.event === 'formed').length,
     variantSchisms: s.log.filter((e) => e.kind === 'schism' && e.data.cause === 'variant').length,
+    capture: Object.fromEntries(['faction', 'exposed', 'heir', 'seized', 'failed', 'overthrown'].map((k) => [k, s.log.filter((e) => e.kind === 'capture' && e.data.event === k).length])),
     visits: s.log.filter((e) => e.kind === 'action' && e.data.action === 'unify').length,
     recognitions: s.log.filter((e) => e.kind === 'action' && e.data.action === 'recognise').length,
     prophetHeresies: s.log.filter((e) => e.kind === 'schism' && e.data.cause === 'revelation').length,
@@ -261,6 +263,12 @@ console.log('  axis moved furthest: ' + tally(reports.map((r) => r.topShift)).sl
   const v: Record<string, number> = {};
   for (const x of reports) for (const [k, n] of Object.entries(x.visions)) v[k] = (v[k] ?? 0) + n;
   console.log(`Visions per run: ${(((v.tenet ?? 0) + (v.practice ?? 0)) / RUNS).toFixed(2)} (tenet ${((v.tenet ?? 0) / RUNS).toFixed(2)}, practice ${((v.practice ?? 0) / RUNS).toFixed(2)}); answered: ${['endorse', 'optional', 'suppress', 'ignored'].map((k) => `${k} ${((v[k] ?? 0) / RUNS).toFixed(2)}`).join(', ')}; schisms led by silenced prophets ${(reports.reduce((a, x) => a + x.prophetHeresies, 0) / RUNS).toFixed(2)}`);
+}
+{
+  const cap = (k: string, rs = reports) => mean(rs.map((r) => r.capture[k] ?? 0)).toFixed(2);
+  const cp = reports.filter((r) => r.path === 'capture');
+  console.log(`State capture (all runs): factions ${cap('faction')}/run, exposed ${cap('exposed')}, heirs crowned ${cap('heir')}, seized ${cap('seized')}, failed ${cap('failed')}, overthrown ${cap('overthrown')}`);
+  if (cp.length) console.log(`  aiming for it (${cp.length} runs): factions ${cap('faction', cp)}, exposed ${cap('exposed', cp)}, heirs ${cap('heir', cp)}, seized ${cap('seized', cp)}, failed ${cap('failed', cp)}, overthrown ${cap('overthrown', cp)}`);
 }
 console.log(`Regional variants: formed ${mean(reports.map((r) => r.variantsFormed)).toFixed(2)}/run, regional schisms ${mean(reports.map((r) => r.variantSchisms)).toFixed(2)}/run (in ${pct(reports.filter((r) => r.variantSchisms > 0).length / RUNS)} of runs); visits ${mean(reports.map((r) => r.visits)).toFixed(2)}, recognitions ${mean(reports.map((r) => r.recognitions)).toFixed(2)}`);
 console.log(`  councils to restate the creed ${mean(reports.map((r) => r.councils)).toFixed(2)}/run, blessings of the new ways ${mean(reports.map((r) => r.blessings)).toFixed(2)}/run`);

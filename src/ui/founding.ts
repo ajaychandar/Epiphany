@@ -181,6 +181,7 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
             { value: 'patronage', label: 'Patronage: a ruler adopts the faith' },
             { value: 'influence', label: 'Influence: tenets enter the law of 3 realms' },
             { value: 'fidelity', label: 'Fidelity: 20% of the world, drift under 20%' },
+            { value: 'capture', label: 'State capture: fill a court, crown a believer, hold the throne' },
           ],
           victory,
           (v) => (victory = v as VictoryPath),

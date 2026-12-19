@@ -15,6 +15,7 @@ import { buildError } from '../engine/institutions';
 import { councilCost, strongestPulls } from '../engine/doctrine';
 import { towardFounding } from '../engine/visions';
 import { variantRows, visitCost } from '../engine/variants';
+import { CAPTURE, believerRules, gripTarget } from '../engine/capture';
 import { Rng } from '../engine/rng';
 import {
   activeMembers,
@@ -73,7 +74,26 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
       theologianId = t.id;
     }
   }
-  for (const c of members) if (c.role === null && c.id !== faith.leaderId && c.id !== theologianId) free.push({ type: 'assign', charId: c.id, role: bestRole(c) });
+  // State capture: pick the court to take (where our grip could grow most) and place the ablest there as envoys.
+  const C0 = loadContent();
+  const capturing = s.settings.victory === 'capture';
+  const envoyIds = new Set<string>();
+  let courtId: string | undefined;
+  if (capturing) {
+    const held = s.realms.find((r) => believerRules(s, faith, r));
+    const court = held ?? [...s.realms].sort((a, b) => gripTarget(s, C0, faith, b).target + (faith.capture?.[b.id] ?? 0) - gripTarget(s, C0, faith, a).target - (faith.capture?.[a.id] ?? 0))[0];
+    courtId = court.id;
+    const here = members
+      .filter((c) => c.id !== faith.leaderId && c.id !== theologianId && c.status === 'free' && realmOfNode(s, nodeById(s, c.nodeId)).id === court.id)
+      .sort((a, b) => b.stats.cha + b.stats.cun + (b.cls === 'elite' || b.cls === 'wealthy' ? 4 : 0) - (a.stats.cha + a.stats.cun + (a.cls === 'elite' || a.cls === 'wealthy' ? 4 : 0)));
+    for (const c of here.slice(0, cstyle === 'high' ? 4 : 3)) {
+      envoyIds.add(c.id);
+      if (c.role !== 'envoy') free.push({ type: 'assign', charId: c.id, role: 'envoy' });
+    }
+  }
+  for (const c of members)
+    if ((c.role === null || (c.role === 'envoy' && !envoyIds.has(c.id))) && c.id !== faith.leaderId && c.id !== theologianId && !envoyIds.has(c.id))
+      free.push({ type: 'assign', charId: c.id, role: bestRole(c) });
 
   const options: { a: PlayerAction; score: number }[] = [];
   // Keep enough back for next year's stipends and the work of the faith.
@@ -206,6 +226,15 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
       if ((h >= 60 || st === 'crackdown' || st === 'purge') && members.some((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === r.id))
         options.push({ a: { type: 'court', realmId: r.id }, score: 1 + h / 60 + (s.coin > 3 * courtCost(s, r.id) ? 0.5 : 0) + rng.next() });
     }
+  // State capture: reach for the throne once the court is ours; keep the court sweet while we wait.
+  if (capturing && courtId) {
+    const court = s.realms.find((r) => r.id === courtId)!;
+    const g = faith.capture?.[court.id] ?? 0;
+    const bold = cstyle === 'high' ? 0 : cstyle === 'moderate' ? 8 : 15; // open leaderships wait for a surer thing
+    if (g >= CAPTURE.seizeAt + bold) options.push({ a: { type: 'seize', realmId: court.id }, score: 3 + rng.next() });
+    if (!believerRules(s, faith, court) && g >= 30 && s.coin >= courtCost(s, court.id) + reserve && rng.chance(0.4))
+      options.push({ a: { type: 'court', realmId: court.id }, score: 1.6 + rng.next() });
+  }
   options.sort((a, b) => b.score - a.score);
   const chosen: PlayerAction[] = [];
   const usedChars = new Set<string>();
