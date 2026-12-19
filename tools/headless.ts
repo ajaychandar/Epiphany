@@ -8,7 +8,7 @@ import { autoplay, type ControlStyle } from '../src/ai/autoplayer';
 import { controlProfile } from '../src/engine/control';
 import { loadContent } from '../src/engine/content';
 import { newGame, playYear } from '../src/engine/loop';
-import { charById, drift, followers, playerFaith, PERSONAS, VICTORY_PATHS, type GameState, type SimEvent } from '../src/engine/state';
+import { AXES, charById, drift, followers, playerFaith, PERSONAS, VICTORY_PATHS, type GameState, type SimEvent } from '../src/engine/state';
 import { renderEvent } from '../src/text/templates';
 
 function arg(name: string, dflt: string): string {
@@ -38,6 +38,11 @@ interface RunReport {
   martyrs: number;
   arrests: number;
   drift: number;
+  peakDrift: number;
+  /** Axis that moved furthest from the founding, with direction. */
+  topShift: string;
+  councils: number;
+  blessings: number;
   dominantPersona: string;
   dominantRegion: string;
   finalFollowers: number;
@@ -94,6 +99,7 @@ function runOne(seed: string, i: number): RunReport {
   const betrayals: RunReport['betrayals'] = [];
   let firstHeresy: RunReport['firstHeresy'] = null;
   let martyrs = 0;
+  let peakDrift = 0;
   let arrests = 0;
   const control: ControlStyle = CONTROL === 'mixed' ? STYLES[Math.floor(i / VICTORY_PATHS.length) % 3] : (CONTROL as ControlStyle);
   const ctl = { peakControl: 0, peakStrain: 0, testimonies: 0, exoduses: 0, exodusLost: 0, zeal: 0 };
@@ -103,6 +109,7 @@ function runOne(seed: string, i: number): RunReport {
     const pf = playerFaith(s);
     ctl.peakControl = Math.max(ctl.peakControl, controlProfile(s, loadContent(), pf).total);
     ctl.peakStrain = Math.max(ctl.peakStrain, pf.strain);
+    peakDrift = Math.max(peakDrift, drift(pf.doctrine, pf.founding));
     const h = s.history.at(-1)!;
     const vr = s.realms[0].relations[s.playerFaithId];
     stanceYears[vr.stance] = (stanceYears[vr.stance] ?? 0) + 1;
@@ -162,6 +169,14 @@ function runOne(seed: string, i: number): RunReport {
     martyrs,
     arrests,
     drift: drift(f.doctrine, f.founding),
+    peakDrift,
+    topShift: (() => {
+      const ax = AXES.slice().sort((a, b) => Math.abs(f.doctrine[b] - f.founding[b]) - Math.abs(f.doctrine[a] - f.founding[a]))[0];
+      const g = f.doctrine[ax] - f.founding[ax];
+      return Math.abs(g) < 1 ? 'none' : `${ax}${g > 0 ? '+' : '-'}`;
+    })(),
+    councils: s.log.filter((e) => e.kind === 'action' && e.data.action === 'restate').length,
+    blessings: s.log.filter((e) => e.kind === 'action' && e.data.action === 'embrace').length,
     dominantPersona,
     dominantRegion,
     finalFollowers: followersByYear.at(-1)!,
@@ -226,7 +241,9 @@ for (const r of her.slice(0, 3)) console.log(`  e.g. ${r.seed}: year ${r.firstHe
 
 console.log('\nDominant persona among members: ' + tally(reports.map((r) => r.dominantPersona)).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));
 console.log('Dominant region:                ' + tally(reports.map((r) => r.dominantRegion)).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));
-console.log(`Doctrine drift: mean ${mean(reports.map((r) => r.drift)).toFixed(1)}%  (doctrine morphing not built yet)`);
+console.log(`Doctrine drift: final mean ${mean(reports.map((r) => r.drift)).toFixed(1)}%, peak mean ${mean(reports.map((r) => r.peakDrift)).toFixed(1)}%; over 30% at the end ${pct(reports.filter((r) => r.drift >= 30).length / RUNS)}`);
+console.log('  axis moved furthest: ' + tally(reports.map((r) => r.topShift)).slice(0, 6).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));
+console.log(`  councils to restate the creed ${mean(reports.map((r) => r.councils)).toFixed(2)}/run, blessings of the new ways ${mean(reports.map((r) => r.blessings)).toFixed(2)}/run`);
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);
 
 const sumRec = (k: 'stanceYears' | 'churchMoves') => {
@@ -265,7 +282,7 @@ for (const st of STYLES) {
   );
   const wins = rs.filter((r) => r.outcome === r.path).length;
   console.log(
-    `           fervor ${mean(rs.map((r) => r.finalFervor)).toFixed(0)}, coin ${Math.round(mean(rs.map((r) => r.finalCoin)))} | won own path ${pct(wins / rs.length)}: ` +
+    `           drift ${mean(rs.map((r) => r.drift)).toFixed(0)}% (peak ${mean(rs.map((r) => r.peakDrift)).toFixed(0)}%), councils ${mean(rs.map((r) => r.councils)).toFixed(1)} | fervor ${mean(rs.map((r) => r.finalFervor)).toFixed(0)}, coin ${Math.round(mean(rs.map((r) => r.finalCoin)))} | won own path ${pct(wins / rs.length)}: ` +
       [...new Set(rs.map((r) => r.path))].map((p) => { const x = rs.filter((r) => r.path === p); return `${p} ${x.filter((r) => r.outcome === p).length}/${x.length}`; }).join(', '),
   );
 }

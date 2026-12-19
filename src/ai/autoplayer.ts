@@ -12,9 +12,12 @@ import { exposure } from '../engine/growth';
 import { claimOf } from '../engine/generations';
 import { loadContent } from '../engine/content';
 import { buildError } from '../engine/institutions';
+import { councilCost, strongestPulls } from '../engine/doctrine';
 import { Rng } from '../engine/rng';
 import {
   activeMembers,
+  drift,
+  fervor,
   heatOf,
   nodeById,
   nodeShare,
@@ -55,7 +58,20 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
   const faith = playerFaith(s);
   const members = activeMembers(s, faith.id);
   const free: PlayerAction[] = [];
-  for (const c of members) if (c.role === null && c.id !== faith.leaderId) free.push({ type: 'assign', charId: c.id, role: bestRole(c) });
+  const cstyle = style.control ?? 'moderate';
+  const keeper = s.settings.victory === 'fidelity' || cstyle !== 'open'; // cares to hold the founding creed
+  // A leadership that guards the creed keeps a theologian: the most learned and devout member.
+  let theologianId: string | undefined = members.find((c) => c.role === 'theologian')?.id;
+  if (keeper && !theologianId) {
+    const t = members
+      .filter((c) => c.id !== faith.leaderId && c.role !== 'preacher' && c.stats.int + c.stats.dev >= 24)
+      .sort((a, b) => b.stats.int + b.stats.dev - (a.stats.int + a.stats.dev))[0];
+    if (t) {
+      free.push({ type: 'assign', charId: t.id, role: 'theologian' });
+      theologianId = t.id;
+    }
+  }
+  for (const c of members) if (c.role === null && c.id !== faith.leaderId && c.id !== theologianId) free.push({ type: 'assign', charId: c.id, role: bestRole(c) });
 
   const options: { a: PlayerAction; score: number }[] = [];
   // Keep enough back for next year's stipends and the work of the faith.
@@ -126,8 +142,13 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (top && (top.evidence ?? 0) >= 60) options.push({ a: { type: 'accuse', suspectId: top.id }, score: 2 + rng.next() });
     else if (top) options.push({ a: { type: 'investigate', suspectId: rng.pick(suspects.slice(0, 3)).id }, score: 0.8 + clues * 0.3 + rng.next() });
   }
+  // Doctrine: keepers of the creed call a council once drift shows; open leaderships bless the new ways.
+  const d = drift(faith.doctrine, faith.founding);
+  const limit = s.settings.victory === 'fidelity' ? 12 : cstyle === 'high' ? 15 : cstyle === 'moderate' ? 22 : 99;
+  if (d >= limit && s.coin >= councilCost(s) + reserve) options.push({ a: { type: 'restate' }, score: 1.5 + (d - limit) / 8 + rng.next() });
+  if (cstyle === 'open' && s.settings.victory !== 'fidelity' && fervor(s, faith.id) < 60 && strongestPulls(s, C, faith, 1).length && rng.chance(0.25))
+    options.push({ a: { type: 'embrace' }, score: 1.3 + rng.next() });
   // Practices: climb this leadership's ladder when members will accept the next step.
-  const cstyle = style.control ?? 'moderate';
   const next = LADDER[cstyle].find((id) => !actionError(s, { type: 'adopt', practice: id }));
   if (next) options.push({ a: { type: 'adopt', practice: next }, score: (cstyle === 'high' ? 2.3 : 1.4) + rng.next() });
   // Hearing grievances: open leaders do it early, moderate ones when it is bad, high-control ones never.
@@ -166,7 +187,7 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (actionError(s, o.a)) continue;
     const who = 'charId' in o.a ? o.a.charId : 'suspectId' in o.a ? o.a.suspectId : undefined;
     if (who && usedChars.has(who)) continue;
-    if (chosen.some((c) => c.type === o.a.type && (c.type === 'lieLow' || c.type === 'renewal' || c.type === 'court' || c.type === 'listen'))) continue;
+    if (chosen.some((c) => c.type === o.a.type && (c.type === 'lieLow' || c.type === 'renewal' || c.type === 'court' || c.type === 'listen' || c.type === 'restate' || c.type === 'embrace'))) continue;
     if (who) usedChars.add(who);
     chosen.push(o.a);
   }

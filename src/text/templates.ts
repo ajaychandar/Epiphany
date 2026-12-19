@@ -31,6 +31,7 @@ function keysFor(ev: SimEvent): string[] {
   if (ev.kind === 'zeal') keys.push(`zeal.${d.kind}`);
   if (ev.kind === 'strain') keys.push(`strain.${d.level}`);
   if (ev.kind === 'treasury') keys.push(`treasury.${d.event}`);
+  if (ev.kind === 'drift') keys.push(`drift.${d.event}`);
   if (ev.kind === 'action') {
     keys.push(`action.${d.action}.${d.kind ?? d.band}`, `action.${d.action}.${d.band}`, `action.${d.action}`);
   }

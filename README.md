@@ -29,6 +29,12 @@ Practices (`content/practices.json`) add points to the four dimensions Lalich us
 
 High control is a strategy, not only a trap. Outsiders react to what is *known* (notoriety), not to the real grip, so a quiet cult recruits freely. Fervent members of a total cause recruit on their own, hold through purges, resist poaching and talk less under arrest. Renewal retreats let strain out without opening the door, courting the ruler turns coin into protection, and anointing an heir carries the charisma across a succession. Against an open faith it grows somewhat smaller, with the highest fervor and fewest schisms and betrayals. It is the riskiest path: notoriety, rulers' hostility and exodus when strain finds a crack. Model: `src/engine/control.ts`; yearly step and actions: `src/engine/practices.ts`.
 
+## Doctrine drift
+
+The faith changes under you. Every year each movement's doctrine moves toward what its members want: each persona pulls the axes it cares about (`content/personas.json` weights), committed members count more, and so does anyone given *a voice in doctrine*. The members who join pull the doctrine, which changes who joins next. A faith that softens its demands draws lukewarm converts and can fade into folk custom.
+
+Hold on the creed resists the pull: a closed belief system and the leader's word (the control dimensions), a theologian, seminaries, and a closed canon. Ongoing prophecy keeps doctrine fluid. Devout members resent drift past 12%, which feeds betrayal and heresy. Two leadership acts: *call a council to restate the creed* (pulls back toward the founding; those who liked the new ways are slighted) and *bless the new ways* (moves with the members; fervor up, purists slighted). Drift matters for the Fidelity victory (stay under 30%). Chronicle phrases for each axis live in `content/doctrine.json`. Visions (a mystic adding a tenet) are not built yet.
+
 ## Layout
 
 - `src/engine/`: the simulation (no DOM). `loop.ts` runs one year; systems are in their own files.

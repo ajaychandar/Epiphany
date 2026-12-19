@@ -356,5 +356,40 @@
   "treasury.neglect": [
     "The treasury cannot cover the work of the faith. Gatherings lapse; the {members} notice.",
     "There is no coin for lamps, bread or travel. In meeting after meeting, the {members} sit in the dark."
+  ],
+  "drift.axis": [
+    "Among the {members}, talk turns more and more to {shift}.",
+    "The young {members} speak of {shift} as if the founder had taught it.",
+    "In the meeting houses, {shift} has crept into the sermons."
+  ],
+  "drift.axisFar": [
+    "The founder would not know this teaching: the {members} now hold to {shift}.",
+    "What began as a murmur is now creed. The {members} preach {shift}.",
+    "Few remember that the {faith} once taught otherwise. Now it is all {shift}."
+  ],
+  "drift.noticed": [
+    "Old members say the {faith} is not what it was. They are not wrong: it has drifted {drift}% from the founding.",
+    "Purists mutter that the teaching has wandered. Drift from the founding: {drift}%."
+  ],
+  "drift.far": [
+    "The {faith} has drifted {drift}% from its founding. To the purists it is another faith wearing the old name.",
+    "Those who knew the founder weep at what the {faith} has become: {drift}% from the founding creed."
+  ],
+  "action.restate.triumph": [
+    "{who} sets the founding creed before a great council, word by word, and the hall rises to affirm it. Drift falls to {drift}%."
+  ],
+  "action.restate.failure": [
+    "The council to restate the creed descends into shouting. {who} wins little, and the new believers go home sullen. Drift: {drift}%."
+  ],
+  "action.restate.partial": [
+    "The council affirms the founding creed, grudgingly and with amendments. Drift: {drift}%."
+  ],
+  "action.restate": [
+    "{who} calls a council and restates the founding creed. The purists are satisfied; the newer faithful less so. Drift: {drift}%.",
+    "A council meets to set down what the {faith} truly teaches. {who} carries the day. Drift: {drift}%."
+  ],
+  "action.embrace": [
+    "{who} blesses what the faithful have come to believe. Fervor rises in the meeting houses, and the purists fall silent. Drift: {drift}%.",
+    "The leadership declares the new ways sound teaching. The {members} rejoice; the old guard does not. Drift: {drift}%."
   ]
 }

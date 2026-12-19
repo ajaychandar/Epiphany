@@ -5,9 +5,10 @@ import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type
 import { INSTITUTION_TYPES, activeMembers, charById, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType } from '../engine/state';
 import { loadContent } from '../engine/content';
 import { almsCost, courtCost, renewalCost } from '../engine/economy';
+import { councilCost } from '../engine/doctrine';
 import { h, select } from './dom';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -23,6 +24,8 @@ const KIND_LABEL: Record<Kind, string> = {
   renewal: 'Hold a renewal retreat',
   court: 'Court the ruler',
   anoint: 'Anoint an heir',
+  restate: 'Call a council to restate the creed',
+  embrace: 'Bless the new ways',
 };
 
 export function describeAction(s: GameState, a: PlayerAction): string {
@@ -56,6 +59,10 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return 'A renewal retreat';
     case 'anoint':
       return `Anoint ${who} as heir`;
+    case 'restate':
+      return 'A council to restate the founding creed';
+    case 'embrace':
+      return 'Bless the new ways the faithful have found';
     case 'court':
       return `Gifts and envoys to the court of ${s.realms.find((r) => r.id === a.realmId)!.name}`;
   }
@@ -102,6 +109,10 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return { type: 'listen', ...(draft.charId ? { charId: draft.charId } : {}) };
       case 'renewal':
         return { type: 'renewal' };
+      case 'restate':
+        return { type: 'restate' };
+      case 'embrace':
+        return { type: 'embrace' };
       case 'anoint':
         return draft.charId ? { type: 'anoint', charId: draft.charId } : null;
       case 'court':
@@ -165,6 +176,9 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       draft.regionId ??= regions[0]?.id ?? '';
       fields.push(select(regions.map((r) => ({ value: r.id, label: `${r.name} (${almsCost(s, r.id)} coin)` })), draft.regionId, (v) => (draft.regionId = v)));
     }
+    if (kind === 'restate')
+      fields.push(h('div', { class: 'sub' }, `${councilCost(s)} coin. Pulls the teaching back toward the founding; purists are pleased, those who liked the new ways are not. A theologian argues the case.`));
+    if (kind === 'embrace') fields.push(h('div', { class: 'sub' }, 'Moves the teaching toward what the faithful already believe. Fervor rises; purists feel betrayed. Drift grows.'));
     if (kind === 'renewal') fields.push(h('div', { class: 'sub' }, `${renewalCost(s)} coin for the whole flock.`));
     if (kind === 'build') {
       const C = loadContent();

@@ -3,6 +3,7 @@
 import { traitHint } from '../engine/characters';
 import {
   AXES,
+  type Axis,
   ROLES,
   drift,
   fervor,
@@ -16,6 +17,7 @@ import {
   type Role,
 } from '../engine/state';
 import { AXIS_LABEL } from './founding';
+import { holdingPower, memberWish, strongestPulls } from '../engine/doctrine';
 import { CONTROL_DIMS, loadContent } from '../engine/content';
 import { controlProfile, strainBand } from '../engine/control';
 import { careCost, collection, reach, stipends } from '../engine/economy';
@@ -26,6 +28,36 @@ import { victoryProgress } from '../engine/victory';
 import { h, select } from './dom';
 
 export type LedgerTab = 'faith' | 'people' | 'realms' | 'rivals';
+
+function renderDoctrine(s: GameState): HTMLElement {
+  const f = playerFaith(s);
+  const C = loadContent();
+  const wish = memberWish(s, C, f);
+  const hold = holdingPower(s, C, f);
+  const pulls = strongestPulls(s, C, f);
+  const want = (ax: Axis) => (wish.strength[ax] < 0.03 ? '' : String(Math.round(wish.target[ax])));
+  return h(
+    'div',
+    {},
+    h(
+      'table',
+      { class: 'doctrine' },
+      h('tr', {}, h('th', {}, 'Axis'), h('th', {}, 'Now'), h('th', {}, 'Founding'), h('th', {}, 'Members want')),
+      ...AXES.map((ax) =>
+        h('tr', {}, h('td', {}, AXIS_LABEL[ax][0]), h('td', {}, String(Math.round(f.doctrine[ax]))), h('td', {}, String(f.founding[ax])), h('td', { class: 'sub' }, want(ax))),
+      ),
+    ),
+    h(
+      'p',
+      { class: 'note' },
+      pulls.length ? `The faithful are pulling toward ${pulls.map((p) => C.drift[p.axis][p.dir]).join('; ')}. ` : 'The faithful are content with the teaching as it stands. ',
+      `Hold on the creed ${Math.round(hold.total * 100)}%` +
+        (hold.parts.filter((p) => p.value >= 0.03).length ? ` (${hold.parts.filter((p) => p.value >= 0.03).map((p) => p.label).join(', ')})` : '') +
+        (hold.parts.some((p) => p.value <= -0.03) ? `; ongoing prophecy keeps it fluid` : '') +
+        `. Devout members resent drift past 12%.`,
+    ),
+  );
+}
 
 export function renderFaith(s: GameState): HTMLElement {
   const f = playerFaith(s);
@@ -49,12 +81,7 @@ export function renderFaith(s: GameState): HTMLElement {
       h('dt', {}, 'Anointed heir'),
       h('dd', {}, s.characters.find((c) => c.id === f.heirId && c.status !== 'dead' && c.status !== 'departed')?.name ?? 'none'),
     ),
-    h(
-      'table',
-      { class: 'doctrine' },
-      h('tr', {}, h('th', {}, 'Axis'), h('th', {}, 'Now'), h('th', {}, 'Founding')),
-      ...AXES.map((ax) => h('tr', {}, h('td', {}, AXIS_LABEL[ax][0]), h('td', {}, String(Math.round(f.doctrine[ax]))), h('td', {}, String(f.founding[ax])))),
-    ),
+    renderDoctrine(s),
     h('h3', {}, `Victory: ${s.settings.victory} (${s.settings.length === 'long' ? 'the long chronicle' : 'Campaign 1'}, year ${s.year - s.startYear} of ${s.settings.maxYears})`),
     h(
       'table',

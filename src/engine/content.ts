@@ -7,6 +7,7 @@ import campaignJson from '../../content/campaign1.json';
 import occupationsJson from '../../content/occupations.json';
 import institutionsJson from '../../content/institutions.json';
 import practicesJson from '../../content/practices.json';
+import doctrineJson from '../../content/doctrine.json';
 import vaelNames from '../../content/names/vael.json';
 import corsinNames from '../../content/names/corsin.json';
 import strandNames from '../../content/names/strand.json';
@@ -182,6 +183,8 @@ export interface Content {
   names: Record<string, NameStyle>;
   institutions: Record<InstitutionType, InstitutionSpec>;
   practices: Record<string, PracticeSpec>;
+  /** Chronicle phrases for each axis drifting up (toward +10) or down. */
+  drift: Record<Axis, { up: string; down: string }>;
 }
 
 // ---------------------------------------------------------------- validation helpers
@@ -398,6 +401,16 @@ export function validatePractices(raw: unknown): Record<string, PracticeSpec> {
   return all as unknown as Record<string, PracticeSpec>;
 }
 
+export function validateDrift(raw: unknown): Record<Axis, { up: string; down: string }> {
+  const axes = obj(obj(raw, 'doctrine.json').axes, 'doctrine.json.axes');
+  for (const ax of AXES) {
+    const o = obj(axes[ax], `doctrine.axes.${ax}`);
+    str(o.up, `doctrine.axes.${ax}.up`);
+    str(o.down, `doctrine.axes.${ax}.down`);
+  }
+  return axes as unknown as Record<Axis, { up: string; down: string }>;
+}
+
 let cached: Content | null = null;
 
 export function loadContent(): Content {
@@ -426,6 +439,6 @@ export function loadContent(): Content {
   const practices = validatePractices(practicesJson);
   for (const pid of [...(campaign.faith.practices ?? []), ...campaign.rivals.flatMap((r) => r.faith.practices ?? [])])
     if (!practices[pid]) fail('campaign', `unknown practice ${pid}`);
-  cached = { practices, institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
+  cached = { practices, drift: validateDrift(doctrineJson), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
   return cached;
 }

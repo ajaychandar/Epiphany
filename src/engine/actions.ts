@@ -27,6 +27,7 @@ import { accuse, investigate } from './agents';
 import { loadContent } from './content';
 import { COIN_GIFT, PROTECTION_COST, almsCost, courtCost, renewalCost } from './economy';
 import { abandon, adopt, adoptError, court, listen, renewal } from './practices';
+import { councilCost, embrace, restate } from './doctrine';
 
 export const ACTIONS_PER_YEAR = 2;
 export { COIN_GIFT, PROTECTION_COST } from './economy';
@@ -48,7 +49,9 @@ export type PlayerAction =
   | { type: 'listen'; charId?: string }
   | { type: 'renewal' }
   | { type: 'anoint'; charId: string }
-  | { type: 'court'; realmId: string };
+  | { type: 'court'; realmId: string }
+  | { type: 'restate' }
+  | { type: 'embrace' };
 
 export function isFree(a: PlayerAction): boolean {
   return a.type === 'assign';
@@ -91,6 +94,10 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
     case 'anoint':
       if (who!.id === faith.leaderId) return 'The leader cannot anoint themself.';
       return faith.heirId === who!.id ? 'Already the anointed heir.' : null;
+    case 'restate':
+      return s.coin < councilCost(s) ? `A council costs ${councilCost(s)} coin.` : null;
+    case 'embrace':
+      return null;
     case 'renewal':
       return s.coin < renewalCost(s) ? `A retreat for the whole flock costs ${renewalCost(s)} coin.` : null;
     case 'court': {
@@ -233,6 +240,11 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
     }
     case 'court':
       return court(ctx, a.realmId);
+    case 'restate':
+      return restate(ctx);
+    case 'embrace':
+      embrace(ctx);
+      return null;
   }
 }
 
@@ -262,8 +274,10 @@ function reward(ctx: Ctx, c: Character, kind: RewardKind) {
       remember(c, { year: s.year, kind: 'protected', about: faith.leaderId ?? undefined, weight: 5 });
       break;
     case 'voice':
+      // A voice in doctrine: they feel heard, and their wishes now pull the teaching.
       c.loyalty.belief += 8;
       c.loyalty.gratitude += 10;
+      if (!c.tags.includes('voice')) c.tags.push('voice');
       break;
   }
 }

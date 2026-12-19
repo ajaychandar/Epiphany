@@ -239,3 +239,49 @@ describe('economy', () => {
     expect(node.fervor[f.id]).toBeLessThan(fv);
   });
 });
+
+describe('doctrine drift', () => {
+  it('members pull the doctrine toward what their persona mix wants', async () => {
+    const { doctrineStep, memberWish } = await import('../src/engine/doctrine');
+    const s = newGame({ seed: 'drift' });
+    const f = playerFaith(s);
+    // Fill the faith with zealots: they want heavy demands.
+    for (const n of s.nodes) if (n.members[f.id]) n.members[f.id] = n.members[f.id].map((_, i) => (i === 5 ? 0.3 : 0));
+    const wish = memberWish(s, loadContent(), f);
+    expect(wish.target.strictness).toBeGreaterThan(f.doctrine.strictness);
+    const before = f.doctrine.strictness;
+    const ctx = ctxFor(s);
+    for (let i = 0; i < 10; i++) doctrineStep(ctx);
+    expect(f.doctrine.strictness).toBeGreaterThan(before + 1);
+  });
+
+  it('control, a theologian and a closed canon raise holding power', async () => {
+    const { holdingPower } = await import('../src/engine/doctrine');
+    const s = newGame({ seed: 'hold' });
+    const f = playerFaith(s);
+    const C = loadContent();
+    const base = holdingPower(s, C, f).total;
+    f.practices.push('leaderWord', 'innerTongue');
+    const t = s.characters.find((c) => c.faithId === f.id && c.id !== f.leaderId && c.status === 'free')!;
+    t.role = 'theologian';
+    f.doctrine.revelation = -8;
+    expect(holdingPower(s, C, f).total).toBeGreaterThan(base + 0.2);
+  });
+
+  it('a council pulls back toward the founding; purists resent drift', async () => {
+    const { restate } = await import('../src/engine/doctrine');
+    const { puristGrievance } = await import('../src/engine/characters');
+    const { drift } = await import('../src/engine/state');
+    const s = newGame({ seed: 'council' });
+    const f = playerFaith(s);
+    s.coin = 500;
+    f.doctrine.strictness = -8;
+    f.doctrine.secrecy = -6;
+    const before = drift(f.doctrine, f.founding);
+    restate(ctxFor(s));
+    expect(drift(f.doctrine, f.founding)).toBeLessThan(before);
+    expect(puristGrievance(16, 30)).toBeGreaterThan(5);
+    expect(puristGrievance(10, 30)).toBe(0);
+    expect(puristGrievance(16, 10)).toBe(0);
+  });
+});

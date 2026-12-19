@@ -1,0 +1,17 @@
+{
+  "_note": "Doctrine drift. Each axis has two phrases for the Chronicle: 'up' when the faithful pull it toward +10, 'down' toward -10. Read by src/engine/doctrine.ts. The faithful pull each axis toward what their persona mix wants (content/personas.json weights); holding power (a closed belief system, the leader's word, theologians, seminaries, a closed canon) resists.",
+  "axes": {
+    "cosmology": { "up": "more gods, spirits and saints", "down": "fewer gods, and in some mouths none" },
+    "presence": { "up": "miracles and signs", "down": "a silent, distant heaven" },
+    "afterlife": { "up": "judgement and reward to come", "down": "this life as the only one" },
+    "ethics": { "up": "feasting and the joys of the world", "down": "fasting and self-denial" },
+    "authority": { "up": "ranks, titles and obedience", "down": "every member equal before the waking" },
+    "revelation": { "up": "new prophecy", "down": "the old words and nothing added" },
+    "strictness": { "up": "harder rules and heavier vows", "down": "lighter demands" },
+    "exclusivity": { "up": "one true path and no other", "down": "room for the old gods beside the new" },
+    "wealth": { "up": "prosperity as a blessing", "down": "holy poverty" },
+    "state": { "up": "a place at the lord's table", "down": "keeping apart from the powerful" },
+    "outreach": { "up": "carrying the word to strangers", "down": "keeping to their own" },
+    "secrecy": { "up": "mysteries kept for the initiated", "down": "teaching openly in the square" }
+  }
+}

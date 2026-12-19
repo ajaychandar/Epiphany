@@ -34,6 +34,7 @@ import {
   type StatName,
   type Stats,
   coinFlow,
+  drift,
 } from './state';
 
 // ---------------------------------------------------------------- generation
@@ -186,6 +187,12 @@ export function remember(c: Character, m: Memory) {
   if (c.memory.length > 30) c.memory.splice(0, c.memory.length - 30);
 }
 
+/** Grievance a devout member (Devotion 13+) feels once drift from the founding passes 12%. */
+export function puristGrievance(dev: number, driftPct: number): number {
+  if (dev < 13 || driftPct <= 12) return 0;
+  return (driftPct - 12) * ((dev - 11) / 10);
+}
+
 const NEGATIVE: Memory['kind'][] = ['grudge', 'slighted', 'betrayed', 'persecuted'];
 
 /** Recompute the slow-moving loyalty parts from traits, doctrine, kin and memory. */
@@ -209,6 +216,8 @@ export function updateLoyalty(ctx: Ctx, c: Character) {
   for (const m of c.memory) if (NEGATIVE.includes(m.kind) || m.kind === 'grief') m.weight *= 0.88;
   c.memory = c.memory.filter((m) => Math.abs(m.weight) >= 0.5 || m.kind === 'betrayed');
   l.grievances = c.memory.filter((m) => NEGATIVE.includes(m.kind)).reduce((a, m) => a + m.weight, 0);
+  // Purists: the devout resent a teaching that has wandered from the founding.
+  l.grievances += puristGrievance(c.stats.dev, drift(faith.doctrine, faith.founding));
   // Bonds: community, kin in the faith, years beside the leader, minus grudges against the leader.
   const kinIn = c.kin.map((id) => charById(s, id)).filter((k) => k && k.faithId === c.faithId && k.status !== 'dead' && k.status !== 'departed').length;
   const grudgeLeader = c.memory.filter((m) => m.about === faith.leaderId && NEGATIVE.includes(m.kind)).reduce((a, m) => a + m.weight, 0);
