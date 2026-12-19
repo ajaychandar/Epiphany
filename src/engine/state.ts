@@ -244,6 +244,8 @@ export interface SimEvent {
   data: Record<string, string | number>;
   /** Entity references, e.g. { who: 'c3', where: 'merrow' }. */
   refs?: Record<string, string>;
+  /** Rendered chronicle text (filled by the text layer when the event is shown). */
+  text?: string;
 }
 
 export interface YearStats {

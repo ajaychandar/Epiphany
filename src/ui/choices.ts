@@ -1,0 +1,160 @@
+// The year's decision block: choose up to two actions, then end the year.
+
+import { autoplay } from '../ai/autoplayer';
+import { ACTIONS_PER_YEAR, ALMS_COST, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
+import { activeMembers, charById, nodeById, playerFaith, regionById, type GameState } from '../engine/state';
+import { h, select } from './dom';
+
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move';
+const KIND_LABEL: Record<Kind, string> = {
+  preach: 'Preach',
+  alms: `Give alms (${ALMS_COST} coin)`,
+  lieLow: 'Lie low',
+  reward: 'Reward someone',
+  move: 'Send someone on the road',
+};
+
+export function describeAction(s: GameState, a: PlayerAction): string {
+  const who = 'charId' in a && a.charId ? charById(s, a.charId)?.name : '';
+  switch (a.type) {
+    case 'preach':
+      return `${who} preaches in ${nodeById(s, a.nodeId).name}`;
+    case 'alms':
+      return `Alms for ${regionById(s, a.regionId).name}`;
+    case 'lieLow':
+      return `Lie low in ${s.realms.find((r) => r.id === a.realmId)!.name}`;
+    case 'reward':
+      return `Reward ${who}: ${a.kind}`;
+    case 'move':
+      return `${who} travels to ${nodeById(s, a.nodeId).name}`;
+    case 'assign':
+      return `${who} becomes ${a.role ?? 'unassigned'}`;
+  }
+}
+
+export function renderChoices(s: GameState, pending: PlayerAction[], onChange: () => void, onEndYear: () => void): HTMLElement {
+  const faith = playerFaith(s);
+  const members = activeMembers(s, faith.id);
+  const used = pending.filter((a) => !isFree(a)).length;
+  let kind: Kind = 'preach';
+  const draft: Record<string, string> = {};
+  const builder = h('div', { class: 'builder' });
+  const error = h('div', { class: 'error' });
+
+  const reachableNodes = (charId: string) => {
+    const c = charById(s, charId);
+    if (!c) return [];
+    const reg = regionById(s, c.regionId);
+    return [reg.id, ...reg.trade].flatMap((rid) => regionById(s, rid).nodeIds.map((id) => nodeById(s, id)).map((n) => ({ value: n.id, label: `${n.name} (${regionById(s, n.regionId).name})` })));
+  };
+  const peopleOpts = members.map((c) => ({ value: c.id, label: `${c.name}, ${c.title}` }));
+
+  const build = (): PlayerAction | null => {
+    switch (kind) {
+      case 'preach':
+        return draft.charId && draft.nodeId ? { type: 'preach', charId: draft.charId, nodeId: draft.nodeId } : null;
+      case 'alms':
+        return draft.regionId ? { type: 'alms', regionId: draft.regionId } : null;
+      case 'lieLow':
+        return draft.realmId ? { type: 'lieLow', realmId: draft.realmId } : null;
+      case 'reward':
+        return draft.charId ? { type: 'reward', charId: draft.charId, kind: (draft.reward as RewardKind) ?? 'rank' } : null;
+      case 'move':
+        return draft.charId && draft.nodeId ? { type: 'move', charId: draft.charId, nodeId: draft.nodeId } : null;
+    }
+  };
+
+  const redraw = () => {
+    const fields: HTMLElement[] = [select((Object.keys(KIND_LABEL) as Kind[]).map((k) => ({ value: k, label: KIND_LABEL[k] })), kind, (v) => {
+      kind = v as Kind;
+      for (const k of Object.keys(draft)) delete draft[k];
+      redraw();
+    })];
+    if (kind === 'preach' || kind === 'reward' || kind === 'move') {
+      const pool = kind === 'reward' ? peopleOpts.filter((o) => o.value !== faith.leaderId) : peopleOpts;
+      draft.charId ??= pool[0]?.value ?? '';
+      fields.push(select(pool, draft.charId, (v) => ((draft.charId = v), delete draft.nodeId, redraw())));
+    }
+    if (kind === 'preach' || kind === 'move') {
+      const nodes = reachableNodes(draft.charId);
+      draft.nodeId ??= nodes[0]?.value ?? '';
+      fields.push(select(nodes, draft.nodeId, (v) => (draft.nodeId = v)));
+    }
+    if (kind === 'reward') {
+      draft.reward ??= 'rank';
+      fields.push(
+        select(
+          [
+            { value: 'rank', label: 'Raise in rank' },
+            { value: 'coin', label: `Gift of coin (${COIN_GIFT})` },
+            { value: 'protection', label: `Protection (${PROTECTION_COST})` },
+            { value: 'voice', label: 'A voice in doctrine' },
+          ],
+          draft.reward,
+          (v) => (draft.reward = v),
+        ),
+      );
+    }
+    if (kind === 'alms') {
+      const regions = s.regions.filter((r) => members.some((c) => c.regionId === r.id) || r.realmId === 'vael');
+      draft.regionId ??= regions[0]?.id ?? '';
+      fields.push(select(regions.map((r) => ({ value: r.id, label: r.name })), draft.regionId, (v) => (draft.regionId = v)));
+    }
+    if (kind === 'lieLow') {
+      draft.realmId ??= s.realms[0].id;
+      fields.push(select(s.realms.map((r) => ({ value: r.id, label: `${r.name} (Heat ${Math.round(r.heat[faith.id] ?? 0)})` })), draft.realmId, (v) => (draft.realmId = v)));
+    }
+    fields.push(
+      h(
+        'button',
+        {
+          disabled: used >= ACTIONS_PER_YEAR,
+          onclick: () => {
+            const a = build();
+            if (!a) return;
+            const err = actionError(s, a);
+            if (err) {
+              error.textContent = err;
+              return;
+            }
+            pending.push(a);
+            onChange();
+          },
+        },
+        'Add',
+      ),
+    );
+    builder.replaceChildren(...fields);
+  };
+  redraw();
+
+  return h(
+    'section',
+    { class: 'choices' },
+    h('h3', {}, `Year ${s.year + 1}: what will you do? (${used}/${ACTIONS_PER_YEAR})`),
+    h(
+      'ul',
+      { class: 'pending' },
+      ...pending.map((a, i) =>
+        h('li', {}, describeAction(s, a), ' ', h('button', { class: 'link', onclick: () => (pending.splice(i, 1), onChange()) }, 'remove')),
+      ),
+    ),
+    used < ACTIONS_PER_YEAR ? builder : null,
+    error,
+    h(
+      'div',
+      { class: 'row' },
+      h('button', { class: 'primary', onclick: onEndYear }, 'End the year'),
+      h(
+        'button',
+        {
+          onclick: () => {
+            pending.splice(0, pending.length, ...autoplay(s).filter((a) => !isFree(a)));
+            onChange();
+          },
+        },
+        'Suggest',
+      ),
+    ),
+  );
+}
