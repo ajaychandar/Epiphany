@@ -24,7 +24,7 @@ import {
 import { build, buildError } from './institutions';
 import { accuse, investigate } from './agents';
 import { loadContent } from './content';
-import { abandon, adopt, adoptError, listen } from './practices';
+import { COURT_COST, RENEWAL_COST, abandon, adopt, adoptError, court, listen, renewal } from './practices';
 
 export const ACTIONS_PER_YEAR = 2;
 export const ALMS_COST = 15;
@@ -45,7 +45,10 @@ export type PlayerAction =
   | { type: 'accuse'; suspectId: string }
   | { type: 'adopt'; practice: string }
   | { type: 'abandon'; practice: string }
-  | { type: 'listen'; charId?: string };
+  | { type: 'listen'; charId?: string }
+  | { type: 'renewal' }
+  | { type: 'anoint'; charId: string }
+  | { type: 'court'; realmId: string };
 
 export function isFree(a: PlayerAction): boolean {
   return a.type === 'assign';
@@ -85,6 +88,16 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return faith.practices.includes(a.practice) ? null : 'Not a practice of ours.';
     case 'listen':
       return null;
+    case 'anoint':
+      if (who!.id === faith.leaderId) return 'The leader cannot anoint themself.';
+      return faith.heirId === who!.id ? 'Already the anointed heir.' : null;
+    case 'renewal':
+      return s.coin < RENEWAL_COST ? `A retreat costs ${RENEWAL_COST} coin.` : null;
+    case 'court': {
+      if (s.coin < COURT_COST) return `Gifts at court cost ${COURT_COST} coin.`;
+      const realm = realmById(s, a.realmId);
+      return realm.stub && !s.nodes.some((n) => realmOfNode(s, n) === realm && (n.members[faith.id] ?? []).some((x) => x > 0)) ? 'We have no one in that realm.' : null;
+    }
     case 'investigate':
     case 'accuse': {
       const c = charById(s, a.suspectId);
@@ -202,6 +215,23 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       return null;
     case 'listen':
       return listen(ctx, a.charId);
+    case 'renewal':
+      renewal(ctx);
+      return null;
+    case 'anoint': {
+      const c = charById(s, a.charId)!;
+      faith.heirId = c.id;
+      c.rank = Math.max(c.rank, 2);
+      c.loyalty.gratitude += 10;
+      remember(c, { year: s.year, kind: 'rewarded', about: faith.leaderId ?? undefined, weight: 6 });
+      for (const o of activeMembers(s, faith.id))
+        if (o.id !== c.id && o.id !== faith.leaderId && o.rank >= 1 && (o.motives.includes('power') || o.dark.narc >= 13))
+          remember(o, { year: s.year, kind: 'slighted', about: faith.leaderId ?? undefined, weight: 6 });
+      emitAction(ctx, a, null, {}, { who: c.id });
+      return null;
+    }
+    case 'court':
+      return court(ctx, a.realmId);
   }
 }
 

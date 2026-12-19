@@ -215,7 +215,8 @@ export function rulerView(s: GameState, content: Content, realm: Realm, faith: F
   for (const g of s.regions) if (g.realmId === realm.id) instHeat += regionEffects(s, content, g.id, faith.id).heat;
   const antiThrone = Math.max(0, -faith.doctrine.state) * 1.2;
   // "They say it's a cult": a closed, controlling group and what its ex-members say about it.
-  const cultish = followers >= 1 ? controlProfile(s, content, faith).total * 0.2 + faith.notoriety * 0.3 : 0;
+  const ctl = controlProfile(s, content, faith);
+  const cultish = followers >= 1 ? ctl.total * 0.15 * ctl.known + faith.notoriety * 0.3 : 0;
   const threat = clamp(
     100 * (1 - Math.exp(-vis / 4.5)) * (1.3 - realm.tolerance) + incidents * 0.8 + instHeat + (followers >= 1 ? antiThrone : 0) + cultish - r.trust / 5,
     0,

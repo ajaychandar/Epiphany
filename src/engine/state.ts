@@ -270,6 +270,10 @@ export interface Faith {
   apostates: number;
   /** Year grievances were last heard openly (lifts the mask on loyalty). */
   listenedYear?: number;
+  /** Player faith: the heir the leader has anointed, if any. */
+  heirId?: string;
+  /** Year of the last renewal retreat (they lose force if repeated too often). */
+  renewedYear?: number;
 }
 
 // ---------------------------------------------------------------- institutions

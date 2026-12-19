@@ -4,9 +4,10 @@ import { autoplay } from '../ai/autoplayer';
 import { ACTIONS_PER_YEAR, ALMS_COST, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
 import { INSTITUTION_TYPES, activeMembers, charById, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType } from '../engine/state';
 import { loadContent } from '../engine/content';
+import { COURT_COST, RENEWAL_COST } from '../engine/practices';
 import { h, select } from './dom';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -19,6 +20,9 @@ const KIND_LABEL: Record<Kind, string> = {
   adopt: 'Adopt a practice',
   abandon: 'Abandon a practice',
   listen: 'Hear grievances openly',
+  renewal: `Hold a renewal retreat (${RENEWAL_COST} coin)`,
+  court: `Court the ruler (${COURT_COST} coin)`,
+  anoint: 'Anoint an heir',
 };
 
 export function describeAction(s: GameState, a: PlayerAction): string {
@@ -48,6 +52,12 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `Abandon ${loadContent().practices[a.practice]?.label}`;
     case 'listen':
       return a.charId ? `${who} hears grievances` : 'Hear grievances';
+    case 'renewal':
+      return 'A renewal retreat';
+    case 'anoint':
+      return `Anoint ${who} as heir`;
+    case 'court':
+      return `Gifts and envoys to the court of ${s.realms.find((r) => r.id === a.realmId)!.name}`;
   }
 }
 
@@ -90,6 +100,12 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.practice ? { type: kind, practice: draft.practice } : null;
       case 'listen':
         return { type: 'listen', ...(draft.charId ? { charId: draft.charId } : {}) };
+      case 'renewal':
+        return { type: 'renewal' };
+      case 'anoint':
+        return draft.charId ? { type: 'anoint', charId: draft.charId } : null;
+      case 'court':
+        return draft.realmId ? { type: 'court', realmId: draft.realmId } : null;
     }
   };
 
@@ -116,7 +132,7 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       draft.charId ??= [...members].sort((a, b) => b.stats.emp - a.stats.emp)[0]?.id ?? '';
       fields.push(select(peopleOpts.map((o) => ({ ...o, label: `${o.label} (Empathy ${charById(s, o.value)?.stats.emp})` })), draft.charId, (v) => (draft.charId = v)));
     }
-    if (kind === 'preach' || kind === 'reward' || kind === 'move' || kind === 'investigate' || kind === 'accuse') {
+    if (kind === 'preach' || kind === 'reward' || kind === 'move' || kind === 'investigate' || kind === 'accuse' || kind === 'anoint') {
       const pool = kind === 'preach' || kind === 'move' ? peopleOpts : peopleOpts.filter((o) => o.value !== faith.leaderId).map((o) => {
         const ev = charById(s, o.value)?.evidence;
         return ev ? { ...o, label: `${o.label} (suspicion ${Math.round(ev)})` } : o;
@@ -156,6 +172,10 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       const regions = s.regions.filter((r) => regionFollowers(s, r.id, faith.id) >= 1);
       draft.regionId ??= regions[0]?.id ?? '';
       fields.push(select(regions.map((r) => ({ value: r.id, label: r.name })), draft.regionId, (v) => (draft.regionId = v)));
+    }
+    if (kind === 'court') {
+      draft.realmId ??= s.realms[0].id;
+      fields.push(select(s.realms.map((r) => ({ value: r.id, label: `${r.name} (favour ${Math.round(r.favour[faith.id] ?? 0)})` })), draft.realmId, (v) => (draft.realmId = v)));
     }
     if (kind === 'lieLow') {
       draft.realmId ??= s.realms[0].id;

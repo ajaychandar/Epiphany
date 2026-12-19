@@ -58,6 +58,10 @@ export interface ControlProfile {
   leaderBond: number;
   zeal: number;
   bitterness: number;
+  /** How much of the control outsiders know about, 0.25..1.5: grows with notoriety. */
+  known: number;
+  /** Recruiting pressure fervent members add by themselves (deployable agents). */
+  labour: number;
 }
 
 export function practiceSpecs(content: Content, f: Faith): PracticeSpec[] {
@@ -95,9 +99,11 @@ function computeProfile(s: GameState, content: Content, f: Faith): ControlProfil
   const leaderCha = leader && leader.status === 'free' ? leader.stats.cha : 8;
   const charisma = (dims.authority / 25) * (leaderCha / 15);
   const notoriety = f.notoriety ?? 0;
+  // Outsiders meet the friendly front, not the inner life: what they recoil from is what they have heard.
+  const known = clamp(0.25 + notoriety / 40 + Math.max(0, d.outreach) / 40 - Math.max(0, d.secrecy) / 40, 0.25, 1.5);
   const appeal = PERSONAS.map((p) => {
     let a = specs.reduce((x, s2) => x + (s2.appeal?.[p] ?? 0), 0);
-    a -= (total / 100) * 0.4 * AVERSION[p];
+    a -= (total / 100) * 0.4 * AVERSION[p] * known;
     a -= (notoriety / 100) * (p === 'zealot' ? 0.2 : 0.7);
     return a;
   });
@@ -117,6 +123,8 @@ function computeProfile(s: GameState, content: Content, f: Faith): ControlProfil
     leaderBond: sum('leaderBond') + dims.authority / 25,
     zeal: sum('zeal'),
     bitterness: sum('bitterness'),
+    known,
+    labour: (dims.influence + dims.belief) / 50,
   };
 }
 

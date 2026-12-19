@@ -5,9 +5,10 @@
 // perturbs the simulation's RNG.
 
 import { actionError, ALMS_COST, type PlayerAction } from '../engine/actions';
-import { seenLoyalty } from '../engine/practices';
+import { COURT_COST, RENEWAL_COST, seenLoyalty } from '../engine/practices';
 import { strainBand } from '../engine/control';
 import { exposure } from '../engine/growth';
+import { claimOf } from '../engine/generations';
 import { loadContent } from '../engine/content';
 import { buildError } from '../engine/institutions';
 import { Rng } from '../engine/rng';
@@ -45,7 +46,7 @@ export interface AutoplayStyle {
 const LADDER: Record<ControlStyle, string[]> = {
   open: ['sharedMeals', 'meditation'],
   moderate: ['sharedMeals', 'initiation', 'fasting', 'innerTongue'],
-  high: ['initiation', 'confession', 'leaderWord', 'shunning', 'mission', 'severTies', 'giveAll', 'innerTongue', 'everyRecruiter'],
+  high: ['initiation', 'confession', 'leaderWord', 'innerTongue', 'mission', 'giveAll', 'everyRecruiter', 'shunning', 'severTies'],
 };
 
 export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 }): PlayerAction[] {
@@ -127,11 +128,35 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
   // Practices: climb this leadership's ladder when members will accept the next step.
   const cstyle = style.control ?? 'moderate';
   const next = LADDER[cstyle].find((id) => !actionError(s, { type: 'adopt', practice: id }));
-  if (next) options.push({ a: { type: 'adopt', practice: next }, score: 1.4 + rng.next() });
+  if (next) options.push({ a: { type: 'adopt', practice: next }, score: (cstyle === 'high' ? 2.3 : 1.4) + rng.next() });
   // Hearing grievances: open leaders do it early, moderate ones when it is bad, high-control ones never.
   const band = strainBand(faith.strain);
   if ((cstyle === 'open' && band !== 'little') || (cstyle === 'moderate' && (band === 'heavy' || band === 'breaking')))
     options.push({ a: { type: 'listen' }, score: (band === 'breaking' ? 3 : 1.6) + rng.next() });
+  // A high-control leadership lets pressure out with retreats, and listens only when the dam is about to go.
+  if (cstyle === 'high') {
+    const due = (faith.renewedYear ?? -99) < s.year - 1;
+    if (band !== 'little' && due && s.coin >= RENEWAL_COST + 5)
+      options.push({ a: { type: 'renewal' }, score: (band === 'breaking' ? 3 : band === 'heavy' ? 2.4 : 1.7) + rng.next() });
+    if (band === 'breaking' && (faith.renewedYear ?? -99) >= s.year - 1) options.push({ a: { type: 'listen' }, score: 2.5 + rng.next() });
+  }
+  // Succession planning: a charismatic leadership anoints an heir early; others once the leader ages.
+  const leaderC = members.find((c) => c.id === faith.leaderId);
+  const heirOk = members.some((c) => c.id === faith.heirId);
+  if (leaderC && !heirOk && (cstyle === 'high' || leaderC.age >= 55)) {
+    const pick = members
+      .filter((c) => c.id !== faith.leaderId && c.age < leaderC.age && seenLoyalty(s, c) >= 10)
+      .sort((a, b) => claimOf(b) - claimOf(a))[0];
+    if (pick) options.push({ a: { type: 'anoint', charId: pick.id }, score: 1.8 + (leaderC.age >= 60 ? 1 : 0) + rng.next() });
+  }
+  // Buy goodwill at court when the ruler turns hostile and the treasury allows.
+  if (s.coin >= COURT_COST + 20)
+    for (const r of s.realms) {
+      const h = heatOf(s, r.id);
+      const st = r.relations[faith.id]?.stance;
+      if ((h >= 50 || st === 'crackdown' || st === 'purge') && members.some((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === r.id))
+        options.push({ a: { type: 'court', realmId: r.id }, score: 1 + h / 60 + (s.coin > 150 ? 0.8 : 0) + rng.next() });
+    }
   options.sort((a, b) => b.score - a.score);
   const chosen: PlayerAction[] = [];
   const usedChars = new Set<string>();
@@ -140,7 +165,7 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (actionError(s, o.a)) continue;
     const who = 'charId' in o.a ? o.a.charId : 'suspectId' in o.a ? o.a.suspectId : undefined;
     if (who && usedChars.has(who)) continue;
-    if (chosen.some((c) => c.type === o.a.type && c.type === 'lieLow')) continue;
+    if (chosen.some((c) => c.type === o.a.type && (c.type === 'lieLow' || c.type === 'renewal' || c.type === 'court' || c.type === 'listen'))) continue;
     if (who) usedChars.add(who);
     chosen.push(o.a);
   }

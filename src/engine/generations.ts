@@ -69,21 +69,24 @@ export function successionStep(ctx: Ctx): boolean {
     return true;
   }
   ctx.turn.succession = true;
+  const candidates = activeMembers(s, faith.id);
+  // An anointed heir carries some of the founder's charisma across the gap.
+  const anointed = candidates.find((c) => c.id === faith.heirId);
   // Charismatic authority: the more the faith ran on one person, the harder anyone can replace them.
   const dependence = charismaticDependence(s, ctx.content, faith);
-  if (leader?.status === 'dead' && leader.deathYear === s.year) faith.strain = clamp(faith.strain + dependence * 15, 0, 100);
-  const candidates = activeMembers(s, faith.id);
+  const softened = anointed ? 1 - clamp(0.3 + anointed.stats.cha / 40, 0, 0.8) : 1;
+  if (leader?.status === 'dead' && leader.deathYear === s.year) faith.strain = clamp(faith.strain + dependence * 15 * softened, 0, 100);
   if (candidates.length === 0) {
     // Imprisoned members may yet return; the faith survives leaderless for a while.
     if (membersOf(s, faith.id).length === 0) return false;
     faith.leaderId = null;
     return ++s.counters.interregnum < 3;
   }
-  const field = candidates.map((c) => ({ c, claim: claimOf(c) + rng.gauss() * 2 })).sort((a, b) => b.claim - a.claim);
+  const field = candidates.map((c) => ({ c, claim: claimOf(c) + rng.gauss() * 2 + (c === anointed ? 8 : 0) })).sort((a, b) => b.claim - a.claim);
   const heir = field[0];
   const rivals = field.slice(1).filter((x) => x.claim >= heir.claim - 5);
   // Acceptance: the heir's standing against a divided field and a demoralised flock.
-  const acceptance = check(rng, statMod(heir.c.stats.cha) + statMod(heir.c.stats.res) + heir.c.rank + Math.round(loyaltyOf(heir.c) / 20), 10 + rivals.length * 2 + s.counters.interregnum + Math.round(dependence * 3));
+  const acceptance = check(rng, statMod(heir.c.stats.cha) + statMod(heir.c.stats.res) + heir.c.rank + Math.round(loyaltyOf(heir.c) / 20), 10 + rivals.length * 2 + s.counters.interregnum + Math.round(dependence * 3 * softened) - (heir.c === anointed ? 3 : 0));
   const prev = leader?.id ?? faith.leaderId ?? undefined;
   if (acceptance.band === 'failure') {
     faith.leaderId = null;
@@ -120,7 +123,10 @@ export function successionStep(ctx: Ctx): boolean {
   faith.successions += 1;
   s.counters.interregnum = 0;
   for (const { c } of field.slice(1, 4)) if (c !== h && ambitious(c) && c.faithId === faith.id) remember(c, { year: s.year, kind: 'slighted', about: h.id, weight: 8 });
-  ctx.emit('succession', { n: faith.successions, band: acceptance.band }, { who: h.id, ...(prev ? { prev } : {}) });
+  // A clean handover to the anointed heir is not a shock to the flock.
+  if (h === anointed && (acceptance.band === 'success' || acceptance.band === 'triumph')) ctx.turn.succession = false;
+  faith.heirId = undefined;
+  ctx.emit('succession', { n: faith.successions, band: acceptance.band, ...(h === anointed ? { anointed: 1 } : {}) }, { who: h.id, ...(prev ? { prev } : {}) });
   return true;
 }
 

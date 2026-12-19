@@ -84,7 +84,7 @@ export function controlStep(ctx: Ctx) {
       }
     // And the anonymous many.
     // What matters is how many ex-members there are for each member still inside.
-    const pTestify = prof.total < 20 ? 0 : clamp((f.apostates / (2000 + fol * 0.15)) * (0.3 + prof.total / 100) * (1 + prof.bitterness * 0.5), 0, 0.4);
+    const pTestify = prof.total < 20 ? 0 : clamp((f.apostates / (2000 + fol * 0.15)) * 0.5 * (0.3 + prof.total / 100) * (1 + prof.bitterness * 0.5), 0, 0.3);
     if (!spoke && rng.chance(pTestify)) {
       const realm = s.realms.find((r) => r.id === mostPresentRealm(s, f.id)) ?? s.realms[0];
       const name = nameGenFor(s, rng).person(content.names[realm.namingStyle]);
@@ -116,7 +116,7 @@ export function controlStep(ctx: Ctx) {
     }
 
     f.apostates *= 0.95;
-    f.notoriety *= 0.93;
+    f.notoriety *= spoke ? 0.95 : 0.88; // a quiet year lets the talk die down
   }
 }
 
@@ -134,7 +134,7 @@ function testimony(ctx: Ctx, f: Faith, prof: ControlProfile, name: string, who?:
   const { s } = ctx;
   const realm = s.realms.find((r) => r.id === mostPresentRealm(s, f.id))!;
   const weight = 0.5 + prof.total / 100 + prof.bitterness * 0.3;
-  f.notoriety = clamp(f.notoriety + 8 * weight, 0, 100);
+  f.notoriety = clamp(f.notoriety + 6 * weight, 0, 100);
   realm.heat[f.id] = clamp((realm.heat[f.id] ?? 0) + 5 * weight, 0, 100);
   const r = realm.relations?.[f.id];
   if (r) r.churchGrudge += 3;
@@ -244,5 +244,45 @@ export function listen(ctx: Ctx, charId?: string): CheckResult {
   }
   f.apostates += left * 0.3; // those who leave after being heard leave gentler
   ctx.emit('action', { action: 'listen', band: r.band, roll: r.roll, total: r.total, dc: r.difficulty, count: Math.round(left) }, host ? { who: host.id } : {});
+  return r;
+}
+
+export const RENEWAL_COST = 15;
+export const COURT_COST = 25;
+
+/**
+ * A renewal retreat: an intensive that re-binds members. It lets strain out
+ * without opening the door, but only works if the faith has the grip to run it,
+ * loses force if repeated year on year, and outsiders hear about it.
+ */
+export function renewal(ctx: Ctx): number {
+  const { s, content } = ctx;
+  const f = playerFaith(s);
+  const prof = controlProfile(s, content, f);
+  const fresh = (f.renewedYear ?? -99) < s.year - 1 ? 1 : 0.4;
+  const drop = (6 + prof.dims.authority * 0.5 + prof.dims.influence * 0.4) * fresh;
+  s.coin -= RENEWAL_COST;
+  f.strain = clamp(f.strain - drop, 0, 100);
+  f.renewedYear = s.year;
+  f.notoriety = clamp(f.notoriety + 2, 0, 100);
+  for (const n of s.nodes) if (n.fervor[f.id]) n.fervor[f.id] = clamp(n.fervor[f.id] + 4 * fresh, 0, 100);
+  ctx.emit('action', { action: 'renewal', band: fresh < 1 ? 'partial' : 'success', drop: Math.round(drop) }, {});
+  return drop;
+}
+
+/** Gifts and envoys at court: coin turns into favour, trust and a lighter hand. */
+export function court(ctx: Ctx, realmId: string): CheckResult {
+  const { s, rng } = ctx;
+  const f = playerFaith(s);
+  const realm = s.realms.find((r) => r.id === realmId)!;
+  const envoy = activeMembers(s, f.id).filter((c) => c.status === 'free').sort((a, b) => b.stats.cha + b.stats.cun - (a.stats.cha + a.stats.cun))[0];
+  const r = check(rng, envoy ? statMod(envoy.stats.cha) + Math.floor(statMod(envoy.stats.cun) / 2) : 0, 10 + Math.floor(f.notoriety / 15));
+  s.coin -= COURT_COST;
+  const k = r.band === 'triumph' ? 1.5 : r.band === 'success' ? 1 : r.band === 'partial' ? 0.5 : 0.2;
+  realm.favour[f.id] = clamp((realm.favour[f.id] ?? 0) + 8 * k, 0, 100);
+  realm.heat[f.id] = clamp((realm.heat[f.id] ?? 0) - 4 * k, 0, 100);
+  const rl = realm.relations?.[f.id];
+  if (rl) rl.trust = clamp(rl.trust + 5 * k, -50, 60);
+  ctx.emit('action', { action: 'court', band: r.band, roll: r.roll, total: r.total, dc: r.difficulty, cost: COURT_COST }, { realm: realm.id, ...(envoy ? { who: envoy.id } : {}), ...(realm.rulerId ? { by: realm.rulerId } : {}) });
   return r;
 }

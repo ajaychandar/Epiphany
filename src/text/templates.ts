@@ -19,6 +19,7 @@ function keysFor(ev: SimEvent): string[] {
   if (ev.kind === 'betrayal' && d.kind === 'coup') keys.push(`betrayal.coup.${d.result}`);
   if (ev.kind === 'betrayal') keys.push(`betrayal.${d.kind}`);
   if (ev.kind === 'succession' && d.ruler) keys.push('succession.ruler');
+  if (ev.kind === 'succession' && d.anointed) keys.push('succession.anointed');
   if (ev.kind === 'succession' && d.church) keys.push('succession.church');
   if (ev.kind === 'rival') keys.push(`rival.${d.move}`);
   if (ev.kind === 'poach') keys.push(`poach.${d.dir}`);

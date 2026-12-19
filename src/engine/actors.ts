@@ -92,6 +92,8 @@ export function actorsStep(ctx: Ctx) {
         const known = c.tags.includes('identified') || c.tags.includes('wanted');
         let p = (r.stance === 'purge' ? 0.55 : 0.3) * (known ? 1 : r.stance === 'purge' ? 0.25 : 0.12) * (1 + cruelty);
         if (c.memory.some((m) => m.kind === 'protected' && s.year - m.year < 3)) p *= 0.5;
+        // Disciplined cells: members do not talk, and the watchful leadership moves people in time.
+        p *= 1 - controlProfile(s, ctx.content, playerFaith(s)).surveillance * 0.6;
         if (rng.chance(p)) arrest(ctx, c, realm, rng.int(2, 5));
       }
     }

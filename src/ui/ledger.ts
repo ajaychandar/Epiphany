@@ -44,6 +44,8 @@ export function renderFaith(s: GameState): HTMLElement {
       h('dd', {}, `${drift(f.doctrine, f.founding).toFixed(1)}%`),
       h('dt', {}, 'Successions'),
       h('dd', {}, String(f.successions)),
+      h('dt', {}, 'Anointed heir'),
+      h('dd', {}, s.characters.find((c) => c.id === f.heirId && c.status !== 'dead' && c.status !== 'departed')?.name ?? 'none'),
     ),
     h(
       'table',

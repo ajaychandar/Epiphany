@@ -152,3 +152,43 @@ describe('control (bounded choice)', () => {
     expect(f.strain).toBeLessThan(60);
   });
 });
+
+describe('making control viable', () => {
+  it('an anointed heir succeeds and softens the shock of a charismatic leader dying', async () => {
+    const { successionStep } = await import('../src/engine/generations');
+    const run = (anoint: boolean, seed = 'heir') => {
+      const s = newGame({ seed });
+      const f = playerFaith(s);
+      f.practices.push('leaderWord', 'initiation');
+      const heir = s.characters.filter((c) => c.faithId === f.id && c.id !== f.leaderId && c.status === 'free').sort((a, b) => a.stats.cha - b.stats.cha)[1];
+      if (anoint) f.heirId = heir.id;
+      const leader = charById(s, f.leaderId)!;
+      leader.status = 'dead';
+      leader.deathYear = s.year;
+      f.strain = 30;
+      const ctx = ctxFor(s);
+      successionStep(ctx);
+      return { strain: f.strain, heirLeads: f.leaderId === heir.id };
+    };
+    const without = run(false);
+    const withHeir = run(true);
+    expect(withHeir.strain).toBeLessThan(without.strain);
+    // Even a middling heir usually carries the day (the acceptance roll can still fail).
+    const led = Array.from({ length: 10 }, (_, i) => run(true, `heir-${i}`).heirLeads).filter(Boolean).length;
+    expect(led).toBeGreaterThanOrEqual(6);
+  });
+
+  it('a renewal retreat lets out strain, and loses force when repeated at once', async () => {
+    const { renewal } = await import('../src/engine/practices');
+    const s = newGame({ seed: 'retreat' });
+    const f = playerFaith(s);
+    f.practices.push('leaderWord', 'innerTongue');
+    s.coin = 100;
+    f.strain = 60;
+    const first = renewal(ctxFor(s));
+    const second = renewal(ctxFor(s));
+    expect(first).toBeGreaterThan(10);
+    expect(second).toBeLessThan(first);
+    expect(f.strain).toBeLessThan(60 - first);
+  });
+});

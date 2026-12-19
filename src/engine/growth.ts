@@ -113,6 +113,15 @@ export function spreadStep(ctx: Ctx) {
     // Practices: recruiters' quotas everywhere the faith is; exit costs hold would-be leavers.
     const ctl = controlProfile(s, content, faith);
     if (ctl.preach) for (const n of s.nodes) if (nodeShare(n, faith.id) > 0) n.preach[faith.id] = (n.preach[faith.id] ?? 0) + ctl.preach;
+    // Deployable agents: fervent members of a total cause recruit on their own, at home and next door.
+    if (ctl.labour > 0)
+      for (const n of s.nodes) {
+        const sh = nodeShare(n, faith.id);
+        if (sh <= 0) continue;
+        const push = Math.min(0.15, sh * ((n.fervor[faith.id] ?? 0) / 100) * ctl.labour * 1.0);
+        n.preach[faith.id] = (n.preach[faith.id] ?? 0) + push;
+        for (const nb of neighbours(s, n.id)) nb.node.preach[faith.id] = (nb.node.preach[faith.id] ?? 0) + push * 0.3 * nb.w;
+      }
     // Compute all flows from the same snapshot, then apply (order-independent).
     const updates: { node: NetNode; members: number[]; converts: number; leavers: number }[] = [];
     for (const node of s.nodes) {
@@ -188,7 +197,7 @@ export function poachStep(ctx: Ctx) {
       for (const b of present) {
         if (a === b) continue;
         const ma = node.members[a.id];
-        const commit = 1 - (node.fervor[a.id] ?? 0) / 100;
+        const commit = (1 - (node.fervor[a.id] ?? 0) / 100) * (1 - controlProfile(s, content, a).exitCost);
         for (let i = 0; i < ma.length; i++) {
           const pull = sigmoid(2 * (appeal.get(b.id)![i] - appeal.get(a.id)![i]));
           const x = GROWTH.poachRate * ma[i] * exp.get(b.id)! * pull * commit;

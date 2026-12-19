@@ -327,5 +327,30 @@
   "action.listen": [
     "{who} sits with the {members} and hears what they have not been saying.",
     "{who} holds open meetings where doubts may be spoken without penalty."
+  ],
+  "action.renewal.partial": [
+    "Another retreat. The {members} go through the motions; it is not the same as last time."
+  ],
+  "action.renewal": [
+    "The {members} withdraw for a season of renewal: days of vigil, song and confession. They come back lighter, and more bound to each other.",
+    "A renewal retreat in the hills. Whatever was weighing on the {members}, they leave it there, for now."
+  ],
+  "action.court.triumph": [
+    "{who} arrives at the court of {by} with gifts and the right words. {realm} looks on the {members} more kindly."
+  ],
+  "action.court.failure": [
+    "{who}'s gifts are accepted at the court of {by}, and nothing else changes."
+  ],
+  "action.court": [
+    "{who} carries gifts from the {members} to the court of {by}.",
+    "Coin from the {members}' treasury finds its way to friends at the court of {realm}."
+  ],
+  "action.anoint": [
+    "Before the gathered {members}, the leader names {who} as the one who will carry the faith on.",
+    "{who} is anointed heir. Some rejoice; some count the years they have waited."
+  ],
+  "succession.anointed": [
+    "{who}, the anointed heir, takes up the leadership of {faith} as was promised.",
+    "As {prev} foretold, {who} now leads {faith}."
   ]
 }

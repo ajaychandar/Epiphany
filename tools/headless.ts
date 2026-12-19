@@ -65,6 +65,8 @@ interface RunReport {
   exodusLost: number;
   zeal: number;
   finalNotoriety: number;
+  finalFervor: number;
+  finalCoin: number;
 }
 
 function causeOf(s: GameState, ev: SimEvent): string {
@@ -172,6 +174,8 @@ function runOne(seed: string, i: number): RunReport {
     control,
     ...ctl,
     finalNotoriety: f.notoriety,
+    finalFervor: Math.round(s.history.at(-1)!.fervor),
+    finalCoin: s.coin,
     rivalFinal: Math.round(s.faiths.filter((x) => x.kind === 'movement' && !x.isPlayer).reduce((a, x) => a + followers(s, x.id), 0)),
   };
 }
@@ -258,6 +262,11 @@ for (const st of STYLES) {
       `followers peak ${Math.round(mean(rs.map((r) => r.peakFollowers)))} final ${Math.round(mean(rs.map((r) => r.finalFollowers)))} | heat70 ${pct(rs.filter((r) => r.heat70Year !== null).length / rs.length)} | ` +
       `testimonies ${mean(rs.map((r) => r.testimonies)).toFixed(2)}, exoduses ${mean(rs.map((r) => r.exoduses)).toFixed(2)} (lost ${Math.round(mean(rs.map((r) => r.exodusLost)))}), zeal ${mean(rs.map((r) => r.zeal)).toFixed(2)}, notoriety ${mean(rs.map((r) => r.finalNotoriety)).toFixed(0)} | ` +
       `betrayals ${mean(rs.map((r) => r.betrayals.length)).toFixed(2)}, schisms ${mean(rs.map((r) => r.schisms.length)).toFixed(2)}, died ${pct(dead / rs.length)}`,
+  );
+  const wins = rs.filter((r) => r.outcome === r.path).length;
+  console.log(
+    `           fervor ${mean(rs.map((r) => r.finalFervor)).toFixed(0)}, coin ${Math.round(mean(rs.map((r) => r.finalCoin)))} | won own path ${pct(wins / rs.length)}: ` +
+      [...new Set(rs.map((r) => r.path))].map((p) => { const x = rs.filter((r) => r.path === p); return `${p} ${x.filter((r) => r.outcome === p).length}/${x.length}`; }).join(', '),
   );
 }
 
