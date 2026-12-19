@@ -108,6 +108,8 @@ export interface NewGameOptions {
   length?: CampaignLength;
   /** Practices the faith starts with (default: the campaign's). */
   practices?: string[];
+  /** Name culture (content/cultures.json); default 'invented'. */
+  culture?: string;
 }
 
 export function createGame(opts: NewGameOptions): GameState {
@@ -134,6 +136,7 @@ export function createGame(opts: NewGameOptions): GameState {
       victory: opts.victory ?? 'endurance',
       length: opts.length ?? 'campaign1',
       maxYears: camp.lengths[opts.length ?? 'campaign1'],
+      culture: opts.culture ?? 'invented',
       enduranceTarget: camp.victoryPaths.endurance[opts.length ?? 'campaign1'],
       patronageYears: camp.victoryPaths.patronageYears[opts.length ?? 'campaign1'],
     },
@@ -309,6 +312,7 @@ export function createGame(opts: NewGameOptions): GameState {
       const st = camp.startStance?.[r.id];
       if (id === pf.id && st) r.relations[id].stance = st;
     }
+  if (opts.culture && opts.culture !== 'invented') renameWorld(s, content, opts.culture, Rng.derive(opts.seed, 'culture'));
   return s;
 }
 
@@ -323,4 +327,56 @@ export function seedMembers(node: NetNode, faithId: string, count: number, conte
     if (slice > 0) m[i] = clamp(m[i] + people / slice, 0, 1);
   });
   node.members[faithId] = m;
+}
+
+/**
+ * Rename every realm, region, place and person in a name culture. Realms take
+ * the culture's styles in turn; later characters follow their realm's style.
+ * Titles that mention an old name are rewritten. Descriptive places ("the Docks")
+ * keep their names.
+ */
+export function renameWorld(s: GameState, content: Content, culture: string, rng: Rng) {
+  const spec = content.cultures[culture];
+  if (!spec || !spec.styleIds.length) return;
+  const names = new NameGen(rng);
+  const swaps: [string, string][] = [];
+  s.realms.forEach((realm, i) => {
+    const styleId = spec.styleIds[i % spec.styleIds.length];
+    const style = content.names[styleId];
+    realm.namingStyle = styleId;
+    const rs = content.realms.find((r) => r.id === realm.id)!;
+    // A realm takes a one-word place name (the Duchy of Rampur), where the style has one.
+    const joined = (style.placeFormats ?? []).filter((f) => /^\{root\}[^\s{]+$/.test(f));
+    const place = joined.length ? names.place({ ...style, placeFormats: joined }) : names.place(style);
+    const [pre, post] = rs.nameTemplate.split('{place}');
+    const oldPlace = realm.name.startsWith(pre) && realm.name.endsWith(post) ? realm.name.slice(pre.length, realm.name.length - post.length) : '';
+    if (oldPlace) swaps.push([oldPlace, place]);
+    realm.name = rs.nameTemplate.replace('{place}', place);
+    const ruler = s.characters.find((c) => c.id === realm.rulerId);
+    if (ruler && rs.ruler && typeof rs.ruler === 'object') ruler.title = `${rs.ruler.title} of ${place}`;
+  });
+  const styleOfRegion = (regionId: string) => content.names[s.realms.find((r) => r.id === s.regions.find((g) => g.id === regionId)!.realmId)!.namingStyle];
+  for (const region of s.regions) {
+    const fresh = names.place(styleOfRegion(region.id));
+    swaps.push([region.name, fresh]);
+    const first = region.name.split(' ')[0];
+    if (first !== region.name && first.length > 3) swaps.push([first, fresh]);
+    region.name = fresh;
+  }
+  for (const n of s.nodes)
+    if (!/^the /i.test(n.name)) {
+      const fresh = names.place(styleOfRegion(n.regionId));
+      swaps.push([n.name, fresh]);
+      n.name = fresh;
+    }
+  const genders = new Map(content.campaign.cast.map((k) => [k.id, k.gender]));
+  for (const c of s.characters) {
+    const fresh = names.person(styleOfRegion(c.regionId), genders.get(c.id));
+    swaps.push([c.name, fresh]);
+    c.name = fresh;
+  }
+  // Longest first, so "Hollin Reach" is replaced before "Hollin".
+  swaps.sort((a, b) => b[0].length - a[0].length);
+  const rewrite = (t: string) => swaps.reduce((acc, [o, nw]) => acc.split(o).join(nw), t);
+  for (const c of s.characters) c.title = rewrite(c.title);
 }

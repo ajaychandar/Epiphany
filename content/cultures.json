@@ -1,0 +1,1593 @@
+{
+  "_note": "Name cultures for the founding screen's Names toggle. 'invented' keeps the hand-made naming styles in content/names/. Each real culture has several styles; realms take them in turn, so neighbouring realms sound related but distinct. personFormat: {given}, {family}; givenF and givenM are drawn by the character's gender where the content gives one, else either. placeFormats: {root}, {family}, {saint}. Names are placeholders a designer can edit freely.",
+  "cultures": {
+    "invented": {
+      "label": "Invented (the Vael Basin)"
+    },
+    "southAsia": {
+      "label": "South Asia",
+      "styles": [
+        {
+          "label": "Hindustani",
+          "family": [
+            "Sharma",
+            "Verma",
+            "Gupta",
+            "Mishra",
+            "Tiwari",
+            "Chauhan",
+            "Yadav",
+            "Saxena",
+            "Pandey",
+            "Srivastava",
+            "Rathore",
+            "Dubey",
+            "Agarwal",
+            "Trivedi"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Ram",
+            "Sita",
+            "Hari",
+            "Chandan",
+            "Moti",
+            "Bhim",
+            "Gopi",
+            "Kesar",
+            "Indra",
+            "Surya",
+            "Dev",
+            "Lal",
+            "Chandra",
+            "Bela",
+            "Shiv"
+          ],
+          "placeFormats": [
+            "{root}pur",
+            "{root}abad",
+            "{root}nagar",
+            "{root}garh",
+            "{root}ganj"
+          ],
+          "saints": [
+            "Kabir",
+            "Mirabai",
+            "Tulsi"
+          ],
+          "givenF": [
+            "Meera",
+            "Kavya",
+            "Ananya",
+            "Priya",
+            "Sunita",
+            "Lakshmi",
+            "Pooja",
+            "Asha",
+            "Divya",
+            "Neha",
+            "Radha"
+          ],
+          "givenM": [
+            "Aarav",
+            "Rohan",
+            "Vikram",
+            "Arjun",
+            "Devendra",
+            "Rahul",
+            "Kiran",
+            "Nikhil",
+            "Sanjay",
+            "Manoj",
+            "Harish",
+            "Gopal",
+            "Amit"
+          ]
+        },
+        {
+          "label": "Tamil",
+          "family": [
+            "Pillai",
+            "Iyer",
+            "Mudaliar",
+            "Chettiar",
+            "Nadar",
+            "Gounder",
+            "Raman",
+            "Subramaniam",
+            "Natarajan",
+            "Krishnan",
+            "Pandian"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Kanchi",
+            "Madu",
+            "Tiru",
+            "Nagap",
+            "Kum",
+            "Chidam",
+            "Sriran",
+            "Thanj",
+            "Kara",
+            "Puthu",
+            "Vellu",
+            "Ambat"
+          ],
+          "placeFormats": [
+            "{root}palayam",
+            "{root}kottai",
+            "{root}puram",
+            "{root}ur",
+            "{root}patti"
+          ],
+          "saints": [
+            "Andal",
+            "Appar",
+            "Avvaiyar"
+          ],
+          "givenF": [
+            "Meenakshi",
+            "Kalaiselvi",
+            "Anbu",
+            "Lakshmi",
+            "Tamizh",
+            "Revathi",
+            "Malar",
+            "Nila",
+            "Yazhini"
+          ],
+          "givenM": [
+            "Karthik",
+            "Senthil",
+            "Murugan",
+            "Anbu",
+            "Vijay",
+            "Selvam",
+            "Tamizh",
+            "Arun",
+            "Ilango",
+            "Kumaran",
+            "Sundar",
+            "Bharathi",
+            "Velu"
+          ]
+        },
+        {
+          "label": "Bengali",
+          "family": [
+            "Chatterjee",
+            "Banerjee",
+            "Mukherjee",
+            "Ghosh",
+            "Bose",
+            "Sen",
+            "Das",
+            "Dutta",
+            "Roy",
+            "Chakraborty",
+            "Majumdar",
+            "Sarkar",
+            "Bhattacharya"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Krishna",
+            "Barah",
+            "Shanti",
+            "Bishnu",
+            "Raj",
+            "Hugli",
+            "Kalna",
+            "Nadi",
+            "Joy",
+            "Tarak",
+            "Madhu",
+            "Sona"
+          ],
+          "placeFormats": [
+            "{root}nagar",
+            "{root}ganj",
+            "{root}hat",
+            "{root}pur",
+            "{root}danga"
+          ],
+          "saints": [
+            "Chaitanya",
+            "Lalon",
+            "Ramprasad"
+          ],
+          "givenF": [
+            "Rituparna",
+            "Moumita",
+            "Sharmila",
+            "Tanushree",
+            "Paromita",
+            "Ishani",
+            "Sreya",
+            "Rupa",
+            "Mitali"
+          ],
+          "givenM": [
+            "Sourav",
+            "Arnab",
+            "Debashish",
+            "Anirban",
+            "Subhash",
+            "Rajat",
+            "Abhijit",
+            "Partha",
+            "Indranil"
+          ]
+        },
+        {
+          "label": "Punjabi",
+          "family": [
+            "Sandhu",
+            "Gill",
+            "Dhillon",
+            "Sidhu",
+            "Grewal",
+            "Bajwa",
+            "Brar",
+            "Randhawa",
+            "Cheema",
+            "Virk",
+            "Aulakh"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Amrit",
+            "Kartar",
+            "Jalan",
+            "Ludh",
+            "Hoshiar",
+            "Fateh",
+            "Gurdas",
+            "Mukt",
+            "Anand",
+            "Tarn",
+            "Ropar"
+          ],
+          "placeFormats": [
+            "{root}pur",
+            "{root}garh",
+            "{root}kot",
+            "{root}wala",
+            "{root}sar"
+          ],
+          "saints": [
+            "Farid",
+            "Bulleh Shah",
+            "Nanak"
+          ],
+          "givenF": [
+            "Simran",
+            "Manpreet",
+            "Amrita",
+            "Harjeet",
+            "Kirandeep",
+            "Taranjit"
+          ],
+          "givenM": [
+            "Harpreet",
+            "Gurdeep",
+            "Simran",
+            "Jaspal",
+            "Navjot",
+            "Kuldeep",
+            "Baljit",
+            "Rajinder",
+            "Sukhwinder",
+            "Paramjit",
+            "Jagdish"
+          ]
+        },
+        {
+          "label": "Marathi",
+          "family": [
+            "Deshpande",
+            "Kulkarni",
+            "Patil",
+            "Joshi",
+            "Jadhav",
+            "Pawar",
+            "Gokhale",
+            "Bhosale",
+            "Shinde",
+            "Kale",
+            "Apte",
+            "Gaikwad"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Kolha",
+            "Satar",
+            "Sangli",
+            "Ratna",
+            "Nash",
+            "Pandhar",
+            "Shiv",
+            "Alan",
+            "Wai",
+            "Baram",
+            "Jejur"
+          ],
+          "placeFormats": [
+            "{root}pur",
+            "{root}gaon",
+            "{root}wadi",
+            "{root}giri",
+            "{root}ner"
+          ],
+          "saints": [
+            "Dnyaneshwar",
+            "Tukaram",
+            "Janabai"
+          ],
+          "givenF": [
+            "Madhuri",
+            "Ashwini",
+            "Sayali",
+            "Gauri",
+            "Rohini",
+            "Vaishali",
+            "Mrunal",
+            "Sharvari"
+          ],
+          "givenM": [
+            "Sachin",
+            "Prakash",
+            "Shivaji",
+            "Vinayak",
+            "Tukaram",
+            "Sameer",
+            "Dnyanesh",
+            "Ajinkya"
+          ]
+        }
+      ]
+    },
+    "eastAsia": {
+      "label": "East Asia",
+      "styles": [
+        {
+          "label": "Chinese",
+          "family": [
+            "Li",
+            "Wang",
+            "Zhang",
+            "Liu",
+            "Chen",
+            "Yang",
+            "Zhao",
+            "Huang",
+            "Zhou",
+            "Wu",
+            "Xu",
+            "Sun",
+            "Ma",
+            "Hu",
+            "Guo",
+            "Lin"
+          ],
+          "personFormat": "{family} {given}",
+          "placeRoots": [
+            "Qing",
+            "Lan",
+            "An",
+            "Ping",
+            "Shui",
+            "Bai",
+            "Long",
+            "Yun",
+            "Jin",
+            "He",
+            "Song",
+            "Ning",
+            "Feng",
+            "Hua"
+          ],
+          "placeFormats": [
+            "{root}zhou",
+            "{root}yang",
+            "{root}shan",
+            "{root}cheng",
+            "{root}ling",
+            "{root}he"
+          ],
+          "saints": [
+            "Guanyin",
+            "Laozi",
+            "Mazu"
+          ],
+          "givenF": [
+            "Mei",
+            "Lian",
+            "Xiu",
+            "Yan",
+            "Lan",
+            "Hui",
+            "Qing",
+            "Ying",
+            "Ling"
+          ],
+          "givenM": [
+            "Wei",
+            "Jian",
+            "Hao",
+            "Ming",
+            "Bo",
+            "Jun",
+            "Zhen",
+            "Tao",
+            "Feng",
+            "Rong",
+            "Chen"
+          ]
+        },
+        {
+          "label": "Japanese",
+          "family": [
+            "Sato",
+            "Suzuki",
+            "Takahashi",
+            "Tanaka",
+            "Watanabe",
+            "Ito",
+            "Yamamoto",
+            "Nakamura",
+            "Kobayashi",
+            "Kato",
+            "Yoshida",
+            "Matsumoto",
+            "Inoue",
+            "Kimura"
+          ],
+          "personFormat": "{family} {given}",
+          "placeRoots": [
+            "Yama",
+            "Kawa",
+            "Matsu",
+            "Taka",
+            "Naga",
+            "Hira",
+            "Kami",
+            "Shima",
+            "Asa",
+            "Fuji",
+            "Tsuru",
+            "Kita",
+            "Mori",
+            "Hoshi"
+          ],
+          "placeFormats": [
+            "{root}saki",
+            "{root}hara",
+            "{root}mura",
+            "{root}moto",
+            "{root}oka",
+            "{root}gawa"
+          ],
+          "saints": [
+            "Kannon",
+            "Jizo",
+            "Kukai"
+          ],
+          "givenF": [
+            "Yui",
+            "Aoi",
+            "Hana",
+            "Sakura",
+            "Rin",
+            "Mio",
+            "Emi",
+            "Akane",
+            "Naoko",
+            "Ayame"
+          ],
+          "givenM": [
+            "Haruto",
+            "Ren",
+            "Sota",
+            "Kaito",
+            "Daiki",
+            "Takumi",
+            "Kenji",
+            "Hiroshi",
+            "Yuto",
+            "Shin"
+          ]
+        },
+        {
+          "label": "Korean",
+          "family": [
+            "Kim",
+            "Lee",
+            "Park",
+            "Choi",
+            "Jung",
+            "Kang",
+            "Cho",
+            "Yoon",
+            "Jang",
+            "Lim",
+            "Han",
+            "Shin",
+            "Seo",
+            "Kwon"
+          ],
+          "personFormat": "{family} {given}",
+          "placeRoots": [
+            "Han",
+            "Gyeong",
+            "Cheong",
+            "Dae",
+            "Nam",
+            "Seong",
+            "Jeon",
+            "Mok",
+            "Chun",
+            "Yeong",
+            "Gwang",
+            "Su"
+          ],
+          "placeFormats": [
+            "{root}ju",
+            "{root}san",
+            "{root}won",
+            "{root}cheon",
+            "{root}gang"
+          ],
+          "saints": [
+            "Wonhyo",
+            "Uisang",
+            "Jinul"
+          ],
+          "givenF": [
+            "Seo-yeon",
+            "Ha-eun",
+            "Su-bin",
+            "Ye-jin",
+            "Eun-ji",
+            "Da-eun",
+            "Mi-rae",
+            "So-yeon"
+          ],
+          "givenM": [
+            "Min-jun",
+            "Ji-ho",
+            "Do-yun",
+            "Jae-won",
+            "Hyun-woo",
+            "Sung-min",
+            "Tae-yang",
+            "Joon-young"
+          ]
+        },
+        {
+          "label": "Vietnamese",
+          "family": [
+            "Nguyen",
+            "Tran",
+            "Le",
+            "Pham",
+            "Hoang",
+            "Phan",
+            "Vu",
+            "Dang",
+            "Bui",
+            "Do",
+            "Ho",
+            "Ngo",
+            "Duong"
+          ],
+          "personFormat": "{family} {given}",
+          "placeRoots": [
+            "Thanh",
+            "Binh",
+            "Hai",
+            "Quang",
+            "Phu",
+            "Long",
+            "Ninh",
+            "Vinh",
+            "Lac",
+            "Tan",
+            "An",
+            "Hoa"
+          ],
+          "placeFormats": [
+            "{root} Duong",
+            "{root} Giang",
+            "{root} Son",
+            "{root} Thuy",
+            "{root} Hoa"
+          ],
+          "saints": [
+            "Quan Am",
+            "Tran Hung Dao",
+            "Mau"
+          ],
+          "givenF": [
+            "Lan",
+            "Hoa",
+            "Mai",
+            "Thu",
+            "Ngoc",
+            "Phuong",
+            "Linh",
+            "Trang",
+            "Hanh"
+          ],
+          "givenM": [
+            "Minh",
+            "Tuan",
+            "Duc",
+            "Quang",
+            "Hung",
+            "Long",
+            "Bao",
+            "Khanh",
+            "Son"
+          ]
+        }
+      ]
+    },
+    "northAmerica": {
+      "label": "North America",
+      "styles": [
+        {
+          "label": "New England",
+          "family": [
+            "Whitcomb",
+            "Hale",
+            "Pratt",
+            "Bradford",
+            "Cutler",
+            "Sewall",
+            "Endicott",
+            "Howland",
+            "Winslow",
+            "Alden",
+            "Thayer",
+            "Coffin",
+            "Starbuck",
+            "Fairbanks"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Salem",
+            "Dover",
+            "Concord",
+            "Plymouth",
+            "Bedford",
+            "Groton",
+            "Amherst",
+            "Lincoln",
+            "Hadley",
+            "Exeter",
+            "Milford",
+            "Weston",
+            "Andover",
+            "Ipswich",
+            "Sudbury",
+            "Hingham",
+            "Wareham",
+            "Marlow",
+            "Easton",
+            "Lyme"
+          ],
+          "placeFormats": [
+            "{root}",
+            "New {root}",
+            "{root} Falls",
+            "{root} Harbor",
+            "North {root}"
+          ],
+          "saints": [],
+          "givenF": [
+            "Abigail",
+            "Hannah",
+            "Prudence",
+            "Mercy",
+            "Lydia",
+            "Esther",
+            "Rebecca",
+            "Patience",
+            "Sarah",
+            "Martha"
+          ],
+          "givenM": [
+            "Josiah",
+            "Ezra",
+            "Caleb",
+            "Nathaniel",
+            "Silas",
+            "Jonas",
+            "Amos",
+            "Elias",
+            "Thomas",
+            "Gideon"
+          ]
+        },
+        {
+          "label": "Southern",
+          "family": [
+            "Beaumont",
+            "Calhoun",
+            "Pickett",
+            "Haskins",
+            "Tillman",
+            "Boudreaux",
+            "Holloway",
+            "Pruitt",
+            "Langford",
+            "Mayfield",
+            "Gaines",
+            "Crockett",
+            "Whitlock"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Cotton",
+            "Pine",
+            "Cedar",
+            "Magnolia",
+            "Oak",
+            "Willow",
+            "Red",
+            "Sweetwater",
+            "Hickory",
+            "Cypress",
+            "Laurel",
+            "Persimmon",
+            "Bramble",
+            "Peach",
+            "Possum",
+            "Sassafras",
+            "Tupelo"
+          ],
+          "placeFormats": [
+            "{root} Bluff",
+            "{root} Crossing",
+            "{root}ville",
+            "{root} Hollow",
+            "Fort {family}"
+          ],
+          "saints": [],
+          "givenF": [
+            "Savannah",
+            "Magnolia",
+            "Dixie",
+            "Georgia",
+            "Delia",
+            "Loretta",
+            "Opal",
+            "Mae",
+            "Pearl"
+          ],
+          "givenM": [
+            "Beauregard",
+            "Jackson",
+            "Wade",
+            "Clayton",
+            "Boone",
+            "Harlan",
+            "Royce",
+            "Virgil",
+            "Earl"
+          ]
+        },
+        {
+          "label": "Midwest",
+          "family": [
+            "Lindqvist",
+            "Schroeder",
+            "Olson",
+            "Hoffman",
+            "Kowalski",
+            "Brandt",
+            "Nielsen",
+            "Becker",
+            "Larson",
+            "Vogel",
+            "Hansen",
+            "Krueger",
+            "Dvorak"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Prairie",
+            "Elk",
+            "Clear",
+            "Grand",
+            "Spring",
+            "Maple",
+            "Rock",
+            "Mill",
+            "Stone",
+            "Bear",
+            "Silver",
+            "Iron",
+            "Deer",
+            "Pleasant",
+            "Fox",
+            "Cedar",
+            "Oak"
+          ],
+          "placeFormats": [
+            "{root} Creek",
+            "{root} Rapids",
+            "{root}ton",
+            "{root} Grove",
+            "{root} Lake"
+          ],
+          "saints": [],
+          "givenF": [
+            "Ruth",
+            "Edith",
+            "Clara",
+            "Ida",
+            "Hazel",
+            "Frieda",
+            "Mabel",
+            "Irene",
+            "Vera"
+          ],
+          "givenM": [
+            "Henry",
+            "Walter",
+            "Otto",
+            "Arthur",
+            "Harold",
+            "Emil",
+            "Lloyd",
+            "Carl",
+            "Gus"
+          ]
+        },
+        {
+          "label": "Québécois",
+          "family": [
+            "Tremblay",
+            "Gagnon",
+            "Roy",
+            "Côté",
+            "Bouchard",
+            "Gauthier",
+            "Morin",
+            "Lavoie",
+            "Fortin",
+            "Gagné",
+            "Ouellet",
+            "Pelletier",
+            "Bélanger"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Rivière",
+            "Lac",
+            "Mont",
+            "Pointe",
+            "Baie",
+            "Cap",
+            "Anse",
+            "Côte"
+          ],
+          "placeFormats": [
+            "{saint}",
+            "{root}-{saint}",
+            "{root}-aux-Pins",
+            "{root}-Rouge"
+          ],
+          "saints": [
+            "Saint-Jérôme",
+            "Sainte-Anne",
+            "Saint-Hyacinthe",
+            "Saint-Laurent",
+            "Sainte-Agathe",
+            "Saint-Eustache",
+            "Sainte-Rosalie",
+            "Saint-Basile"
+          ],
+          "givenF": [
+            "Geneviève",
+            "Isabelle",
+            "Marie-Claire",
+            "Josée",
+            "Sylvie",
+            "Chantal",
+            "Nathalie",
+            "Manon"
+          ],
+          "givenM": [
+            "Jean-Luc",
+            "Rémi",
+            "Étienne",
+            "Benoît",
+            "Luc",
+            "Mathieu",
+            "Gilles",
+            "Yves"
+          ]
+        },
+        {
+          "label": "Southwest",
+          "family": [
+            "García",
+            "Martínez",
+            "Archuleta",
+            "Baca",
+            "Chávez",
+            "Montoya",
+            "Trujillo",
+            "Vigil",
+            "Lucero",
+            "Sandoval",
+            "Romero",
+            "Valdez"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Mesa",
+            "Arroyo",
+            "Piedra",
+            "Agua",
+            "Alamo",
+            "Cañón",
+            "Llano",
+            "Sierra",
+            "Paloma",
+            "Cerro"
+          ],
+          "placeFormats": [
+            "{root} Verde",
+            "{root} Blanca",
+            "{saint}",
+            "{root} Seco"
+          ],
+          "saints": [
+            "San Isidro",
+            "San Miguel",
+            "Santa Fe",
+            "Santa Rosa",
+            "Santa Clara",
+            "San Ysidro",
+            "San Juan",
+            "Santa Cruz"
+          ],
+          "givenF": [
+            "Guadalupe",
+            "Rosalinda",
+            "Esperanza",
+            "Dolores",
+            "Marisol",
+            "Graciela",
+            "Pilar",
+            "Luz"
+          ],
+          "givenM": [
+            "Rafael",
+            "Mateo",
+            "Ignacio",
+            "Joaquín",
+            "Tomás",
+            "Ernesto",
+            "Ramón",
+            "Arturo"
+          ]
+        }
+      ]
+    },
+    "southAmerica": {
+      "label": "South America",
+      "styles": [
+        {
+          "label": "Río de la Plata",
+          "family": [
+            "Fernández",
+            "González",
+            "Rodríguez",
+            "Sosa",
+            "Benítez",
+            "Acosta",
+            "Medina",
+            "Herrera",
+            "Aguirre",
+            "Giménez",
+            "Ferreyra",
+            "Rossi",
+            "Romano",
+            "Peralta"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Paraná",
+            "Luján",
+            "Tandil",
+            "Rosales",
+            "Pilar",
+            "Colón",
+            "Junín",
+            "Mercedes",
+            "Laguna",
+            "Arroyo"
+          ],
+          "placeFormats": [
+            "{root}",
+            "Villa {root}",
+            "{saint}",
+            "{root} del Monte",
+            "Puerto {root}"
+          ],
+          "saints": [
+            "San Nicolás",
+            "San Isidro",
+            "San Lorenzo",
+            "San Pedro",
+            "San Martín",
+            "San Telmo"
+          ],
+          "givenF": [
+            "Valentina",
+            "Camila",
+            "Lucía",
+            "Florencia",
+            "Milagros",
+            "Julieta",
+            "Paula",
+            "Rocío",
+            "Agustina"
+          ],
+          "givenM": [
+            "Facundo",
+            "Santiago",
+            "Joaquín",
+            "Martín",
+            "Agustín",
+            "Tomás",
+            "Ezequiel",
+            "Matías",
+            "Nicolás"
+          ]
+        },
+        {
+          "label": "Brazilian",
+          "family": [
+            "Silva",
+            "Santos",
+            "Oliveira",
+            "Souza",
+            "Pereira",
+            "Costa",
+            "Carvalho",
+            "Almeida",
+            "Ribeiro",
+            "Barbosa",
+            "Rocha",
+            "Lima",
+            "Moreira",
+            "Teixeira"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Boa",
+            "Bela",
+            "Nova",
+            "Serra",
+            "Porto",
+            "Rio",
+            "Campo",
+            "Vale",
+            "Ouro",
+            "Areia"
+          ],
+          "placeFormats": [
+            "{root} Vista",
+            "{root} Esperança",
+            "{saint}",
+            "{root} Alegre"
+          ],
+          "saints": [
+            "São João",
+            "São Paulo",
+            "São Luís",
+            "São Bento",
+            "Santa Rita",
+            "Santa Cruz",
+            "Santa Luzia",
+            "São Benedito"
+          ],
+          "givenF": [
+            "Ana",
+            "Mariana",
+            "Beatriz",
+            "Larissa",
+            "Fernanda",
+            "Juliana",
+            "Camila",
+            "Luana",
+            "Isadora"
+          ],
+          "givenM": [
+            "João",
+            "Pedro",
+            "Lucas",
+            "Gabriel",
+            "Rafael",
+            "Thiago",
+            "Bruno",
+            "Diego",
+            "Caio"
+          ]
+        },
+        {
+          "label": "Andean",
+          "family": [
+            "Quispe",
+            "Mamani",
+            "Huamán",
+            "Condori",
+            "Choque",
+            "Flores",
+            "Apaza",
+            "Ccama",
+            "Yupanqui",
+            "Sánchez",
+            "Torres",
+            "Huanca",
+            "Ticona"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Urubamba",
+            "Pisac",
+            "Ayaviri",
+            "Ollan",
+            "Chinche",
+            "Huanca",
+            "Puno",
+            "Calca",
+            "Sicuani",
+            "Anta"
+          ],
+          "placeFormats": [
+            "{root}",
+            "{root}pampa",
+            "{saint} de {root}",
+            "{root}marca",
+            "{saint}"
+          ],
+          "saints": [
+            "San Pedro",
+            "San Jerónimo",
+            "San Juan",
+            "Santa Ana",
+            "Santa Rosa",
+            "San Sebastián"
+          ],
+          "givenF": [
+            "Rosa",
+            "Yolanda",
+            "Nélida",
+            "Marisol",
+            "Juana",
+            "Eulalia",
+            "Delia",
+            "Felicitas"
+          ],
+          "givenM": [
+            "Wilfredo",
+            "Hernán",
+            "Edwin",
+            "Florentino",
+            "Hilario",
+            "Teófilo",
+            "Saturnino",
+            "Cirilo"
+          ]
+        },
+        {
+          "label": "Colombian",
+          "family": [
+            "Restrepo",
+            "Gómez",
+            "Ospina",
+            "Arango",
+            "Londoño",
+            "Salazar",
+            "Cárdenas",
+            "Henao",
+            "Zuluaga",
+            "Mejía",
+            "Castaño",
+            "Vélez"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Envigado",
+            "Rionegro",
+            "Salento",
+            "Jardín",
+            "Guatapé",
+            "Filandia",
+            "Marinilla",
+            "Sonsón",
+            "Abejorral"
+          ],
+          "placeFormats": [
+            "{root}",
+            "{saint}",
+            "Puerto {root}",
+            "{root} del Valle"
+          ],
+          "saints": [
+            "San Jerónimo",
+            "Santa Rosa",
+            "Santa Bárbara",
+            "San Vicente",
+            "San Carlos",
+            "Santa Fe"
+          ],
+          "givenF": [
+            "Daniela",
+            "Natalia",
+            "Carolina",
+            "Manuela",
+            "Juliana",
+            "Paola",
+            "Catalina",
+            "Ximena"
+          ],
+          "givenM": [
+            "Andrés",
+            "Sebastián",
+            "Felipe",
+            "Julián",
+            "Esteban",
+            "Alejandro",
+            "Mauricio",
+            "Hernando"
+          ]
+        }
+      ]
+    },
+    "europe": {
+      "label": "Europe",
+      "styles": [
+        {
+          "label": "English",
+          "family": [
+            "Ashdown",
+            "Fletcher",
+            "Thorne",
+            "Barker",
+            "Hollis",
+            "Whitby",
+            "Croft",
+            "Marlowe",
+            "Fenwick",
+            "Tanner",
+            "Holloway",
+            "Wren",
+            "Cartwright",
+            "Pell"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Ash",
+            "Brad",
+            "Wether",
+            "Kings",
+            "Thorn",
+            "Elm",
+            "Stan",
+            "Wil",
+            "Hart",
+            "Mel",
+            "Brom",
+            "Ox"
+          ],
+          "placeFormats": [
+            "{root}ford",
+            "{root}bury",
+            "{root}ley",
+            "{root}ham",
+            "{root}wick",
+            "{root}by"
+          ],
+          "saints": [
+            "Alban",
+            "Cuthbert",
+            "Hilda"
+          ],
+          "givenF": [
+            "Eleanor",
+            "Margaret",
+            "Agnes",
+            "Matilda",
+            "Alice",
+            "Joan",
+            "Isabel",
+            "Edith",
+            "Maud"
+          ],
+          "givenM": [
+            "William",
+            "Thomas",
+            "Edmund",
+            "Hugh",
+            "Walter",
+            "Robert",
+            "Geoffrey",
+            "Richard",
+            "Simon"
+          ]
+        },
+        {
+          "label": "French",
+          "family": [
+            "Dubois",
+            "Lefèvre",
+            "Moreau",
+            "Laurent",
+            "Girard",
+            "Bonnet",
+            "Fontaine",
+            "Chevalier",
+            "Rousseau",
+            "Mercier",
+            "Duval",
+            "Leclerc",
+            "Garnier"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Belle",
+            "Mont",
+            "Ville",
+            "Roche",
+            "Beau",
+            "Château",
+            "Fontaine",
+            "Clair",
+            "Val"
+          ],
+          "placeFormats": [
+            "{root}fort",
+            "{root}mont",
+            "{root}-sur-Loire",
+            "{saint}",
+            "{root}ville"
+          ],
+          "saints": [
+            "Saint-Denis",
+            "Saint-Martin",
+            "Sainte-Geneviève",
+            "Saint-Rémy",
+            "Saint-Germain",
+            "Saint-Malo"
+          ],
+          "givenF": [
+            "Marguerite",
+            "Jeanne",
+            "Isabeau",
+            "Blanche",
+            "Catherine",
+            "Marie",
+            "Héloïse",
+            "Agnès"
+          ],
+          "givenM": [
+            "Jean",
+            "Pierre",
+            "Guillaume",
+            "Henri",
+            "Louis",
+            "Étienne",
+            "Gautier",
+            "Philippe"
+          ]
+        },
+        {
+          "label": "German",
+          "family": [
+            "Müller",
+            "Schmidt",
+            "Fischer",
+            "Weber",
+            "Wagner",
+            "Becker",
+            "Hoffmann",
+            "Schäfer",
+            "Koch",
+            "Richter",
+            "Klein",
+            "Wolf",
+            "Neumann",
+            "Brandt"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Linden",
+            "Eichen",
+            "Rosen",
+            "Falken",
+            "Stein",
+            "Wolfs",
+            "Bären",
+            "Hohen",
+            "Alten",
+            "Neu",
+            "Grün",
+            "Schön"
+          ],
+          "placeFormats": [
+            "{root}berg",
+            "{root}burg",
+            "{root}dorf",
+            "{root}feld",
+            "{root}bach",
+            "{root}hausen"
+          ],
+          "saints": [
+            "Boniface",
+            "Ulrich",
+            "Walburga"
+          ],
+          "givenF": [
+            "Gertrud",
+            "Hildegard",
+            "Adelheid",
+            "Kunigunde",
+            "Mechthild",
+            "Brigitte",
+            "Ottilie",
+            "Irmgard"
+          ],
+          "givenM": [
+            "Konrad",
+            "Friedrich",
+            "Heinrich",
+            "Lothar",
+            "Ulrich",
+            "Dietrich",
+            "Albrecht",
+            "Ludwig"
+          ]
+        },
+        {
+          "label": "Italian",
+          "family": [
+            "Rossi",
+            "Russo",
+            "Ferrari",
+            "Esposito",
+            "Bianchi",
+            "Romano",
+            "Colombo",
+            "Ricci",
+            "Marino",
+            "Greco",
+            "Bruno",
+            "Gallo",
+            "Conti",
+            "De Luca"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Monte",
+            "Castel",
+            "Borgo",
+            "Villa",
+            "Rocca",
+            "Poggio",
+            "Pieve",
+            "Torre",
+            "Colle",
+            "Val"
+          ],
+          "placeFormats": [
+            "{root}fiore",
+            "{root} {saint}",
+            "{root}nuovo",
+            "{saint}",
+            "{root}alto"
+          ],
+          "saints": [
+            "San Giorgio",
+            "San Marco",
+            "Santa Chiara",
+            "San Benedetto",
+            "San Francesco",
+            "Santa Agata"
+          ],
+          "givenF": [
+            "Lucia",
+            "Chiara",
+            "Beatrice",
+            "Francesca",
+            "Giulia",
+            "Caterina",
+            "Elena",
+            "Isabella"
+          ],
+          "givenM": [
+            "Giovanni",
+            "Marco",
+            "Lorenzo",
+            "Matteo",
+            "Alessandro",
+            "Pietro",
+            "Tommaso",
+            "Giacomo"
+          ]
+        },
+        {
+          "label": "Polish",
+          "family": [
+            "Nowak",
+            "Kowalski",
+            "Wiśniewski",
+            "Wójcik",
+            "Kamiński",
+            "Lewandowski",
+            "Zieliński",
+            "Szymański",
+            "Woźniak",
+            "Dąbrowski",
+            "Kozłowski",
+            "Mazur"
+          ],
+          "personFormat": "{given} {family}",
+          "placeRoots": [
+            "Biel",
+            "Krasn",
+            "Zielon",
+            "Dobr",
+            "Wysok",
+            "Czarn",
+            "Star",
+            "Now",
+            "Lip",
+            "Brzez",
+            "Sosn"
+          ],
+          "placeFormats": [
+            "{root}ów",
+            "{root}ice",
+            "{root}owo",
+            "{root}a Góra",
+            "{root}ka"
+          ],
+          "saints": [
+            "Wojciech",
+            "Stanisław",
+            "Jadwiga"
+          ],
+          "givenF": [
+            "Jadwiga",
+            "Małgorzata",
+            "Agnieszka",
+            "Halina",
+            "Zofia",
+            "Krystyna",
+            "Wanda",
+            "Danuta"
+          ],
+          "givenM": [
+            "Kazimierz",
+            "Stanisław",
+            "Bolesław",
+            "Władysław",
+            "Tadeusz",
+            "Jerzy",
+            "Mieczysław",
+            "Zbigniew"
+          ]
+        }
+      ]
+    }
+  }
+}

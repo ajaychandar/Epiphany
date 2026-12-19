@@ -1,7 +1,9 @@
 // Founding screen: name the faith, set the doctrine, see who will listen.
 
 import { loadContent } from '../engine/content';
+import { NameGen } from '../engine/names';
 import { listenReadout } from '../engine/personas';
+import { Rng } from '../engine/rng';
 import { AXES, type Axis, type CampaignLength, type Doctrine, type VictoryPath } from '../engine/state';
 import { createGame, type NewGameOptions } from '../engine/world';
 import { h, select } from './dom';
@@ -33,17 +35,46 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
   };
   let victory: VictoryPath = 'endurance';
   let length: CampaignLength = 'campaign1';
-  // A preview world to score appeal against (Vael only).
-  let preview = createGame({ seed: opts.seed });
+  let culture = 'invented';
+  // A preview world to score appeal against (the home realm only), and to show its names.
+  let preview = createGame({ seed: opts.seed, culture });
   const readout = h('div', { class: 'readout' });
+  const lede = h('p', { class: 'lede' });
+  const lengthSelect = h('span', {});
+  const homeRealm = () => preview.realms.find((r) => r.id === 'vael')!;
+  const homeRegion = () => preview.regions.find((r) => r.id === 'hollin')!;
+  // "the Duchy of Vael" -> "Vael"; "the Thanjkottai Empire" -> "Thanjkottai".
+  const placeWord = () =>
+    homeRealm()
+      .name.replace(/^the /, '')
+      .replace(/^(Duchy|Free Cities|Kingdom) of /, '')
+      .replace(/ (Empire|Clans|Coast)$/, '');
+  const updateNames = () => {
+    lede.textContent = `In ${homeRealm().name}, three bad harvests have emptied the granaries. In a flooded quarry in ${homeRegion().name}, a disgraced priest keeps a Vigil. Found a faith; steer it across the generations.`;
+    lengthSelect.replaceChildren(
+      select(
+        [
+          { value: 'campaign1', label: `Campaign 1: the ${placeWord()} Basin (${camp.lengths.campaign1} years)` },
+          { value: 'long', label: `The long chronicle (${camp.lengths.long} years)` },
+        ],
+        length,
+        (v) => (length = v as CampaignLength),
+      ),
+    );
+  };
+  const rebuild = () => {
+    preview = createGame({ seed: opts.seed || 'seed', culture });
+    updateNames();
+    updateReadout();
+  };
 
   const updateReadout = () => {
     const faith = preview.faiths.find((f) => f.isPlayer)!;
     faith.doctrine = { ...doctrine };
-    const vael = preview.nodes.filter((n) => preview.regions.find((r) => r.id === n.regionId)!.realmId === 'vael');
-    const rows = listenReadout(preview, loadContent(), faith, vael).sort((a, b) => b.delta - a.delta);
+    const home = preview.nodes.filter((n) => preview.regions.find((r) => r.id === n.regionId)!.realmId === 'vael');
+    const rows = listenReadout(preview, loadContent(), faith, home).sort((a, b) => b.delta - a.delta);
     readout.replaceChildren(
-      h('h3', {}, 'Who will listen in Vael'),
+      h('h3', {}, `Who will listen in ${placeWord()}`),
       ...rows.map((r) =>
         h(
           'div',
@@ -75,34 +106,68 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
     return h('label', { class: 'slider' }, h('span', { class: 'slider-name' }, label, ' ', val), input, h('span', { class: 'slider-ends' }, h('span', {}, lo), h('span', {}, hi)));
   });
 
-  const text = (label: string, key: keyof typeof opts) =>
-    h(
-      'label',
-      { class: 'field' },
-      label,
-      h('input', {
-        type: key === 'colour' ? 'color' : 'text',
-        value: opts[key],
-        oninput: (e: Event) => {
-          opts[key] = (e.target as HTMLInputElement).value;
-          if (key === 'seed') {
-            preview = createGame({ seed: opts.seed || 'seed' });
-            updateReadout();
-          }
-        },
-      }),
-    );
+  const inputs: Partial<Record<keyof typeof opts, HTMLInputElement>> = {};
+  const text = (label: string, key: keyof typeof opts) => {
+    const input = h('input', {
+      type: key === 'colour' ? 'color' : 'text',
+      value: opts[key],
+      oninput: (e: Event) => {
+        opts[key] = (e.target as HTMLInputElement).value;
+        if (key === 'seed') rebuild();
+      },
+    }) as HTMLInputElement;
+    inputs[key] = input;
+    return h('label', { class: 'field' }, label, input);
+  };
+
+  // Suggest a name drawn from the home realm's names in the chosen culture.
+  const NAMINGS: [string, string][] = [
+    ['the {word} Vigil', 'Watchers'],
+    ['the Way of {word}', 'Wayfarers'],
+    ['the {word} Circle', 'the Circled'],
+    ['the Lamp of {word}', 'Lamplighters'],
+    ['the Children of {word}', 'the Children'],
+    ['the {word} Awakening', 'the Woken'],
+    ['the Wellspring of {word}', 'Drinkers'],
+    ['the {word} Fellowship', 'Fellows'],
+  ];
+  const suggest = () => {
+    const rng = Rng.derive(Math.random().toString(36), "faith-name");
+    const content = loadContent();
+    const home = preview.regions.filter((r) => r.realmId === 'vael');
+    const style = content.names[homeRealm().namingStyle];
+    const word = culture === 'invented' || !style ? new NameGen(rng).word(style ?? content.names.vael) : rng.pick(home).name;
+    const [pattern, members] = rng.pick(NAMINGS);
+    opts.faithName = pattern.replace('{word}', word);
+    opts.memberName = members;
+    inputs.faithName!.value = opts.faithName;
+    inputs.memberName!.value = opts.memberName;
+  };
 
   root.replaceChildren(
     h(
       'div',
       { class: 'founding' },
       h('h1', { class: 'title' }, 'Epiphany'),
-      h('p', { class: 'lede' }, 'In the Duchy of Vael, three bad harvests have emptied the granaries. In a flooded quarry in Hollin Reach, a disgraced priest keeps a Vigil. Found a faith; steer it across the generations.'),
+      lede,
       canContinue ? h('button', { class: 'primary', onclick: onContinue }, 'Continue the saved chronicle') : null,
       h('h2', {}, 'Found a faith'),
+      h(
+        'label',
+        { class: 'field' },
+        'Names of people and places',
+        select(
+          Object.entries(loadContent().cultures).map(([value, c]) => ({ value, label: c.label })),
+          culture,
+          (v) => {
+            culture = v;
+            rebuild();
+          },
+        ),
+      ),
       text('Name of the faith', 'faithName'),
       text('Its members are called', 'memberName'),
+      h('button', { class: 'secondary', type: 'button', onclick: suggest }, 'Suggest a name'),
       text('Faith colour', 'colour'),
       text('World seed', 'seed'),
       h(
@@ -125,20 +190,14 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
         'label',
         { class: 'field' },
         'Length',
-        select(
-          [
-            { value: 'campaign1', label: `Campaign 1: the Vael Basin (${camp.lengths.campaign1} years)` },
-            { value: 'long', label: `The long chronicle (${camp.lengths.long} years)` },
-          ],
-          length,
-          (v) => (length = v as CampaignLength),
-        ),
+        lengthSelect,
       ),
       h('h2', {}, 'Doctrine'),
       h('div', { class: 'sliders' }, ...sliders),
       readout,
-      h('button', { class: 'primary', onclick: () => onStart({ ...opts, seed: opts.seed || 'seed', doctrine: { ...doctrine }, victory, length }) }, 'Begin the chronicle'),
+      h('button', { class: 'primary', onclick: () => onStart({ ...opts, seed: opts.seed || 'seed', doctrine: { ...doctrine }, victory, length, culture }) }, 'Begin the chronicle'),
     ),
   );
+  updateNames();
   updateReadout();
 }

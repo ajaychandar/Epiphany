@@ -127,7 +127,8 @@
       ],
       "tags": [
         "dawn-circle"
-      ]
+      ],
+      "gender": "f"
     },
     {
       "id": "dovan",
@@ -309,7 +310,8 @@
       "tags": [
         "antagonist",
         "church-leader"
-      ]
+      ],
+      "gender": "f"
     },
     {
       "id": "duke",
@@ -345,7 +347,8 @@
       "rank": 3,
       "tags": [
         "ruler"
-      ]
+      ],
+      "gender": "m"
     }
   ],
   "rivals": [

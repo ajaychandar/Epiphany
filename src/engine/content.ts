@@ -9,6 +9,7 @@ import institutionsJson from '../../content/institutions.json';
 import practicesJson from '../../content/practices.json';
 import doctrineJson from '../../content/doctrine.json';
 import visionsJson from '../../content/visions.json';
+import culturesJson from '../../content/cultures.json';
 import vaelNames from '../../content/names/vael.json';
 import corsinNames from '../../content/names/corsin.json';
 import strandNames from '../../content/names/strand.json';
@@ -66,6 +67,8 @@ export interface ChurchSpec {
 export interface RealmSpec {
   id: string;
   name: string;
+  /** Realm name under a name culture; {place} is a generated place name. */
+  nameTemplate: string;
   namingStyle: string;
   tolerance: number;
   stub: boolean;
@@ -85,6 +88,7 @@ export interface PersonaSpec {
 }
 export interface NameStyle {
   id: string;
+  /** Syllable styles (invented names). */
   onsets: string[];
   middles: string[];
   codas: string[];
@@ -92,6 +96,19 @@ export interface NameStyle {
   placePatterns: string[];
   placeSuffixes: string[];
   faithPatterns: string[];
+  /** List styles (real-world name cultures): names are drawn from these lists. */
+  givenF?: string[];
+  givenM?: string[];
+  family?: string[];
+  personFormat?: string;
+  placeRoots?: string[];
+  placeFormats?: string[];
+  saints?: string[];
+}
+export interface CultureSpec {
+  label: string;
+  /** Keys into Content.names; empty for 'invented' (keep each realm's own style). */
+  styleIds: string[];
 }
 export interface CastSpec {
   id: string;
@@ -102,6 +119,8 @@ export interface CastSpec {
   node: string;
   cls: ClassName;
   occupation: string;
+  /** For name cultures: draw a given name of this gender. */
+  gender?: 'f' | 'm';
   persona: Persona;
   stats: Stats;
   dark: DarkTraits;
@@ -193,6 +212,7 @@ export interface Content {
   /** Chronicle phrases for each axis drifting up (toward +10) or down. */
   drift: Record<Axis, { up: string; down: string }>;
   visions: VisionSpec;
+  cultures: Record<string, CultureSpec>;
 }
 export interface VisionSpec {
   mystical: string[];
@@ -255,6 +275,7 @@ export function validateRealms(raw: unknown): RealmSpec[] {
     str(o.id, `${p}.id`);
     str(o.name, `${p}.name`);
     str(o.namingStyle, `${p}.namingStyle`);
+    if (!str(o.nameTemplate, `${p}.nameTemplate`).includes('{place}')) fail(`${p}.nameTemplate`, 'must contain {place}');
     num(o.tolerance, `${p}.tolerance`, 0, 1);
     if (typeof o.ruler !== 'string') {
       const ru = obj(o.ruler, `${p}.ruler`);
@@ -442,6 +463,44 @@ export function validateVisions(raw: unknown, practices: Record<string, Practice
   return o as unknown as VisionSpec;
 }
 
+/** Load the name cultures, registering each real culture's styles in `names` as culture:index. */
+export function validateCultures(raw: unknown, names: Record<string, NameStyle>): Record<string, CultureSpec> {
+  const all = obj(obj(raw, 'cultures.json').cultures, 'cultures.json.cultures');
+  const out: Record<string, CultureSpec> = {};
+  for (const [id, v] of Object.entries(all)) {
+    const o = obj(v, `cultures.${id}`);
+    const label = str(o.label, `cultures.${id}.label`);
+    const styleIds: string[] = [];
+    if (o.styles !== undefined)
+      arr(o.styles, `cultures.${id}.styles`, 1).forEach((sv, i) => {
+        const p = `cultures.${id}.styles[${i}]`;
+        const so = obj(sv, p);
+        for (const k of ['givenF', 'givenM', 'family', 'placeRoots', 'placeFormats'] as const) arr(so[k], `${p}.${k}`, 1).forEach((x, j) => str(x, `${p}.${k}[${j}]`));
+        const fmt = str(so.personFormat, `${p}.personFormat`);
+        if (!fmt.includes('{given}')) fail(`${p}.personFormat`, 'must contain {given}');
+        const saints = so.saints === undefined ? [] : arr(so.saints, `${p}.saints`).map((x, j) => str(x, `${p}.saints[${j}]`));
+        if ((so.placeFormats as string[]).some((f) => f.includes('{saint}')) && !saints.length) fail(`${p}.saints`, 'needed by a {saint} place format');
+        const key = `${id}:${i}`;
+        names[key] = {
+          id: key,
+          onsets: [], middles: [], codas: [], personPatterns: [], placePatterns: [], placeSuffixes: [],
+          faithPatterns: ['the {word} Fellowship', 'the Way of {word}', 'the {word} Circle'],
+          givenF: so.givenF as string[],
+          givenM: so.givenM as string[],
+          family: so.family as string[],
+          personFormat: fmt,
+          placeRoots: so.placeRoots as string[],
+          placeFormats: so.placeFormats as string[],
+          saints,
+        };
+        styleIds.push(key);
+      });
+    out[id] = { label, styleIds };
+  }
+  if (!out.invented) fail('cultures.json', "needs an 'invented' culture");
+  return out;
+}
+
 let cached: Content | null = null;
 
 export function loadContent(): Content {
@@ -471,6 +530,7 @@ export function loadContent(): Content {
   for (const pid of [...(campaign.faith.practices ?? []), ...campaign.rivals.flatMap((r) => r.faith.practices ?? [])])
     if (!practices[pid]) fail('campaign', `unknown practice ${pid}`);
   if (campaign.faith.tenets !== undefined) arr(campaign.faith.tenets, 'campaign.faith.tenets').forEach((t, i) => str(t, `campaign.faith.tenets[${i}]`));
-  cached = { practices, drift: validateDrift(doctrineJson), visions: validateVisions(visionsJson, practices), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
+  const cultures = validateCultures(culturesJson, names);
+  cached = { cultures, practices, drift: validateDrift(doctrineJson), visions: validateVisions(visionsJson, practices), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
   return cached;
 }

@@ -1,5 +1,5 @@
 {
-  "_note": "All names are placeholders; edit freely. Stub realms have generated rulers and minimal data. classMix order: destitute, poor, middling, wealthy, elite. personaMix order: seeker, struggler, skeptic, traditionalist, statusSeeker, zealot, pragmatist.",
+  "_note": "All names are placeholders; edit freely. Stub realms have generated rulers and minimal data. classMix order: destitute, poor, middling, wealthy, elite. personaMix order: seeker, struggler, skeptic, traditionalist, statusSeeker, zealot, pragmatist. nameTemplate: how the realm is named when a name culture renames the world; {place} is a generated place name.",
   "realms": [
     {
       "id": "vael",
@@ -215,7 +215,8 @@
             "hollin"
           ]
         }
-      ]
+      ],
+      "nameTemplate": "the Duchy of {place}"
     },
     {
       "id": "corsin",
@@ -349,7 +350,8 @@
             "ithren"
           ]
         }
-      ]
+      ],
+      "nameTemplate": "the {place} Empire"
     },
     {
       "id": "strand",
@@ -449,7 +451,8 @@
             "gull-isles"
           ]
         }
-      ]
+      ],
+      "nameTemplate": "the Free Cities of {place}"
     },
     {
       "id": "highlands",
@@ -548,7 +551,8 @@
             "cairnmoor"
           ]
         }
-      ]
+      ],
+      "nameTemplate": "the {place} Clans"
     },
     {
       "id": "saltcoast",
@@ -647,7 +651,8 @@
             "pellis"
           ]
         }
-      ]
+      ],
+      "nameTemplate": "the {place} Coast"
     }
   ]
 }

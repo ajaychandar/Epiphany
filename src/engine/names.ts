@@ -15,6 +15,18 @@ function fromPattern(rng: Rng, style: NameStyle, pattern: string): string {
   return out.charAt(0).toUpperCase() + out.slice(1).toLowerCase();
 }
 
+/** List styles: fill a format from the style's lists. */
+function fromLists(rng: Rng, style: NameStyle, format: string, gender?: 'f' | 'm'): string {
+  const given = gender === 'f' ? style.givenF! : gender === 'm' ? style.givenM! : rng.chance(0.5) ? style.givenF! : style.givenM!;
+  const out = format
+    .replace('{given}', rng.pick(given))
+    .replace('{family}', rng.pick(style.family!))
+    .replace('{root}', rng.pick(style.placeRoots!))
+    .replace('{saint}', style.saints?.length ? rng.pick(style.saints) : rng.pick(style.givenM!));
+  // Tidy a doubled vowel at a join (Surya + abad).
+  return out.replace(/([a-z])aa/g, '$1a');
+}
+
 export class NameGen {
   private used = new Set<string>();
   constructor(private rng: Rng) {}
@@ -36,11 +48,13 @@ export class NameGen {
     return n;
   }
 
-  person(style: NameStyle): string {
+  person(style: NameStyle, gender?: 'f' | 'm'): string {
+    if (style.givenF) return this.unique(() => fromLists(this.rng, style, style.personFormat!, gender));
     return this.unique(() => fromPattern(this.rng, style, this.rng.pick(style.personPatterns)));
   }
 
   place(style: NameStyle): string {
+    if (style.placeFormats) return this.unique(() => fromLists(this.rng, style, this.rng.pick(style.placeFormats!)));
     return this.unique(() => {
       const base = fromPattern(this.rng, style, this.rng.pick(style.placePatterns));
       const suffix = style.placeSuffixes.length && this.rng.chance(0.5) ? this.rng.pick(style.placeSuffixes) : '';
@@ -49,6 +63,7 @@ export class NameGen {
   }
 
   word(style: NameStyle): string {
+    if (style.placeRoots) return this.rng.pick(style.placeRoots);
     return fromPattern(this.rng, style, 'OMC');
   }
 

@@ -413,3 +413,23 @@ describe('regional variants', () => {
     expect(holdingPower(s, loadContent(), f).total).toBeLessThan(before);
   });
 });
+
+describe('name cultures', () => {
+  it('renames realms, regions and people deterministically, and the game still runs', async () => {
+    const { createGame } = await import('../src/engine/world');
+    for (const culture of ['southAsia', 'eastAsia', 'northAmerica', 'southAmerica', 'europe']) {
+      const a = createGame({ seed: 'names', culture });
+      const b = createGame({ seed: 'names', culture });
+      const plain = createGame({ seed: 'names' });
+      expect(a.realms.map((r) => r.name)).toEqual(b.realms.map((r) => r.name));
+      expect(a.characters.map((c) => c.name)).toEqual(b.characters.map((c) => c.name));
+      expect(a.realms.find((r) => r.id === 'vael')!.name).not.toBe(plain.realms.find((r) => r.id === 'vael')!.name);
+      expect(a.regions.find((r) => r.id === 'hollin')!.name).not.toBe(plain.regions.find((r) => r.id === 'hollin')!.name);
+      // No old name survives in a title.
+      const old = plain.realms.map((r) => r.name.replace(/^the (Duchy of )?/, '').split(' ')[0]);
+      for (const c of a.characters) for (const o of old) expect(c.title.includes(o)).toBe(false);
+      for (let i = 0; i < 5; i++) playYear(a, []);
+      expect(a.settings.culture).toBe(culture);
+    }
+  });
+});

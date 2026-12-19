@@ -344,6 +344,8 @@ export interface Settings {
   enduranceTarget: number;
   /** Years a ruler must stay won over for Patronage. */
   patronageYears: number;
+  /** Name culture the world was generated in. */
+  culture?: string;
 }
 
 // ---------------------------------------------------------------- log
