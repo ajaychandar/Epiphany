@@ -7,7 +7,7 @@ import { build, institutionsStep } from '../src/engine/institutions';
 import { newGame, playYear } from '../src/engine/loop';
 import { successionStep } from '../src/engine/generations';
 import { Rng } from '../src/engine/rng';
-import { charById, nodeFollowers, playerFaith, type GameState } from '../src/engine/state';
+import { charById, followers, nodeFollowers, playerFaith, type GameState } from '../src/engine/state';
 
 function ctxFor(s: GameState): Ctx {
   return { s, rng: new Rng(s.rng), content: loadContent(), turn: newScratch(), emit: (kind, data = {}, refs) => s.log.push({ year: s.year, kind, data, refs }) };
@@ -99,5 +99,56 @@ describe('ruler and church utility AI', () => {
     const before = rulerView(s, loadContent(), vael, f).scores.crackdown;
     vael.relations[f.id].lobby = 20;
     expect(rulerView(s, loadContent(), vael, f).scores.crackdown).toBeGreaterThan(before);
+  });
+});
+
+describe('control (bounded choice)', () => {
+  it('practices raise control, holding power and fervor, and cost appeal with skeptics', async () => {
+    const { controlProfile } = await import('../src/engine/control');
+    const s = newGame({ seed: 'ctl' });
+    const f = playerFaith(s);
+    const C = loadContent();
+    const before = controlProfile(s, C, f);
+    f.practices.push('confession', 'shunning', 'leaderWord');
+    s.year += 1; // new memo key
+    const after = controlProfile(s, C, f);
+    expect(after.total).toBeGreaterThan(before.total + 20);
+    expect(after.exitCost).toBeGreaterThan(before.exitCost);
+    expect(after.fervor).toBeGreaterThan(before.fervor);
+    expect(after.appeal[2]).toBeLessThan(before.appeal[2]); // skeptic
+    expect(after.appeal[5]).toBeGreaterThan(before.appeal[5] - 0.01); // zealot does not mind
+  });
+
+  it('masks real loyalty under high control until grievances are heard', async () => {
+    const { seenLoyalty } = await import('../src/engine/practices');
+    const { loyaltyOf } = await import('../src/engine/characters');
+    const s = newGame({ seed: 'mask' });
+    const f = playerFaith(s);
+    const c = s.characters.find((x) => x.faithId === f.id && x.id !== f.leaderId)!;
+    c.loyalty.grievances = 60;
+    c.loyalty.belief = 0;
+    const low = seenLoyalty(s, c) - loyaltyOf(c); // the Waking starts mildly closed
+    expect(low).toBeLessThan(8);
+    f.practices.push('confession', 'shunning', 'leaderWord', 'severTies');
+    s.year += 1;
+    expect(seenLoyalty(s, c) - loyaltyOf(c)).toBeGreaterThan(low + 10);
+    f.listenedYear = s.year;
+    expect(seenLoyalty(s, c)).toBe(loyaltyOf(c));
+  });
+
+  it('heavy strain plus a shock breaks into an exodus; listening relieves strain', async () => {
+    const { exodus, listen } = await import('../src/engine/practices');
+    const s = newGame({ seed: 'exodus' });
+    const f = playerFaith(s);
+    const ctx = ctxFor(s);
+    f.strain = 80;
+    const before = followers(s, f.id);
+    exodus(ctx, f, 'succession');
+    expect(followers(s, f.id)).toBeLessThan(before * 0.85);
+    expect(f.strain).toBe(25);
+    expect(s.log.some((e) => e.kind === 'exodus')).toBe(true);
+    f.strain = 60;
+    listen(ctx);
+    expect(f.strain).toBeLessThan(60);
   });
 });

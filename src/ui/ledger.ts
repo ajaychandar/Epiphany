@@ -1,6 +1,6 @@
 // The Ledger: Faith, People, Realms tabs.
 
-import { loyaltyOf, traitHint } from '../engine/characters';
+import { traitHint } from '../engine/characters';
 import {
   AXES,
   ROLES,
@@ -16,7 +16,9 @@ import {
   type Role,
 } from '../engine/state';
 import { AXIS_LABEL } from './founding';
-import { loadContent } from '../engine/content';
+import { CONTROL_DIMS, loadContent } from '../engine/content';
+import { controlProfile, strainBand } from '../engine/control';
+import { seenLoyalty } from '../engine/practices';
 import { lineage } from '../engine/schism';
 import { victoryProgress } from '../engine/victory';
 import { h, select } from './dom';
@@ -70,7 +72,55 @@ export function renderFaith(s: GameState): HTMLElement {
             }),
         )
       : h('p', { class: 'note' }, 'None yet.'),
-    h('p', { class: 'note' }, 'Practices, factions and tension arrive with the doctrine and schism systems.'),
+    renderControl(s),
+  );
+}
+
+const DIM_LABEL: Record<(typeof CONTROL_DIMS)[number], [string, string]> = {
+  authority: ['Charismatic authority', 'how much the faith runs on its leader'],
+  belief: ['Transcendent belief', 'how total and urgent the cause is'],
+  control: ['Systems of control', 'rules, demands, watchfulness'],
+  influence: ['Systems of influence', 'group pressure, language, quotas'],
+};
+
+/** Practices and the four dimensions of control (after Janja Lalich's bounded choice). */
+function renderControl(s: GameState): HTMLElement {
+  const f = playerFaith(s);
+  const C = loadContent();
+  const prof = controlProfile(s, C, f);
+  const bar = (v: number, max: number) => h('span', { class: 'bar' }, h('span', { style: `width:${Math.round((100 * v) / max)}%` }));
+  const word = prof.total < 20 ? 'open' : prof.total < 40 ? 'close-knit' : prof.total < 60 ? 'demanding' : prof.total < 80 ? 'controlling' : 'total';
+  const band = strainBand(f.strain);
+  return h(
+    'div',
+    {},
+    h('h3', {}, 'Practices'),
+    f.practices.length
+      ? h('table', {}, ...f.practices.map((id) => {
+          const p = C.practices[id];
+          return h('tr', {}, h('td', {}, h('strong', {}, p.label)), h('td', { class: 'sub' }, p.desc));
+        }))
+      : h('p', { class: 'note' }, 'None.'),
+    h('h3', {}, `Control: ${Math.round(prof.total)} of 100 (${word})`),
+    h(
+      'table',
+      {},
+      ...CONTROL_DIMS.map((k) => h('tr', {}, h('td', {}, DIM_LABEL[k][0]), h('td', {}, bar(prof.dims[k], 25), ` ${Math.round(prof.dims[k])}`), h('td', { class: 'sub' }, DIM_LABEL[k][1]))),
+    ),
+    h(
+      'dl',
+      { class: 'stats' },
+      h('dt', {}, 'Holding power'),
+      h('dd', {}, `${Math.round(prof.exitCost * 100)}% of those who would leave stay`),
+      h('dt', {}, 'What goes unsaid'),
+      h('dd', {}, band === 'little' ? 'little' : band === 'some' ? 'something, perhaps' : band === 'heavy' ? 'a great deal' : 'more than anyone admits'),
+      h('dt', {}, 'Reputation'),
+      h('dd', {}, f.notoriety < 10 ? 'unremarked' : f.notoriety < 30 ? 'talked about' : f.notoriety < 60 ? 'called a cult' : 'feared'),
+      h('dt', {}, 'Ex-members about'),
+      h('dd', {}, Math.round(f.apostates).toLocaleString()),
+    ),
+    prof.total >= 35 ? h('p', { class: 'note' }, 'Under this much control, people show you the loyalty they are expected to show. Hear grievances to see what they really think.') : null,
+    h('p', { class: 'note' }, "The four dimensions follow Janja Lalich's account of how high-control groups bound their members' choices (Bounded Choice, 2004)."),
   );
 }
 
@@ -110,7 +160,7 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
   const people = s.characters.filter((c) => c.faithId === f.id || c.tags.includes('ruler') || c.tags.includes('antagonist') || c.tags.includes('church-leader'));
   const ours = (c: Character) => c.faithId === f.id && c.status !== 'dead' && c.status !== 'departed';
   const val = (c: Character): number | string =>
-    sortKey === 'name' ? c.name : sortKey === 'role' ? c.role ?? '' : sortKey === 'loyalty' ? (ours(c) ? loyaltyOf(c) : -999) : sortKey === 'age' ? c.age : sortKey === 'rank' ? (ours(c) ? c.rank * 10 + (c.status === 'free' ? 1 : 0) : -1) : c.stats[sortKey];
+    sortKey === 'name' ? c.name : sortKey === 'role' ? c.role ?? '' : sortKey === 'loyalty' ? (ours(c) ? seenLoyalty(s, c) : -999) : sortKey === 'age' ? c.age : sortKey === 'rank' ? (ours(c) ? c.rank * 10 + (c.status === 'free' ? 1 : 0) : -1) : c.stats[sortKey];
   people.sort((a, b) => {
     const x = val(a);
     const y = val(b);
@@ -156,7 +206,7 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
               : c.role ?? '',
       ),
       h('td', {}, isOurs ? ['member', 'circle', 'inner', 'leader'][c.rank] : ''),
-      h('td', {}, isOurs && c.id !== f.leaderId ? `${loyaltyWord(loyaltyOf(c))} (${Math.round(loyaltyOf(c))})` : ''),
+      h('td', {}, isOurs && c.id !== f.leaderId ? `${loyaltyWord(seenLoyalty(s, c))} (${Math.round(seenLoyalty(s, c))})` : ''),
       h('td', { class: 'statline' }, `Cha ${c.stats.cha} Int ${c.stats.int} Dev ${c.stats.dev} Cun ${c.stats.cun} Res ${c.stats.res} Emp ${c.stats.emp} Hea ${c.stats.hea}`),
       h('td', { class: 'sub' }, `${c.motives.join(', ')}; Mach ${traitHint(c, 'mach')}, Narc ${traitHint(c, 'narc')}, Ruth ${traitHint(c, 'ruth')}${c.evidence ? `; suspicion ${Math.round(c.evidence)}` : ''}`),
     );

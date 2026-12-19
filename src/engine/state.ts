@@ -4,7 +4,7 @@
 
 import type { RngState } from './rng';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 // ---------------------------------------------------------------- doctrine
 export const AXES = [
@@ -260,6 +260,16 @@ export interface Faith {
   realmId?: string;
   /** AI personality for AI-run movements, 0..1. */
   ai?: { aggression: number; caution: number };
+  /** Movements only: adopted practices (ids in content/practices.json). */
+  practices: string[];
+  /** Hidden cost of control, 0..100: exhaustion, fear and doubt nobody voices. */
+  strain: number;
+  /** Public reputation as a dangerous group, 0..100; fed by ex-members' testimony. */
+  notoriety: number;
+  /** Ex-members still around to talk about it. */
+  apostates: number;
+  /** Year grievances were last heard openly (lifts the mask on loyalty). */
+  listenedYear?: number;
 }
 
 // ---------------------------------------------------------------- institutions
@@ -323,6 +333,11 @@ export type SimEventKind =
   | 'accused'
   | 'favour'
   | 'influence'
+  | 'practice'
+  | 'testimony'
+  | 'exodus'
+  | 'zeal'
+  | 'strain'
 
 export interface SimEvent {
   year: number;
@@ -382,6 +397,8 @@ export interface GameState {
     nextId: number;
     /** Consecutive years the faith has had no leader (failed succession). */
     interregnum: number;
+    testimonies: number;
+    exoduses: number;
   };
   outcome: Outcome | null;
 }

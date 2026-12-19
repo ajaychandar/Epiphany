@@ -7,6 +7,7 @@
 import { remember } from './characters';
 import { churchAiStep, rulerAiStep } from '../ai/utility';
 import type { Ctx } from './ctx';
+import { controlProfile } from './control';
 import { contest, statMod } from './dice';
 import {
   activeMembers,
@@ -100,7 +101,11 @@ export function actorsStep(ctx: Ctx) {
         if (g.realmId === realm.id)
           for (const id of g.nodeIds) {
             const n = nodeById(s, id);
-            for (const f of s.faiths) if (f.kind === 'movement' && n.members[f.id] && rel(realm, f.id).stance === 'purge') n.members[f.id] = n.members[f.id].map((x) => x * 0.94);
+            for (const f of s.faiths) if (f.kind === 'movement' && n.members[f.id] && rel(realm, f.id).stance === 'purge') {
+              // Members with nowhere else to go hold on through a purge.
+              const keep = 1 - 0.06 * (1 - controlProfile(s, ctx.content, f).exitCost * 0.7);
+              n.members[f.id] = n.members[f.id].map((x) => x * keep);
+            }
           }
       for (const c of s.characters) {
         if (c.faithId !== faith.id || c.status !== 'imprisoned') continue;

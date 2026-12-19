@@ -25,6 +25,10 @@ function keysFor(ev: SimEvent): string[] {
   if (ev.kind === 'contested') keys.push(`contested.${d.result}`);
   if (ev.kind === 'institution') keys.push(`institution.${d.event}`);
   if (ev.kind === 'clue') keys.push(`clue.${d.kind}`);
+  if (ev.kind === 'practice') keys.push(`practice.${d.event}`);
+  if (ev.kind === 'exodus') keys.push(`exodus.${d.cause}`);
+  if (ev.kind === 'zeal') keys.push(`zeal.${d.kind}`);
+  if (ev.kind === 'strain') keys.push(`strain.${d.level}`);
   if (ev.kind === 'action') {
     keys.push(`action.${d.action}.${d.kind ?? d.band}`, `action.${d.action}.${d.band}`, `action.${d.action}`);
   }

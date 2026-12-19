@@ -15,7 +15,13 @@ npm run headless -- --runs 200 --years 200 --length long   # the 200-year chroni
 npm run headless -- --runs 1 --seed abc --verbose          # one run, full chronicle
 ```
 
-Headless flags: `--path endurance|dominance|patronage|influence|fidelity|mixed`, `--length campaign1|long`.
+Headless flags: `--path endurance|dominance|patronage|influence|fidelity|mixed`, `--length campaign1|long`, `--control open|moderate|high|mixed` (how much control the autoplayer's leadership reaches for).
+
+Playtest build: every push to the development branch is built by `.github/workflows/pages.yml` and published to the `gh-pages` branch. Turn it on once in the repository's Settings → Pages → "Deploy from a branch" → `gh-pages` / root; the game is then at https://ajaychandar.github.io/Epiphany/.
+
+## Control (after Janja Lalich)
+
+Practices (`content/practices.json`) add points to the four dimensions Lalich uses to describe high-control groups in *Bounded Choice* (2004): charismatic authority, transcendent belief, systems of control and systems of influence. Their total is the faith's Control. It holds members (exit costs), raises fervor and deters betrayal, but outsiders recoil, rulers see a cult, members carry hidden Strain, the loyalty you see becomes performed, and ex-members testify. Heavy strain plus a shock (the leader's death, a testimony, terror) breaks into an exodus. Hearing grievances and abandoning practices let the pressure out at the cost of some departures. Model: `src/engine/control.ts`; yearly step and actions: `src/engine/practices.ts`.
 
 ## Layout
 

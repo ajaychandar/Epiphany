@@ -5,6 +5,7 @@
 
 import type { Content, PersonaSpec } from './content';
 import { regionEffects } from './institutions';
+import { controlProfile } from './control';
 import {
   AXES,
   PERSONAS,
@@ -79,12 +80,14 @@ export function socialRisk(s: GameState, spec: PersonaSpec, node: NetNode, faith
 /** Appeal of a faith to each persona in a node (indexed by PERSONAS). */
 export function appealVector(s: GameState, content: Content, node: NetNode, faith: Faith): number[] {
   const met = needsMet(s, node, faith);
+  const ctl = faith.kind === 'movement' ? controlProfile(s, content, faith).appeal : null;
   return PERSONAS.map((p) => {
     const spec = content.personas[p];
     let a = appealOfDoctrine(spec, faith.doctrine) + needsScore(spec, met) - costOf(spec, faith.doctrine) - socialRisk(s, spec, node, faith);
     if (faith.kind === 'church') a += spec.establishment;
     // A church denunciation makes respectable people keep their distance.
     else if ((realmOfNode(s, node).relations[faith.id]?.denouncedUntil ?? -1) >= s.year && (p === 'traditionalist' || p === 'statusSeeker' || p === 'pragmatist')) a -= 0.3;
+    if (ctl) a += ctl[PERSONAS.indexOf(p)];
     return a;
   }).map((a, i) => (faith.kind === 'movement' && s.institutions.length ? a + regionEffects(s, content, node.regionId, faith.id).appeal[i] : a));
 }

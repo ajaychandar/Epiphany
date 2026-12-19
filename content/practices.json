@@ -1,0 +1,105 @@
+{
+  "_note": "Practices. The control model follows Janja Lalich's 'bounded choice' framework (Bounded Choice, 2004): a group's grip comes from four interlocking dimensions, charismatic authority, a transcendent belief system, systems of control and systems of influence. Each practice adds points to those dimensions (dims). The total is the faith's Control (0-100, see src/engine/control.ts): it makes leaving costly and fervor high, but it builds hidden strain, masks real loyalty, and turns leavers into witnesses. Fields: cost = coin to adopt; upkeep = coin per year; minFervor = faith fervor needed before members will accept it; fervor = change to member fervor target; heat = Heat per year in realms where the faith is present; appeal = per-persona appeal change; preach = extra preaching pressure in every node with members; strain = hidden strain per year (negative relieves it); exitCost = share of would-be leavers who stay anyway; surveillance = how much better the leadership sees (and deters) betrayal; kinCut = how much members' ties to outsiders are cut (slows growth along kin and neighbour links); income = coin per year per 1,000 followers; leaderBond = how much the faith runs on the leader's person; zeal = chance-weight of members doing something extreme for the cause; bitterness = how hard leavers speak against the faith.",
+  "practices": {
+    "vigil": {
+      "label": "The Vigil",
+      "desc": "Night vigils for initiates. Deep experiences, and rumours.",
+      "dims": { "belief": 3, "influence": 1 },
+      "cost": 0, "upkeep": 0, "minFervor": 0,
+      "fervor": 4, "heat": 0.5, "strain": 0.5,
+      "appeal": { "seeker": 0.2, "zealot": 0.1 }
+    },
+    "meditation": {
+      "label": "Meditation and silence",
+      "desc": "Quiet practice anyone can do. Calms members and the authorities alike.",
+      "dims": {},
+      "cost": 5, "upkeep": 0, "minFervor": 0,
+      "fervor": 1, "heat": -0.5, "strain": -1.5,
+      "appeal": { "skeptic": 0.25, "seeker": 0.15 }
+    },
+    "sharedMeals": {
+      "label": "Shared meals",
+      "desc": "A common table. Community for strugglers, at a cost in coin.",
+      "dims": { "influence": 2 },
+      "cost": 5, "upkeep": 3, "minFervor": 0,
+      "fervor": 2, "strain": -1,
+      "appeal": { "struggler": 0.3 }
+    },
+    "fasting": {
+      "label": "Fasting and pilgrimage",
+      "desc": "A costly signal that screens out the half-hearted.",
+      "dims": { "control": 3, "belief": 1 },
+      "cost": 0, "upkeep": 0, "minFervor": 20,
+      "fervor": 4, "strain": 1,
+      "appeal": { "zealot": 0.3, "struggler": -0.3 }
+    },
+    "initiation": {
+      "label": "Initiation grades",
+      "desc": "A ladder of ranks and secrets. Commitment rises with every step taken.",
+      "dims": { "control": 3, "authority": 3, "influence": 2 },
+      "cost": 5, "upkeep": 0, "minFervor": 15,
+      "fervor": 3, "strain": 1, "exitCost": 0.08,
+      "appeal": { "statusSeeker": 0.15 }
+    },
+    "confession": {
+      "label": "Confession circles",
+      "desc": "Members confess their doubts and failings to the group. The leadership learns everything.",
+      "dims": { "control": 8, "influence": 3 },
+      "cost": 0, "upkeep": 0, "minFervor": 25,
+      "fervor": 3, "strain": 2.5, "surveillance": 0.4, "bitterness": 0.5
+    },
+    "innerTongue": {
+      "label": "The inner tongue",
+      "desc": "Words only members understand. Doubt has no words left to be spoken in.",
+      "dims": { "influence": 6, "belief": 2 },
+      "cost": 0, "upkeep": 0, "minFervor": 20,
+      "fervor": 2, "strain": 1,
+      "appeal": { "skeptic": -0.2, "pragmatist": -0.15 }
+    },
+    "leaderWord": {
+      "label": "The leader's word",
+      "desc": "The leader is the living source of truth. Questioning them is questioning the faith.",
+      "dims": { "authority": 10 },
+      "cost": 0, "upkeep": 0, "minFervor": 30,
+      "fervor": 3, "strain": 1.5, "leaderBond": 1
+    },
+    "mission": {
+      "label": "The mission above all",
+      "desc": "The cause justifies whatever it takes. Members become instruments of it.",
+      "dims": { "belief": 8 },
+      "cost": 0, "upkeep": 0, "minFervor": 30,
+      "fervor": 2, "heat": 2, "strain": 2, "preach": 0.02, "zeal": 1,
+      "appeal": { "zealot": 0.3 }
+    },
+    "everyRecruiter": {
+      "label": "Every member a recruiter",
+      "desc": "Quotas of new souls. Growth now, exhaustion later.",
+      "dims": { "influence": 7 },
+      "cost": 0, "upkeep": 0, "minFervor": 20,
+      "heat": 1, "strain": 2.5, "preach": 0.03
+    },
+    "giveAll": {
+      "label": "Give everything",
+      "desc": "Members hand over their wages and goods. Rich coffers, poor members.",
+      "dims": { "control": 7 },
+      "cost": 0, "upkeep": 0, "minFervor": 35,
+      "strain": 2.5, "income": 6, "exitCost": 0.08,
+      "appeal": { "struggler": -0.2, "statusSeeker": -0.3 }
+    },
+    "severTies": {
+      "label": "Leave the world behind",
+      "desc": "Members cut off families and friends outside. Nowhere left to go back to.",
+      "dims": { "control": 10 },
+      "cost": 0, "upkeep": 0, "minFervor": 40,
+      "fervor": 3, "strain": 3, "exitCost": 0.25, "kinCut": 0.5, "bitterness": 1,
+      "appeal": { "traditionalist": -0.4, "struggler": -0.2 }
+    },
+    "shunning": {
+      "label": "Shun the departed",
+      "desc": "Whoever leaves is dead to those who stay. Leaving costs everyone you love.",
+      "dims": { "control": 8 },
+      "cost": 0, "upkeep": 0, "minFervor": 30,
+      "strain": 2, "exitCost": 0.2, "bitterness": 1.5
+    }
+  }
+}

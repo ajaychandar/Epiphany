@@ -52,6 +52,11 @@ export function breakaway(ctx: Ctx, leader: Character, origin: Faith, share: num
     foundedYear: s.year,
     parentId: origin.id,
     successions: 0,
+    // A breakaway keeps its parent's practices and inherits half its unspoken strain.
+    practices: [...origin.practices],
+    strain: origin.strain * 0.5,
+    notoriety: origin.notoriety * 0.5,
+    apostates: 0,
     ai: { aggression: clamp(leader.dark.ruth / 20 + leader.dark.narc / 40, 0, 1), caution: clamp(leader.stats.cun / 20, 0, 1) },
   };
   s.faiths.push(faith);

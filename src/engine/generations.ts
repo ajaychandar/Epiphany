@@ -5,6 +5,7 @@ import { loyaltyOf, makeCharacter, nameGenFor, remember } from './characters';
 import { check, contest, statMod } from './dice';
 import { breakaway } from './schism';
 import type { Ctx } from './ctx';
+import { charismaticDependence } from './control';
 import {
   CLASSES,
   PERSONAS,
@@ -67,6 +68,10 @@ export function successionStep(ctx: Ctx): boolean {
     s.counters.interregnum = 0;
     return true;
   }
+  ctx.turn.succession = true;
+  // Charismatic authority: the more the faith ran on one person, the harder anyone can replace them.
+  const dependence = charismaticDependence(s, ctx.content, faith);
+  if (leader?.status === 'dead' && leader.deathYear === s.year) faith.strain = clamp(faith.strain + dependence * 15, 0, 100);
   const candidates = activeMembers(s, faith.id);
   if (candidates.length === 0) {
     // Imprisoned members may yet return; the faith survives leaderless for a while.
@@ -78,7 +83,7 @@ export function successionStep(ctx: Ctx): boolean {
   const heir = field[0];
   const rivals = field.slice(1).filter((x) => x.claim >= heir.claim - 5);
   // Acceptance: the heir's standing against a divided field and a demoralised flock.
-  const acceptance = check(rng, statMod(heir.c.stats.cha) + statMod(heir.c.stats.res) + heir.c.rank + Math.round(loyaltyOf(heir.c) / 20), 10 + rivals.length * 2 + s.counters.interregnum);
+  const acceptance = check(rng, statMod(heir.c.stats.cha) + statMod(heir.c.stats.res) + heir.c.rank + Math.round(loyaltyOf(heir.c) / 20), 10 + rivals.length * 2 + s.counters.interregnum + Math.round(dependence * 3));
   const prev = leader?.id ?? faith.leaderId ?? undefined;
   if (acceptance.band === 'failure') {
     faith.leaderId = null;

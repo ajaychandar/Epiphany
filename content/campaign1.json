@@ -8,6 +8,7 @@
   "faith": {
     "id": "waking",
     "name": "the Waking",
+    "practices": ["vigil"],
     "memberName": "Wakers",
     "colour": "#8a3324",
     "doctrine": {

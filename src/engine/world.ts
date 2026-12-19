@@ -106,6 +106,8 @@ export interface NewGameOptions {
   doctrine?: Faith['doctrine'];
   victory?: VictoryPath;
   length?: CampaignLength;
+  /** Practices the faith starts with (default: the campaign's). */
+  practices?: string[];
 }
 
 export function createGame(opts: NewGameOptions): GameState {
@@ -137,7 +139,7 @@ export function createGame(opts: NewGameOptions): GameState {
     coin: camp.coin,
     log: [],
     history: [],
-    counters: { lowFervorYears: 0, betrayals: 0, nextId: 1, interregnum: 0 },
+    counters: { lowFervorYears: 0, betrayals: 0, nextId: 1, interregnum: 0, testimonies: 0, exoduses: 0 },
     outcome: null,
   };
   for (const c of camp.cast) names.reserve(c.name);
@@ -174,6 +176,10 @@ export function createGame(opts: NewGameOptions): GameState {
       foundedYear: -300,
       successions: 0,
       realmId: rs.id,
+      practices: [],
+      strain: 0,
+      notoriety: 0,
+      apostates: 0,
     });
     for (const g of rs.regions) {
       specs.set(g.id, g);
@@ -212,6 +218,10 @@ export function createGame(opts: NewGameOptions): GameState {
     leaderId: null,
     foundedYear: camp.startYear,
     successions: 0,
+    practices: [...(opts.practices ?? camp.faith.practices ?? [])],
+    strain: 0,
+    notoriety: 0,
+    apostates: 0,
   });
 
   // Rival movements.
@@ -229,6 +239,10 @@ export function createGame(opts: NewGameOptions): GameState {
       foundedYear: camp.startYear - 2,
       successions: 0,
       ai: { ...r.traits },
+      practices: [...(r.faith.practices ?? [])],
+      strain: 0,
+      notoriety: 0,
+      apostates: 0,
     });
 
   // Cast.

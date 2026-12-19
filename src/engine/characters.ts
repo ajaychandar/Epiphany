@@ -256,7 +256,8 @@ export function charactersStep(ctx: Ctx) {
       c.yearsClose += 1;
       for (const k of DARK) {
         if (c.yearsClose >= 5) reveal(ctx, c, k, 2);
-        else if (c.yearsClose >= 2 && rng.chance(0.4)) reveal(ctx, c, k, 1);
+        else if (c.yearsClose >= 2 && rng.chance(0.4 + ctx.turn.control.surveillance)) reveal(ctx, c, k, 1);
+        else if (ctx.turn.control.surveillance >= 0.3 && rng.chance(ctx.turn.control.surveillance / 3)) reveal(ctx, c, k, 1); // confessions
       }
     }
     if (c.id === faith.leaderId) continue;
@@ -296,12 +297,14 @@ function maybeBetray(ctx: Ctx, c: Character) {
   const { s, rng } = ctx;
   const loyalty = loyaltyOf(c);
   if (loyalty >= 0) {
-    if (loyalty < 8 && c.rank >= 1 && rng.chance(0.15)) ctx.emit('loyaltyWarning', {}, { who: c.id });
+    // A self-sealing group: under control, doubts are not voiced where the leader can hear.
+    if (loyalty < 8 && c.rank >= 1 && rng.chance(0.15 * (1 - ctx.turn.control.total / 100))) ctx.emit('loyaltyWarning', {}, { who: c.id });
     return;
   }
   const opening = hasOpening(ctx, c);
   if (!opening) return;
-  const p = clamp((-loyalty / 40) * (0.25 + (c.dark.mach + c.dark.ruth - 14) / 40), 0.02, 0.7);
+  // Confession and watchfulness deter betrayal; the discontent stays, underground.
+  const p = clamp((-loyalty / 40) * (0.25 + (c.dark.mach + c.dark.ruth - 14) / 40), 0.02, 0.7) * (1 - ctx.turn.control.surveillance);
   if (!rng.chance(p)) return;
   const heat = heatOf(s, realmOfNode(s, nodeById(s, c.nodeId)).id);
   const m = (x: Motive) => c.motives.includes(x);
@@ -328,6 +331,7 @@ function leaveFaith(ctx: Ctx, c: Character, takeShare: number) {
   if (m) for (let i = 0; i < m.length; i++) m[i] *= 1 - takeShare;
   c.status = 'departed';
   c.role = null;
+  ctx.turn.departed.push(c.id);
   for (const o of activeMembers(s, faith.id)) {
     if (o.kin.includes(c.id)) remember(o, { year: s.year, kind: 'grief', about: c.id, weight: 8 });
     else remember(o, { year: s.year, kind: 'betrayed', about: c.id, weight: 2 });
@@ -412,6 +416,7 @@ export function betray(ctx: Ctx, c: Character, kind: BetrayalKind, opening: stri
       if (!leader || leader.status !== 'free') {
         faith.leaderId = c.id;
         c.rank = 3;
+        ctx.turn.succession = true;
         base.result = 'seized';
         ctx.emit('betrayal', base, { who: c.id });
         break;
@@ -424,6 +429,7 @@ export function betray(ctx: Ctx, c: Character, kind: BetrayalKind, opening: stri
         leader.role = null;
         remember(leader, { year: s.year, kind: 'grudge', about: c.id, weight: 30 });
         faith.successions += 1;
+        ctx.turn.succession = true;
         base.result = 'won';
         ctx.emit('betrayal', base, { who: c.id, victim: leader.id });
       } else {

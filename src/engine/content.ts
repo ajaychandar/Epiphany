@@ -6,6 +6,7 @@ import personasJson from '../../content/personas.json';
 import campaignJson from '../../content/campaign1.json';
 import occupationsJson from '../../content/occupations.json';
 import institutionsJson from '../../content/institutions.json';
+import practicesJson from '../../content/practices.json';
 import vaelNames from '../../content/names/vael.json';
 import corsinNames from '../../content/names/corsin.json';
 import strandNames from '../../content/names/strand.json';
@@ -113,11 +114,11 @@ export interface CampaignSpec {
   startYear: number;
   coin: number;
   heat: Record<string, number>;
-  faith: { id: string; name: string; memberName: string; colour: string; doctrine: Doctrine };
+  faith: { id: string; name: string; memberName: string; colour: string; doctrine: Doctrine; practices?: string[] };
   seedFollowers: { region: string; node: string; count: number; fervor: number }[];
   cast: CastSpec[];
   rivals: {
-    faith: { id: string; name: string; memberName: string; colour: string; doctrine: Doctrine };
+    faith: { id: string; name: string; memberName: string; colour: string; doctrine: Doctrine; practices?: string[] };
     seedFollowers: { region: string; node: string; count: number; fervor: number }[];
     leader: CastSpec;
     traits: { aggression: number; caution: number };
@@ -151,6 +152,28 @@ export interface InstitutionSpec {
   influence?: number;
   inheritance?: number;
 }
+export const CONTROL_DIMS = ['authority', 'belief', 'control', 'influence'] as const;
+export type ControlDim = (typeof CONTROL_DIMS)[number];
+export interface PracticeSpec {
+  label: string;
+  desc: string;
+  dims: Partial<Record<ControlDim, number>>;
+  cost: number;
+  upkeep: number;
+  minFervor: number;
+  fervor?: number;
+  heat?: number;
+  appeal?: Partial<Record<Persona, number>>;
+  preach?: number;
+  strain?: number;
+  exitCost?: number;
+  surveillance?: number;
+  kinCut?: number;
+  income?: number;
+  leaderBond?: number;
+  zeal?: number;
+  bitterness?: number;
+}
 export interface Content {
   realms: RealmSpec[];
   personas: Record<Persona, PersonaSpec>;
@@ -158,6 +181,7 @@ export interface Content {
   occupations: Record<ClassName, string[]>;
   names: Record<string, NameStyle>;
   institutions: Record<InstitutionType, InstitutionSpec>;
+  practices: Record<string, PracticeSpec>;
 }
 
 // ---------------------------------------------------------------- validation helpers
@@ -352,6 +376,28 @@ export function validateCampaign(raw: unknown, realms: RealmSpec[]): CampaignSpe
   return o as unknown as CampaignSpec;
 }
 
+const PRACTICE_NUMS = ['fervor', 'heat', 'preach', 'strain', 'exitCost', 'surveillance', 'kinCut', 'income', 'leaderBond', 'zeal', 'bitterness'] as const;
+export function validatePractices(raw: unknown): Record<string, PracticeSpec> {
+  const all = obj(obj(raw, 'practices.json').practices, 'practices.json.practices');
+  for (const [id, v] of Object.entries(all)) {
+    const p = `practices.${id}`;
+    const o = obj(v, p);
+    str(o.label, `${p}.label`);
+    str(o.desc, `${p}.desc`);
+    for (const [k, x] of Object.entries(obj(o.dims, `${p}.dims`))) {
+      if (!(CONTROL_DIMS as readonly string[]).includes(k)) fail(`${p}.dims.${k}`, `unknown dimension; use ${CONTROL_DIMS.join(', ')}`);
+      num(x, `${p}.dims.${k}`, 0, 25);
+    }
+    num(o.cost, `${p}.cost`, 0);
+    num(o.upkeep, `${p}.upkeep`, 0);
+    num(o.minFervor, `${p}.minFervor`, 0, 100);
+    for (const k of PRACTICE_NUMS) if (o[k] !== undefined) num(o[k], `${p}.${k}`);
+    for (const k of ['exitCost', 'surveillance', 'kinCut'] as const) if (o[k] !== undefined) num(o[k], `${p}.${k}`, 0, 1);
+    if (o.appeal !== undefined) for (const [k, x] of Object.entries(obj(o.appeal, `${p}.appeal`))) (oneOf(k, PERSONAS, `${p}.appeal.${k}`), num(x, `${p}.appeal.${k}`, -2, 2));
+  }
+  return all as unknown as Record<string, PracticeSpec>;
+}
+
 let cached: Content | null = null;
 
 export function loadContent(): Content {
@@ -377,6 +423,9 @@ export function loadContent(): Content {
     num(io.heat, `institutions.${t}.heat`);
     num(io.fervor, `institutions.${t}.fervor`);
   }
-  cached = { institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
+  const practices = validatePractices(practicesJson);
+  for (const pid of [...(campaign.faith.practices ?? []), ...campaign.rivals.flatMap((r) => r.faith.practices ?? [])])
+    if (!practices[pid]) fail('campaign', `unknown practice ${pid}`);
+  cached = { practices, institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
   return cached;
 }

@@ -24,6 +24,7 @@ import {
 import { build, buildError } from './institutions';
 import { accuse, investigate } from './agents';
 import { loadContent } from './content';
+import { abandon, adopt, adoptError, listen } from './practices';
 
 export const ACTIONS_PER_YEAR = 2;
 export const ALMS_COST = 15;
@@ -41,7 +42,10 @@ export type PlayerAction =
   | { type: 'assign'; charId: string; role: Role | null }
   | { type: 'build'; institution: InstitutionType; regionId: string; staffId?: string }
   | { type: 'investigate'; suspectId: string }
-  | { type: 'accuse'; suspectId: string };
+  | { type: 'accuse'; suspectId: string }
+  | { type: 'adopt'; practice: string }
+  | { type: 'abandon'; practice: string }
+  | { type: 'listen'; charId?: string };
 
 export function isFree(a: PlayerAction): boolean {
   return a.type === 'assign';
@@ -75,6 +79,12 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
     }
     case 'build':
       return buildError(s, loadContent(), faith.id, a.institution, a.regionId);
+    case 'adopt':
+      return adoptError(s, loadContent(), a.practice);
+    case 'abandon':
+      return faith.practices.includes(a.practice) ? null : 'Not a practice of ours.';
+    case 'listen':
+      return null;
     case 'investigate':
     case 'accuse': {
       const c = charById(s, a.suspectId);
@@ -184,6 +194,14 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
     case 'accuse':
       accuse(ctx, a.suspectId);
       return null;
+    case 'adopt':
+      adopt(ctx, a.practice);
+      return null;
+    case 'abandon':
+      abandon(ctx, a.practice);
+      return null;
+    case 'listen':
+      return listen(ctx, a.charId);
   }
 }
 

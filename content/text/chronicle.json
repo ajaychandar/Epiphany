@@ -266,5 +266,66 @@
   "church.demandPersecution": [
     "{by} presses {who} to act against {faith}.",
     "{by} is seen often at court, urging {who} to deal with the {members}."
+  ],
+  "practice.adopt": [
+    "{faith} takes up a new practice: {practice}.",
+    "From this year the {members} keep {practice}."
+  ],
+  "practice.abandon": [
+    "{faith} lays down {practice}. Some breathe easier; {count} people take the open door and go.",
+    "The leadership ends {practice}. In the weeks after, {count} people quietly leave."
+  ],
+  "testimony": [
+    "{who} speaks in public about life inside {faith}: about {practice}, and what it cost.",
+    "{name}, who left {faith}, tells anyone in {realm} who will listen what happened at {practice}.",
+    "In the taverns of {realm}, {name} talks about the years with the {members}. People listen.",
+    "A former member, {name}, puts it in writing: {practice}, the fear, the leaving. The pamphlet travels across {realm}."
+  ],
+  "exodus.succession": [
+    "With the old leader gone, the silence breaks. {count} {members} leave in a season.",
+    "The death of the leader opens a door everyone had stopped seeing. {count} walk through it."
+  ],
+  "exodus.testimony": [
+    "One voice speaks and others recognise their own story. {count} {members} leave together."
+  ],
+  "exodus.terror": [
+    "Under the persecution, the last threads give way: {count} {members} leave and do not look back."
+  ],
+  "exodus": [
+    "Nothing in particular happens. Then {count} {members} are simply gone, as if they had agreed it among themselves.",
+    "The meetings empty almost overnight: {count} {members} leave."
+  ],
+  "zeal.festival": [
+    "Zealous {members} disrupt a festival in {where}, shouting down the priests. They say the mission demanded it."
+  ],
+  "zeal.priest": [
+    "Some of the {members} in {where} harass a Temple priest until he flees. {realm} talks of nothing else."
+  ],
+  "zeal.doubter": [
+    "A doubter in {where} is hounded by fellow {members} until she leaves town. Word gets around {realm}."
+  ],
+  "zeal.market": [
+    "{members} in {where} confront traders who will not listen, and a scuffle turns into a riot."
+  ],
+  "strain.heavy": [
+    "Fewer questions are asked at the meetings now. The answers come quickly and sound the same.",
+    "The {members} smile more at gatherings, and talk less afterwards."
+  ],
+  "strain.breaking": [
+    "People are tired in a way sleep does not fix. Some of the {members} look at the door when they think no one is watching.",
+    "The meetings are full and very quiet."
+  ],
+  "action.listen.triumph": [
+    "{who} opens the doors and lets the {members} speak. It comes out in floods; afterwards something has eased."
+  ],
+  "action.listen.failure": [
+    "{who} invites the {members} to speak freely. They do, and {count} of them leave once they have said it aloud."
+  ],
+  "action.listen.partial": [
+    "{who} hears the {members}' grievances. Some are soothed; {count} decide they are done."
+  ],
+  "action.listen": [
+    "{who} sits with the {members} and hears what they have not been saying.",
+    "{who} holds open meetings where doubts may be spoken without penalty."
   ]
 }

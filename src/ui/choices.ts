@@ -6,7 +6,7 @@ import { INSTITUTION_TYPES, activeMembers, charById, nodeById, playerFaith, regi
 import { loadContent } from '../engine/content';
 import { h, select } from './dom';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -16,6 +16,9 @@ const KIND_LABEL: Record<Kind, string> = {
   lieLow: 'Lie low',
   reward: 'Reward someone',
   move: 'Send someone on the road',
+  adopt: 'Adopt a practice',
+  abandon: 'Abandon a practice',
+  listen: 'Hear grievances openly',
 };
 
 export function describeAction(s: GameState, a: PlayerAction): string {
@@ -39,6 +42,12 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `Investigate ${charById(s, a.suspectId)?.name}`;
     case 'accuse':
       return `Accuse ${charById(s, a.suspectId)?.name} of spying`;
+    case 'adopt':
+      return `Adopt ${loadContent().practices[a.practice]?.label}`;
+    case 'abandon':
+      return `Abandon ${loadContent().practices[a.practice]?.label}`;
+    case 'listen':
+      return a.charId ? `${who} hears grievances` : 'Hear grievances';
   }
 }
 
@@ -76,6 +85,11 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       case 'investigate':
       case 'accuse':
         return draft.charId ? { type: kind, suspectId: draft.charId } : null;
+      case 'adopt':
+      case 'abandon':
+        return draft.practice ? { type: kind, practice: draft.practice } : null;
+      case 'listen':
+        return { type: 'listen', ...(draft.charId ? { charId: draft.charId } : {}) };
     }
   };
 
@@ -85,6 +99,23 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       for (const k of Object.keys(draft)) delete draft[k];
       redraw();
     })];
+    if (kind === 'adopt' || kind === 'abandon') {
+      const C = loadContent();
+      const ids = kind === 'adopt' ? Object.keys(C.practices).filter((id) => !faith.practices.includes(id)) : faith.practices;
+      const opts = ids.map((id) => {
+        const p = C.practices[id];
+        const dims = Object.entries(p.dims).map(([k, v]) => `${k} ${v}`).join(', ');
+        return { value: id, label: `${p.label}${kind === 'adopt' ? ` (${[p.cost ? `${p.cost} coin` : '', p.minFervor ? `fervor ${p.minFervor}+` : '', dims].filter(Boolean).join('; ')})` : ''}` };
+      });
+      draft.practice ??= opts[0]?.value ?? '';
+      fields.push(select(opts, draft.practice, (v) => ((draft.practice = v), redraw())));
+      const p = C.practices[draft.practice];
+      if (p) fields.push(h('div', { class: 'sub' }, p.desc));
+    }
+    if (kind === 'listen') {
+      draft.charId ??= [...members].sort((a, b) => b.stats.emp - a.stats.emp)[0]?.id ?? '';
+      fields.push(select(peopleOpts.map((o) => ({ ...o, label: `${o.label} (Empathy ${charById(s, o.value)?.stats.emp})` })), draft.charId, (v) => (draft.charId = v)));
+    }
     if (kind === 'preach' || kind === 'reward' || kind === 'move' || kind === 'investigate' || kind === 'accuse') {
       const pool = kind === 'preach' || kind === 'move' ? peopleOpts : peopleOpts.filter((o) => o.value !== faith.leaderId).map((o) => {
         const ev = charById(s, o.value)?.evidence;

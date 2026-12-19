@@ -4,7 +4,9 @@
 //   npm run headless -- --runs 1000 --years 40
 //   npm run headless -- --runs 1 --seed abc --verbose     (one run, full log)
 
-import { autoplay } from '../src/ai/autoplayer';
+import { autoplay, type ControlStyle } from '../src/ai/autoplayer';
+import { controlProfile } from '../src/engine/control';
+import { loadContent } from '../src/engine/content';
 import { newGame, playYear } from '../src/engine/loop';
 import { charById, drift, followers, playerFaith, PERSONAS, VICTORY_PATHS, type GameState, type SimEvent } from '../src/engine/state';
 import { renderEvent } from '../src/text/templates';
@@ -19,6 +21,8 @@ const SEED = arg('seed', 'epiphany');
 const VERBOSE = process.argv.includes('--verbose');
 const LENGTH = arg('length', 'campaign1') as 'campaign1' | 'long';
 const PATH = arg('path', 'mixed');
+const CONTROL = arg('control', 'mixed');
+const STYLES: ControlStyle[] = ['open', 'moderate', 'high'];
 
 interface RunReport {
   seed: string;
@@ -53,6 +57,14 @@ interface RunReport {
   stanceYears: Record<string, number>;
   firstCrackdown: { year: number; why: string } | null;
   churchMoves: Record<string, number>;
+  control: ControlStyle;
+  peakControl: number;
+  peakStrain: number;
+  testimonies: number;
+  exoduses: number;
+  exodusLost: number;
+  zeal: number;
+  finalNotoriety: number;
 }
 
 function causeOf(s: GameState, ev: SimEvent): string {
@@ -81,9 +93,14 @@ function runOne(seed: string, i: number): RunReport {
   let firstHeresy: RunReport['firstHeresy'] = null;
   let martyrs = 0;
   let arrests = 0;
+  const control: ControlStyle = CONTROL === 'mixed' ? STYLES[Math.floor(i / VICTORY_PATHS.length) % 3] : (CONTROL as ControlStyle);
+  const ctl = { peakControl: 0, peakStrain: 0, testimonies: 0, exoduses: 0, exodusLost: 0, zeal: 0 };
   const boldness = (Number.parseInt(seed.replace(/\D/g, '') || '0', 10) % 5) / 4; // vary play style across seeds
   for (let y = 0; y < Math.max(YEARS, 0) && !s.outcome; y++) {
-    const events = playYear(s, autoplay(s, { boldness }));
+    const events = playYear(s, autoplay(s, { boldness, control }));
+    const pf = playerFaith(s);
+    ctl.peakControl = Math.max(ctl.peakControl, controlProfile(s, loadContent(), pf).total);
+    ctl.peakStrain = Math.max(ctl.peakStrain, pf.strain);
     const h = s.history.at(-1)!;
     const vr = s.realms[0].relations[s.playerFaithId];
     stanceYears[vr.stance] = (stanceYears[vr.stance] ?? 0) + 1;
@@ -113,6 +130,9 @@ function runOne(seed: string, i: number): RunReport {
       if (ev.kind === 'interregnum') extra.interregnums++;
       if (ev.kind === 'contested') extra.contested++;
       if (ev.kind === 'arrest') arrests++;
+      if (ev.kind === 'testimony') ctl.testimonies++;
+      if (ev.kind === 'exodus') (ctl.exoduses++, (ctl.exodusLost += Number(ev.data.count)));
+      if (ev.kind === 'zeal') ctl.zeal++;
     }
   }
   const f = playerFaith(s);
@@ -149,6 +169,9 @@ function runOne(seed: string, i: number): RunReport {
     churchMoves,
     firstCrackdown,
     ...extra,
+    control,
+    ...ctl,
+    finalNotoriety: f.notoriety,
     rivalFinal: Math.round(s.faiths.filter((x) => x.kind === 'movement' && !x.isPlayer).reduce((a, x) => a + followers(s, x.id), 0)),
   };
 }
@@ -223,6 +246,19 @@ console.log('Outcome by chosen path:');
 for (const p of [...new Set(reports.map((r) => r.path))]) {
   const rs = reports.filter((r) => r.path === p);
   console.log(`  ${p.padEnd(10)} ` + tally(rs.map((r) => r.outcome)).map(([k, n]) => `${k} ${pct(n / rs.length)}`).join(', '));
+}
+
+console.log('\nControl (after Lalich), by leadership style:');
+for (const st of STYLES) {
+  const rs = reports.filter((r) => r.control === st);
+  if (!rs.length) continue;
+  const dead = rs.filter((r) => r.outcome === 'crushed' || r.outcome === 'dissolved').length;
+  console.log(
+    `  ${st.padEnd(8)} n=${rs.length}  peak control ${mean(rs.map((r) => r.peakControl)).toFixed(0)}, peak strain ${mean(rs.map((r) => r.peakStrain)).toFixed(0)} | ` +
+      `followers peak ${Math.round(mean(rs.map((r) => r.peakFollowers)))} final ${Math.round(mean(rs.map((r) => r.finalFollowers)))} | heat70 ${pct(rs.filter((r) => r.heat70Year !== null).length / rs.length)} | ` +
+      `testimonies ${mean(rs.map((r) => r.testimonies)).toFixed(2)}, exoduses ${mean(rs.map((r) => r.exoduses)).toFixed(2)} (lost ${Math.round(mean(rs.map((r) => r.exodusLost)))}), zeal ${mean(rs.map((r) => r.zeal)).toFixed(2)}, notoriety ${mean(rs.map((r) => r.finalNotoriety)).toFixed(0)} | ` +
+      `betrayals ${mean(rs.map((r) => r.betrayals.length)).toFixed(2)}, schisms ${mean(rs.map((r) => r.schisms.length)).toFixed(2)}, died ${pct(dead / rs.length)}`,
+  );
 }
 
 console.log('\nHow games ended: ' + tally(reports.map((r) => r.outcome)).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));

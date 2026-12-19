@@ -8,6 +8,8 @@ import type { Ctx } from './ctx';
 import { neighbours } from './network';
 import { appealDelta, appealVector } from './personas';
 import { regionEffects, type RegionEffects } from './institutions';
+import { controlProfile } from './control';
+import { loadContent } from './content';
 import {
   PERSONAS,
   activeMembers,
@@ -56,7 +58,10 @@ export function exposure(s: GameState, node: NetNode, faithId: string): number {
     wsum += nb.w;
     net += nb.w * smoothstep(GROWTH.inflLo, GROWTH.inflHi, nodeShare(nb.node, faithId));
   }
-  const fromNeighbours = wsum > 0 ? (net / wsum) * GROWTH.neighbourWeight * Math.min(1.5, wsum) : 0;
+  // Members who have cut ties with outsiders no longer carry the faith along them.
+  const f = s.faiths.find((x) => x.id === faithId);
+  const cut = f && f.kind === 'movement' && f.practices.length ? controlProfile(s, loadContent(), f).kinCut : 0;
+  const fromNeighbours = wsum > 0 ? (net / wsum) * GROWTH.neighbourWeight * Math.min(1.5, wsum) * (1 - cut) : 0;
   return nodeShare(node, faithId) * GROWTH.ownWeight + fromNeighbours + (node.preach[faithId] ?? 0);
 }
 
@@ -105,6 +110,9 @@ export function spreadStep(ctx: Ctx) {
           n.relief[faith.id] = clamp((n.relief[faith.id] ?? 0) + e.relief, 0, 1);
         }
     }
+    // Practices: recruiters' quotas everywhere the faith is; exit costs hold would-be leavers.
+    const ctl = controlProfile(s, content, faith);
+    if (ctl.preach) for (const n of s.nodes) if (nodeShare(n, faith.id) > 0) n.preach[faith.id] = (n.preach[faith.id] ?? 0) + ctl.preach;
     // Compute all flows from the same snapshot, then apply (order-independent).
     const updates: { node: NetNode; members: number[]; converts: number; leavers: number }[] = [];
     for (const node of s.nodes) {
@@ -128,7 +136,7 @@ export function spreadStep(ctx: Ctx) {
         if (PERSONAS[i] === 'struggler') threshold *= 1 - 0.6 * node.needs.hunger; // hunger lowers the bar
         const listen = sigmoid(GROWTH.steep * (E - threshold));
         const inflow = GROWTH.rateIn * free * Math.min(1, E) * listen * sigmoid(2 * delta[i]);
-        let outRate = GROWTH.rateOut * (1 - 0.7 * (fervor / 100)) * sigmoid(-2 * delta[i]) * (1 - fx.get(node.regionId)!.retention);
+        let outRate = GROWTH.rateOut * (1 - 0.7 * (fervor / 100)) * sigmoid(-2 * delta[i]) * (1 - fx.get(node.regionId)!.retention) * (1 - ctl.exitCost);
         if (PERSONAS[i] === 'seeker') outRate += GROWTH.seekerChurn;
         const outflow = share * outRate;
         const slice = node.pop * node.personaMix[i];
@@ -142,7 +150,7 @@ export function spreadStep(ctx: Ctx) {
       const before = nodeShare(u.node, faith.id) * u.node.pop;
       u.node.members[faith.id] = u.members;
       const after = nodeShare(u.node, faith.id) * u.node.pop;
-      updateFervor(ctx, u.node, faith, before, u.converts, u.leavers, fx.get(u.node.regionId)!.fervor);
+      updateFervor(ctx, u.node, faith, before, u.converts, u.leavers, fx.get(u.node.regionId)!.fervor + ctl.fervor);
       if (faith.isPlayer) {
         ctx.turn.converts[u.node.id] = u.converts;
         if (before < 25 && after >= 25) {

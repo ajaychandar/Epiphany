@@ -5,7 +5,7 @@
 //  5. Faith morphs (member pull, visions: not yet built)
 //  6. Characters act: age, loyalty, betrayal, death
 //  7. Rival actors respond
-//  8. Succession, new characters, win and loss
+//  8. Succession, new characters, control and strain, win and loss
 
 import { actorsStep } from './actors';
 import { agentsStep, plantAgents } from './agents';
@@ -19,6 +19,8 @@ import { newScratch, type Ctx } from './ctx';
 import { treasuryStep } from './faith';
 import { newConvertsStep, replaceDeadPowers, successionStep } from './generations';
 import { spreadStep } from './growth';
+import { controlProfile } from './control';
+import { controlStep } from './practices';
 import { Rng } from './rng';
 import {
   charById,
@@ -76,6 +78,8 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   // 6. Characters.
   const leader = charById(s, faith.leaderId);
   ctx.turn.leaderless = !leader || leader.status !== 'free';
+  const ctl = controlProfile(s, ctx.content, faith);
+  ctx.turn.control = { total: ctl.total, surveillance: ctl.surveillance };
   charactersStep(ctx);
   agentsStep(ctx);
   // 7. Rival actors.
@@ -87,6 +91,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   const hasLeader = successionStep(ctx);
   replaceDeadPowers(ctx);
   newConvertsStep(ctx);
+  controlStep(ctx);
   institutionDrift(ctx);
   treasuryStep(ctx);
   institutionsStep(ctx);

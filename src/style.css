@@ -91,3 +91,6 @@ tr.other { opacity: 0.7; }
 .listen-verdict { color: var(--muted); font-size: 12px; }
 footer { margin-top: 2rem; font-family: var(--sans); font-size: 13px; color: var(--muted); }
 .lineage { font-family: var(--serif); font-size: 15px; white-space: pre-wrap; }
+
+.bar { display: inline-block; width: 6em; height: 0.6em; background: rgba(0, 0, 0, 0.08); border-radius: 3px; vertical-align: middle; }
+.bar > span { display: block; height: 100%; background: var(--faith, #8a3324); border-radius: 3px; }

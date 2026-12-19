@@ -5,7 +5,8 @@
 // perturbs the simulation's RNG.
 
 import { actionError, ALMS_COST, type PlayerAction } from '../engine/actions';
-import { loyaltyOf } from '../engine/characters';
+import { seenLoyalty } from '../engine/practices';
+import { strainBand } from '../engine/control';
 import { exposure } from '../engine/growth';
 import { loadContent } from '../engine/content';
 import { buildError } from '../engine/institutions';
@@ -31,10 +32,21 @@ function bestRole(c: Character): Role {
   return 'recruiter';
 }
 
+export type ControlStyle = 'open' | 'moderate' | 'high';
+
 export interface AutoplayStyle {
   /** 0 = cautious, 1 = bold (preaches through Heat). */
   boldness: number;
+  /** How much control the leadership reaches for. Default: moderate. */
+  control?: ControlStyle;
 }
+
+/** The order in which each kind of leadership takes up practices. */
+const LADDER: Record<ControlStyle, string[]> = {
+  open: ['sharedMeals', 'meditation'],
+  moderate: ['sharedMeals', 'initiation', 'fasting', 'innerTongue'],
+  high: ['initiation', 'confession', 'leaderWord', 'shunning', 'mission', 'severTies', 'giveAll', 'innerTongue', 'everyRecruiter'],
+};
 
 export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 }): PlayerAction[] {
   const rng = Rng.derive(s.seed, `autoplay:${s.year}`);
@@ -53,7 +65,7 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
   // Shore up wavering lieutenants.
   for (const c of members) {
     if (c.id === faith.leaderId) continue;
-    const l = loyaltyOf(c);
+    const l = seenLoyalty(s, c); // the leadership only sees what it is shown
     if (l < 8 && (c.rank >= 1 || c.role)) {
       const kind = c.rank < 2 ? 'rank' : s.coin >= 10 ? 'coin' : 'voice';
       options.push({ a: { type: 'reward', charId: c.id, kind }, score: (8 - l) / 6 + rng.next() });
@@ -112,6 +124,14 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (top && (top.evidence ?? 0) >= 60) options.push({ a: { type: 'accuse', suspectId: top.id }, score: 2 + rng.next() });
     else if (top) options.push({ a: { type: 'investigate', suspectId: rng.pick(suspects.slice(0, 3)).id }, score: 0.8 + clues * 0.3 + rng.next() });
   }
+  // Practices: climb this leadership's ladder when members will accept the next step.
+  const cstyle = style.control ?? 'moderate';
+  const next = LADDER[cstyle].find((id) => !actionError(s, { type: 'adopt', practice: id }));
+  if (next) options.push({ a: { type: 'adopt', practice: next }, score: 1.4 + rng.next() });
+  // Hearing grievances: open leaders do it early, moderate ones when it is bad, high-control ones never.
+  const band = strainBand(faith.strain);
+  if ((cstyle === 'open' && band !== 'little') || (cstyle === 'moderate' && (band === 'heavy' || band === 'breaking')))
+    options.push({ a: { type: 'listen' }, score: (band === 'breaking' ? 3 : 1.6) + rng.next() });
   options.sort((a, b) => b.score - a.score);
   const chosen: PlayerAction[] = [];
   const usedChars = new Set<string>();

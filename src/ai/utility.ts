@@ -10,6 +10,7 @@ import type { Content } from '../engine/content';
 import { statMod } from '../engine/dice';
 import { publicness } from '../engine/growth';
 import { regionEffects } from '../engine/institutions';
+import { controlProfile } from '../engine/control';
 import type { Ctx } from '../engine/ctx';
 import { exposure } from '../engine/growth';
 import { appealDelta } from '../engine/personas';
@@ -213,8 +214,10 @@ export function rulerView(s: GameState, content: Content, realm: Realm, faith: F
   let instHeat = 0;
   for (const g of s.regions) if (g.realmId === realm.id) instHeat += regionEffects(s, content, g.id, faith.id).heat;
   const antiThrone = Math.max(0, -faith.doctrine.state) * 1.2;
+  // "They say it's a cult": a closed, controlling group and what its ex-members say about it.
+  const cultish = followers >= 1 ? controlProfile(s, content, faith).total * 0.2 + faith.notoriety * 0.3 : 0;
   const threat = clamp(
-    100 * (1 - Math.exp(-vis / 4.5)) * (1.3 - realm.tolerance) + incidents * 0.8 + instHeat + (followers >= 1 ? antiThrone : 0) - r.trust / 5,
+    100 * (1 - Math.exp(-vis / 4.5)) * (1.3 - realm.tolerance) + incidents * 0.8 + instHeat + (followers >= 1 ? antiThrone : 0) + cultish - r.trust / 5,
     0,
     100,
   );
@@ -286,7 +289,7 @@ export function churchView(s: GameState, realm: Realm, faith: Faith, priest: Cha
   const r = rel(realm, faith.id);
   const { followers, pop } = realmFollowersPop(s, realm, faith.id);
   const share = followers / Math.max(1, pop);
-  const threat = Math.min(3, (share * 100) / 2) + r.churchGrudge / 40 + (faith.doctrine.exclusivity > 5 ? 0.3 : 0) + (followers >= 1 ? 0.2 : 0);
+  const threat = Math.min(3, (share * 100) / 2) + r.churchGrudge / 40 + faith.notoriety / 50 + (faith.doctrine.exclusivity > 5 ? 0.3 : 0) + (followers >= 1 ? 0.2 : 0);
   const present = followers >= 1;
   const scores: Record<ChurchMove, number> = {
     ignore: 1.0 - threat,
