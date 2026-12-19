@@ -15,7 +15,7 @@ export function fillText(s: GameState) {
 }
 
 function visible(ev: SimEvent) {
-  return !HIDDEN.has(ev.kind) || (ev.kind === 'heat' && Number(ev.data.level) >= 40);
+  return !HIDDEN.has(ev.kind);
 }
 
 export function renderChronicle(s: GameState, onRef: (ref: string) => void): HTMLElement {

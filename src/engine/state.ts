@@ -4,7 +4,7 @@
 
 import type { RngState } from './rng';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 // ---------------------------------------------------------------- doctrine
 export const AXES = [
@@ -152,7 +152,45 @@ export interface Realm {
   favour: Record<string, number>;
   /** How far each movement's tenets have entered law and custom, 0..100 (Influence). */
   influence: Record<string, number>;
+  /** The ruler's and church's standing policy toward each movement (utility AI memory). */
+  relations: Record<string, Relations>;
+  /** Year until which the church is out-giving the movements with charity. */
+  churchCharityUntil: number;
   stub: boolean;
+}
+
+// ---------------------------------------------------------------- ruler and church AI
+export const STANCES = ['tolerate', 'tax', 'watch', 'crackdown', 'purge', 'sponsor'] as const;
+export type Stance = (typeof STANCES)[number];
+export const CHURCH_MOVES = ['ignore', 'denounce', 'outGive', 'coOpt', 'demandPersecution'] as const;
+export type ChurchMove = (typeof CHURCH_MOVES)[number];
+
+export interface Relations {
+  stance: Stance;
+  since: number;
+  /** Ruler's trust in the movement, -50..60: quiet years and paid taxes build it, trouble erodes it. */
+  trust: number;
+  /** Year the church's campaign was last noted in the chronicle. */
+  churchSaid?: number;
+  /** The Heat level the current stance aims at. Heat above it is trouble the movement caused. */
+  heatTarget: number;
+  /** Church pressure on the ruler, refreshed by demandPersecution, fading otherwise. */
+  lobby: number;
+  /** Decaying count of martyrs made in this realm: persecution backlash. */
+  martyrs: number;
+  churchMove: ChurchMove;
+  /** Church's grudge against the movement (founder's apostasy, exposed spies, stolen flock). */
+  churchGrudge: number;
+  denouncedUntil: number;
+}
+
+export function newRelations(heat = 0, grudge = 0): Relations {
+  return { stance: 'tolerate', since: 0, trust: 0, heatTarget: heat, lobby: 0, martyrs: 0, churchMove: 'ignore', churchGrudge: grudge, denouncedUntil: -1 };
+}
+
+/** Relations of a realm's powers toward a movement (created on first use). */
+export function rel(realm: Realm, faithId: string): Relations {
+  return (realm.relations[faithId] ??= newRelations(realm.heat[faithId] ?? 0));
 }
 
 export interface Region {
@@ -257,6 +295,8 @@ export type SimEventKind =
   | 'growth'
   | 'newRegion'
   | 'heat'
+  | 'policy'
+  | 'church'
   | 'investigate'
   | 'crackdown'
   | 'purge'

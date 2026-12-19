@@ -76,3 +76,28 @@ describe('victory paths', () => {
     expect(s.year - s.startYear).toBeLessThanOrEqual(s.settings.maxYears);
   });
 });
+
+describe('ruler and church utility AI', () => {
+  it('a cruel ruler facing a big, visible movement prefers crackdown over tolerance', async () => {
+    const { rulerView } = await import('../src/ai/utility');
+    const s = newGame({ seed: 'ruler' });
+    const f = playerFaith(s);
+    const vael = s.realms.find((r) => r.id === 'vael')!;
+    const calm = rulerView(s, loadContent(), vael, f);
+    for (const n of s.nodes) if (s.regions.find((g) => g.id === n.regionId)!.realmId === 'vael') n.members[f.id] = n.members[f.id].map((x, i) => x + (i % 3 === 0 ? 0.08 : 0.03));
+    charById(s, vael.rulerId!)!.dark.ruth = 19;
+    const angry = rulerView(s, loadContent(), vael, f);
+    expect(angry.threat).toBeGreaterThan(calm.threat);
+    expect(angry.scores.crackdown).toBeGreaterThan(angry.scores.tolerate);
+  });
+
+  it('the church lobbies for persecution, which raises crackdown appeal for a pious ruler', async () => {
+    const { rulerView } = await import('../src/ai/utility');
+    const s = newGame({ seed: 'lobby' });
+    const f = playerFaith(s);
+    const vael = s.realms.find((r) => r.id === 'vael')!;
+    const before = rulerView(s, loadContent(), vael, f).scores.crackdown;
+    vael.relations[f.id].lobby = 20;
+    expect(rulerView(s, loadContent(), vael, f).scores.crackdown).toBeGreaterThan(before);
+  });
+});

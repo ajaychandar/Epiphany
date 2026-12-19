@@ -5,6 +5,11 @@
 // threshold scaffolding in engine/actors.ts.
 
 import { loyaltyOf, makeCharacter, nameGenFor, remember } from '../engine/characters';
+import { realmFollowersPop } from '../engine/actors';
+import type { Content } from '../engine/content';
+import { statMod } from '../engine/dice';
+import { publicness } from '../engine/growth';
+import { regionEffects } from '../engine/institutions';
 import type { Ctx } from '../engine/ctx';
 import { exposure } from '../engine/growth';
 import { appealDelta } from '../engine/personas';
@@ -18,10 +23,18 @@ import {
   nodeById,
   nodeShare,
   realmOfNode,
+  CHURCH_MOVES,
+  STANCES,
+  rel,
+  type Character,
+  type ChurchMove,
   type ClassName,
   type Faith,
+  type GameState,
   type NetNode,
   type Persona,
+  type Realm,
+  type Stance,
 } from '../engine/state';
 
 type Move =
@@ -140,4 +153,211 @@ function play(ctx: Ctx, faith: Faith, move: Move) {
       break;
     }
   }
+}
+
+// ================================================================ rulers and churches
+//
+// Each year, per realm and per movement, the church picks a move and then the
+// ruler picks a stance. Both score every option from the situation (how big and
+// visible the movement is, what trouble it has caused, how much persecuting it
+// would cost) weighted by the actor's traits and its memory (trust, grudges,
+// martyrs made). The stance sets where Heat is heading; reactions follow the
+// stance (see engine/actors.ts).
+
+/** Where Heat heads under each stance. Tolerance scales with how threatening the movement looks. */
+export function stanceHeat(stance: Stance, threat: number): number {
+  switch (stance) {
+    case 'sponsor':
+      return 3;
+    case 'tolerate':
+      return clamp(threat * 0.3, 0, 15);
+    case 'tax':
+      return 22;
+    case 'watch':
+      return 48;
+    case 'crackdown':
+      return 76;
+    case 'purge':
+      return 94;
+  }
+}
+
+export interface RulerView {
+  share: number;
+  threat: number;
+  incidents: number;
+  unrest: number;
+  lobby: number;
+  traits: { cruelty: number; greed: number; piety: number };
+  scores: Record<Stance, number>;
+}
+
+function rulerTraits(ruler: Character | undefined) {
+  if (!ruler || ruler.status === 'dead') return { cruelty: 0, greed: 0.4, piety: 0.5 };
+  return {
+    cruelty: clamp((ruler.dark.ruth - 10) / 10, -0.6, 1),
+    greed: clamp((ruler.motives.includes('revenue') || ruler.motives.includes('wealth') ? 0.6 : 0.2) + (ruler.dark.mach - 10) / 20, 0, 1.2),
+    piety: clamp(ruler.stats.dev / 20, 0.1, 1),
+  };
+}
+
+/** How the ruler sees a movement this year, and what each stance is worth to them. Pure: no state changes. */
+export function rulerView(s: GameState, content: Content, realm: Realm, faith: Faith): RulerView {
+  const r = rel(realm, faith.id);
+  const { followers, pop } = realmFollowersPop(s, realm, faith.id);
+  const share = followers / Math.max(1, pop);
+  const lowProfile = (realm.lowProfileUntil[faith.id] ?? -1) >= s.year;
+  const vis = share * 100 * publicness(faith) * (lowProfile ? 0.5 : 1);
+  const heat = realm.heat[faith.id] ?? 0;
+  const incidents = Math.max(0, heat - r.heatTarget);
+  let instHeat = 0;
+  for (const g of s.regions) if (g.realmId === realm.id) instHeat += regionEffects(s, content, g.id, faith.id).heat;
+  const antiThrone = Math.max(0, -faith.doctrine.state) * 1.2;
+  const threat = clamp(
+    100 * (1 - Math.exp(-vis / 4.5)) * (1.3 - realm.tolerance) + incidents * 0.8 + instHeat + (followers >= 1 ? antiThrone : 0) - r.trust / 5,
+    0,
+    100,
+  );
+  const t = rulerTraits(charById(s, realm.rulerId));
+  const unrest = (share * 100) / 8; // persecuting 8% of your people is a real cost
+  const lobby = r.lobby / 20;
+  const martyrCost = r.martyrs * 0.4;
+  const favour = realm.favour[faith.id] ?? 0;
+  const present = followers >= 1;
+  // A crackdown that has not worked after a few years tempts a ruler to go further.
+  const frustration = r.stance === 'crackdown' ? Math.min(1.5, (s.year - r.since) * 0.25) : 0;
+  const scores: Record<Stance, number> = {
+    tolerate: 1.2 + realm.tolerance - threat / 35 - lobby * t.piety * 1.2 + r.trust / 60,
+    tax: present && share > 0.002 ? 0.6 + t.greed * 1.2 + Math.min(1, share * 15) + Math.min(0.8, unrest * 0.2) - threat / 60 : -9, // too big to fight: bleed it instead
+    watch: present ? Math.min(threat, 75) / 30 + lobby * t.piety * 0.6 - 0.3 - Math.min(0.8, unrest * 0.15) : -9, // you cannot spy on a fifth of the realm
+    crackdown: present ? threat / 22 + t.cruelty * 0.8 + lobby * t.piety - unrest * 0.8 - martyrCost - 1.0 : -9,
+    purge:
+      present && (r.stance === 'crackdown' || r.stance === 'purge')
+        ? threat / 20 + t.cruelty * 2 + lobby * t.piety - unrest * 1.2 - martyrCost * 2 - 1.6 + frustration
+        : -9,
+    sponsor: present && favour >= 40 ? favour / 40 + faith.doctrine.state / 10 + share * 6 + t.greed * 0.3 - lobby * t.piety * 1.5 - threat / 50 - 1.5 : -9,
+  };
+  scores[r.stance] += 0.35; // policies have inertia
+  return { share, threat, incidents, unrest, lobby, traits: t, scores };
+}
+
+export function rulerAiStep(ctx: Ctx) {
+  const { s, rng, content } = ctx;
+  for (const realm of s.realms)
+    for (const faith of s.faiths) {
+      if (faith.kind !== 'movement') continue;
+      const r = rel(realm, faith.id);
+      const view = rulerView(s, content, realm, faith);
+      let best: Stance = r.stance;
+      let bestU = -Infinity;
+      for (const st of STANCES) {
+        const u = view.scores[st] + rng.gauss() * 0.2;
+        if (u > bestU) [best, bestU] = [st, u];
+      }
+      const prev = r.stance;
+      if (best !== prev) {
+        r.stance = best;
+        r.since = s.year;
+        if (faith.isPlayer && (view.share > 0 || prev !== 'tolerate'))
+          ctx.emit('policy', { stance: best, prev, threat: Math.round(view.threat), lobby: +view.lobby.toFixed(2), unrest: +view.unrest.toFixed(2) }, { realm: realm.id, ...(realm.rulerId ? { by: realm.rulerId } : {}) });
+      }
+      // Trust: quiet, paying, throne-friendly years build it; trouble erodes it.
+      const quiet = view.incidents < 5;
+      r.trust = clamp(
+        r.trust + (quiet ? 1 : 0) + (quiet && (best === 'tolerate' || best === 'tax' || best === 'sponsor') ? 2 : 0) - view.incidents / 4 + (faith.doctrine.state >= 3 ? 2 : 0) + ((realm.lowProfileUntil[faith.id] ?? -1) >= s.year ? 3 : 0),
+        -50,
+        60,
+      );
+      // Heat heads toward the stance; whatever the movement does on top shows as incidents next year.
+      r.heatTarget = stanceHeat(best, view.threat);
+      const h = realm.heat[faith.id] ?? 0;
+      realm.heat[faith.id] = clamp(h + (r.heatTarget - h) * 0.35, 0, 100);
+      r.martyrs *= 0.8;
+      r.lobby *= 0.5;
+    }
+}
+
+export interface ChurchView {
+  threat: number;
+  scores: Record<ChurchMove, number>;
+}
+
+export function churchView(s: GameState, realm: Realm, faith: Faith, priest: Character): ChurchView {
+  const r = rel(realm, faith.id);
+  const { followers, pop } = realmFollowersPop(s, realm, faith.id);
+  const share = followers / Math.max(1, pop);
+  const threat = Math.min(3, (share * 100) / 2) + r.churchGrudge / 40 + (faith.doctrine.exclusivity > 5 ? 0.3 : 0) + (followers >= 1 ? 0.2 : 0);
+  const present = followers >= 1;
+  const scores: Record<ChurchMove, number> = {
+    ignore: 1.0 - threat,
+    denounce: present ? 0.2 + threat * 0.8 + (priest.dark.narc - 10) / 20 : -9,
+    outGive: present ? threat * 0.7 + (priest.stats.emp - 10) / 20 + 0.1 : -9,
+    coOpt: present ? threat * 0.7 + (priest.dark.mach - 10) / 10 : -9,
+    // No need to lobby for persecution that is already happening.
+    demandPersecution: present ? threat * 0.9 + (priest.dark.ruth - 10) / 15 + r.churchGrudge / 50 - 0.2 - (r.stance === 'crackdown' || r.stance === 'purge' ? 0.9 : 0) : -9,
+  };
+  // Diminishing returns: the same sermon twice is worth less.
+  if (r.churchMove !== 'ignore') scores[r.churchMove] -= 0.25;
+  return { threat, scores };
+}
+
+export function churchAiStep(ctx: Ctx) {
+  const { s, rng } = ctx;
+  for (const realm of s.realms) {
+    const church = s.faiths.find((f) => f.id === realm.churchId);
+    const priest = charById(s, church?.leaderId);
+    if (!church || !priest || priest.status !== 'free') continue;
+    for (const faith of s.faiths) {
+      if (faith.kind !== 'movement') continue;
+      const r = rel(realm, faith.id);
+      r.churchGrudge *= 0.95;
+      const view = churchView(s, realm, faith, priest);
+      let move: ChurchMove = 'ignore';
+      let bestU = -Infinity;
+      for (const m of CHURCH_MOVES) {
+        const u = view.scores[m] + rng.gauss() * 0.2;
+        if (u > bestU) [move, bestU] = [m, u];
+      }
+      const prevMove = r.churchMove;
+      r.churchMove = move;
+      // The chronicle notes a change of tactics, or a reminder every few years; not every sermon.
+      const visible = faith.isPlayer && move !== 'ignore' && (move !== prevMove || s.year - (r.churchSaid ?? -99) >= 4);
+      if (visible) r.churchSaid = s.year;
+      switch (move) {
+        case 'denounce':
+          r.denouncedUntil = s.year + 1;
+          realm.heat[faith.id] = clamp((realm.heat[faith.id] ?? 0) + 3, 0, 100);
+          if (visible) ctx.emit('church', { move }, { by: priest.id, realm: realm.id, rival: church.id });
+          break;
+        case 'outGive':
+          realm.churchCharityUntil = s.year + 1;
+          if (visible) ctx.emit('church', { move }, { by: priest.id, realm: realm.id, rival: church.id });
+          break;
+        case 'coOpt':
+          if (faith.isPlayer) coOpt(ctx, realm, priest); // the bribe is its own event
+          break;
+        case 'demandPersecution':
+          r.lobby = Math.max(r.lobby, 8 + priest.stats.cun);
+          if (visible) ctx.emit('church', { move }, { by: priest.id, realm: realm.id, rival: church.id, ...(realm.rulerId ? { who: realm.rulerId } : {}) });
+          break;
+        case 'ignore':
+          break;
+      }
+    }
+  }
+}
+
+/** The priest quietly courts the most corruptible member they know of. */
+function coOpt(ctx: Ctx, realm: Realm, priest: Character) {
+  const { s, rng } = ctx;
+  const faith = s.faiths.find((f) => f.isPlayer)!;
+  const targets = activeMembers(s, faith.id).filter(
+    (c) => c.id !== faith.leaderId && realmOfNode(s, nodeById(s, c.nodeId)).id === realm.id && (c.rank >= 1 || c.tags.includes('identified')),
+  );
+  // Priests read people: weight by greed, ambition and weak belief.
+  const t = rng.weighted(targets, (c) => Math.max(0.1, c.dark.mach / 10 + (c.motives.includes('wealth') || c.motives.includes('status') ? 1 : 0) - c.stats.dev / 20));
+  if (!t) return;
+  const size = 8 + statMod(priest.stats.cun) * 2 + (realm.heat[faith.id] ?? 0) / 10;
+  t.loyalty.offers += size;
+  ctx.emit('bribe', { size: Math.round(size) }, { who: t.id, by: priest.id });
 }

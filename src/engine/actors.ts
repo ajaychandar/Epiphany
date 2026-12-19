@@ -1,15 +1,13 @@
-// Rival actors (core loop step 7), thin version.
-// Heat moves in proportion to how visible the faith is and how tolerant the
-// ruler is. The 40/70/90 reactions are temporary scaffolding: their
-// strength scales with Heat inside each band. The utility AI in src/ai will
-// replace the hard-coded responses.
+// Rival powers (core loop step 7). Churches and rulers decide with the utility
+// AI in src/ai/utility.ts; this module carries out what the ruler's stance
+// means: taxes, investigations, arrests, purges and patronage. Heat follows the
+// stance (40 investigate, 70 crackdown, 90 purge are now its usual levels,
+// not triggers).
 
 import { remember } from './characters';
-import { loadContent } from './content';
-import { regionEffects } from './institutions';
+import { churchAiStep, rulerAiStep } from '../ai/utility';
 import type { Ctx } from './ctx';
 import { contest, statMod } from './dice';
-import { publicness } from './growth';
 import {
   activeMembers,
   charById,
@@ -18,12 +16,13 @@ import {
   nodeFollowers,
   playerFaith,
   realmOfNode,
+  rel,
   type Character,
   type GameState,
   type Realm,
 } from './state';
 
-export const HEAT = { investigate: 40, crackdown: 70, purge: 90, response: 0.25 };
+export const HEAT = { investigate: 40, crackdown: 70, purge: 90 };
 
 export function realmFollowersPop(s: GameState, realm: Realm, faithId: string): { followers: number; pop: number } {
   let f = 0;
@@ -42,94 +41,77 @@ function membersInRealm(s: GameState, realm: Realm, faithId: string): Character[
   return activeMembers(s, faithId).filter((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === realm.id);
 }
 
-export function heatTarget(s: GameState, realm: Realm, faithId: string): number {
-  const faith = s.faiths.find((f) => f.id === faithId)!;
-  const { followers, pop } = realmFollowersPop(s, realm, faithId);
-  const lowProfile = (realm.lowProfileUntil[faithId] ?? -1) >= s.year;
-  const visiblePct = ((100 * followers) / Math.max(1, pop)) * (lowProfile ? 0.5 : 1);
-  const threat = 100 * (1 - Math.exp((-visiblePct * publicness(faith)) / 4.5)) * (1.4 - realm.tolerance);
-  // Persecuting a large minority is costly (unrest, lost taxes): past ~8% of the realm the
-  // ruler's appetite falls, unless the ruler is cruel. Scaffolding for the utility AI.
-  const ruler = charById(s, realm.rulerId);
-  const cruelty = ruler ? clamp((ruler.dark.ruth - 10) / 10, -0.5, 1) : 0;
-  const t = clamp((visiblePct - 8) / 22, 0, 1);
-  const cost = t * t * (3 - 2 * t) * clamp(0.7 - cruelty * 0.4, 0.2, 0.9);
-  let target = threat * (1 - cost);
-  // The church presses the ruler in proportion to its leader's cunning and the threat.
-  const church = s.faiths.find((f) => f.id === realm.churchId);
-  const priest = charById(s, church?.leaderId);
-  if (priest && priest.status === 'free') target += (priest.stats.cun / 20) * 15 * clamp(visiblePct, 0, 1);
-  // Rulers see institutions as a threat.
-  for (const r of s.regions) if (r.realmId === realm.id) target += regionEffects(s, loadContent(), r.id, faithId).heat;
-  return clamp(target, 0, 100);
-}
-
+/** Rival powers (core loop step 7): churches move, rulers choose a stance, and the stance acts. */
 export function actorsStep(ctx: Ctx) {
   const { s, rng } = ctx;
   const faith = playerFaith(s);
-  // Heat toward AI movements (they face the same rulers; reactions stay off-screen for now).
-  for (const f of s.faiths)
-    if (f.kind === 'movement' && !f.isPlayer)
-      for (const realm of s.realms) {
-        const b = realm.heat[f.id] ?? 0;
-        realm.heat[f.id] = clamp(b + (heatTarget(s, realm, f.id) - b) * HEAT.response, 0, 100);
-      }
+  churchAiStep(ctx);
+  rulerAiStep(ctx);
   for (const realm of s.realms) {
-    const before = realm.heat[faith.id] ?? 0;
-    const target = heatTarget(s, realm, faith.id);
-    const heat = clamp(before + (target - before) * HEAT.response, 0, 100);
-    realm.heat[faith.id] = heat;
-    for (const t of [HEAT.investigate, HEAT.crackdown, HEAT.purge])
-      if (before < t && heat >= t) ctx.emit('heat', { level: t, heat: Math.round(heat) }, { realm: realm.id });
-
+    const r = rel(realm, faith.id);
     const ruler = charById(s, realm.rulerId);
     const rulerCun = ruler && ruler.status !== 'dead' ? ruler.stats.cun : 10;
-    const cruelty = ruler ? (ruler.dark.ruth - 10) / 20 : 0;
+    const cruelty = ruler ? clamp((ruler.dark.ruth - 10) / 20, -0.3, 0.5) : 0;
     const members = membersInRealm(s, realm, faith.id);
-    if (members.length === 0 && heat < HEAT.investigate) continue;
+    const { followers, pop } = realmFollowersPop(s, realm, faith.id);
+    const share = followers / Math.max(1, pop);
 
+    switch (r.stance) {
+      case 'tax': {
+        const levy = Math.min(s.coin, Math.round(2 + share * 400));
+        s.coin -= levy;
+        if (levy > 0 && rng.chance(0.25)) ctx.emit('policy', { stance: 'taxPaid', amount: levy }, { realm: realm.id });
+        break;
+      }
+      case 'sponsor': {
+        realm.favour[faith.id] = clamp((realm.favour[faith.id] ?? 0) + 6, 0, 100);
+        s.coin += 4;
+        r.churchGrudge += 5; // the church resents a rival at court
+        break;
+      }
+      default:
+        break;
+    }
+    const intensity = r.stance === 'watch' ? 0.5 : r.stance === 'crackdown' ? 0.8 : r.stance === 'purge' ? 1 : 0;
+    if (!intensity || members.length === 0) continue;
     // Investigate: identify members. Cunning against Cunning.
-    if (heat >= HEAT.investigate) {
-      const intensity = (heat - 30) / 70;
-      for (const c of members) {
-        if (c.tags.includes('identified')) continue;
-        const exposed = c.rank * 0.15 + (c.role === 'preacher' || c.role === 'founder' ? 0.3 : 0);
-        if (!rng.chance(intensity * (0.2 + exposed))) continue;
-        if (contest(rng, statMod(rulerCun), statMod(c.stats.cun)).margin >= 0) {
-          c.tags.push('identified');
-          ctx.emit('investigate', {}, { who: c.id, realm: realm.id });
-        }
+    for (const c of members) {
+      if (c.tags.includes('identified')) continue;
+      const exposed = c.rank * 0.15 + (c.role === 'preacher' || c.role === 'founder' ? 0.3 : 0);
+      if (!rng.chance(intensity * (0.2 + exposed))) continue;
+      if (contest(rng, statMod(rulerCun), statMod(c.stats.cun)).margin >= 0) {
+        c.tags.push('identified');
+        ctx.emit('investigate', {}, { who: c.id, realm: realm.id });
       }
     }
-    // Crackdown: arrests.
-    if (heat >= HEAT.crackdown) {
+    // Crackdown and purge: arrests.
+    if (r.stance === 'crackdown' || r.stance === 'purge') {
       for (const c of members) {
         if (c.status !== 'free') continue;
         const known = c.tags.includes('identified') || c.tags.includes('wanted');
-        let p = ((heat - 60) / 80) * (known ? 1 : 0.15) * (1 + cruelty);
+        let p = (r.stance === 'purge' ? 0.55 : 0.3) * (known ? 1 : r.stance === 'purge' ? 0.25 : 0.12) * (1 + cruelty);
         if (c.memory.some((m) => m.kind === 'protected' && s.year - m.year < 3)) p *= 0.5;
-        if (!rng.chance(p)) continue;
-        arrest(ctx, c, realm, rng.int(2, 5));
+        if (rng.chance(p)) arrest(ctx, c, realm, rng.int(2, 5));
       }
     }
     // Purge: executions and flight.
-    if (heat >= HEAT.purge) {
-      const severity = (heat - 85) / 15;
-      for (const r of s.regions)
-        if (r.realmId === realm.id)
-          for (const id of r.nodeIds) {
+    if (r.stance === 'purge') {
+      for (const g of s.regions)
+        if (g.realmId === realm.id)
+          for (const id of g.nodeIds) {
             const n = nodeById(s, id);
-            const m = n.members[faith.id];
-            if (m) n.members[faith.id] = m.map((x) => x * (1 - 0.06 * severity));
+            for (const f of s.faiths) if (f.kind === 'movement' && n.members[f.id] && rel(realm, f.id).stance === 'purge') n.members[f.id] = n.members[f.id].map((x) => x * 0.94);
           }
       for (const c of s.characters) {
         if (c.faithId !== faith.id || c.status !== 'imprisoned') continue;
         if (realmOfNode(s, nodeById(s, c.nodeId)).id !== realm.id) continue;
-        if (rng.chance(0.25 * severity * (1 + cruelty))) martyr(ctx, c);
+        if (rng.chance(0.3 * (1 + cruelty))) {
+          martyr(ctx, c);
+          r.martyrs += 1;
+        }
       }
     }
   }
-  churchBribes(ctx);
 }
 
 export function arrest(ctx: Ctx, c: Character, realm: Realm, years: number) {
@@ -159,27 +141,5 @@ export function martyr(ctx: Ctx, c: Character) {
     o.loyalty.belief += o.stats.dev >= 12 ? 4 : 0;
   }
   ctx.emit('martyr', { age: c.age }, { who: c.id });
-}
-
-/** The church leader quietly courts the most corruptible member they know of. */
-function churchBribes(ctx: Ctx) {
-  const { s, rng } = ctx;
-  const faith = playerFaith(s);
-  for (const realm of s.realms) {
-    const heat = realm.heat[faith.id] ?? 0;
-    if (heat < 30) continue;
-    const church = s.faiths.find((f) => f.id === realm.churchId);
-    const priest = charById(s, church?.leaderId);
-    if (!priest || priest.status !== 'free') continue;
-    const targets = membersInRealm(s, realm, faith.id).filter((c) => c.id !== faith.leaderId && (c.rank >= 1 || c.tags.includes('identified')));
-    // Priests read people: weight by greed, ambition and weak belief.
-    const t = rng.weighted(targets, (c) =>
-      Math.max(0.1, c.dark.mach / 10 + (c.motives.includes('wealth') || c.motives.includes('status') ? 1 : 0) - c.stats.dev / 20),
-    );
-    if (!t || !rng.chance(0.3 + (heat - 30) / 140)) continue;
-    const size = 8 + statMod(priest.stats.cun) * 2 + (heat - 30) / 5;
-    t.loyalty.offers += size;
-    ctx.emit('bribe', { size: Math.round(size) }, { who: t.id, by: priest.id });
-  }
 }
 

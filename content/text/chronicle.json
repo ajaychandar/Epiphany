@@ -9,18 +9,6 @@
     "Word spreads through {where}; {count} have joined {faith}.",
     "In {where}, {count} people now call themselves {members}."
   ],
-  "heat.40": [
-    "Agents of {realm} begin asking questions about {faith}.",
-    "Investigators from {realm} are seen at the markets, asking after the {members}."
-  ],
-  "heat.70": [
-    "{realm} cracks down on {faith}. Doors are broken in at night.",
-    "The order goes out across {realm}: the {members} are to be rounded up."
-  ],
-  "heat.90": [
-    "A purge begins in {realm}. The {members} are hunted openly.",
-    "{realm} turns to fire and rope. Being one of the {members} is now a death sentence."
-  ],
   "investigate": [
     "The authorities of {realm} have learned the name of {who}.",
     "An informer in {realm} gives up {who}'s name."
@@ -238,5 +226,45 @@
   "action.investigate": [
     "{by} quietly looks into {who}.",
     "{by} watches {who} and asks questions."
+  ],
+  "policy.tolerate": [
+    "{by} lets the {members} be. In {realm}, the investigators are recalled.",
+    "{by} decides {faith} is not worth the trouble, for now."
+  ],
+  "policy.tax": [
+    "{by} puts a special levy on the {members} of {realm}: they may worship, if they pay.",
+    "In {realm}, {by} decides {faith} is better taxed than hunted."
+  ],
+  "policy.taxPaid": [
+    "The {members} of {realm} pay their levy: {amount} coin.",
+    "{amount} coin goes to the treasury of {realm} as the price of being left alone."
+  ],
+  "policy.watch": [
+    "{by} bans {faith} in {realm} and sets investigators on it.",
+    "By order of {by}, the gatherings of the {members} are forbidden in {realm}."
+  ],
+  "policy.crackdown": [
+    "{by} orders a crackdown on {faith} across {realm}.",
+    "{by} loses patience: soldiers are sent after the {members} of {realm}."
+  ],
+  "policy.purge": [
+    "{by} orders a purge. In {realm}, the {members} are to be destroyed.",
+    "{by} turns to fire and rope; being one of the {members} in {realm} is now a death sentence."
+  ],
+  "policy.sponsor": [
+    "{by} takes {faith} under the protection of the crown in {realm}.",
+    "To the church's fury, {by} becomes a patron of {faith}."
+  ],
+  "church.denounce": [
+    "{by} denounces {faith} from every pulpit in {realm}.",
+    "From the pulpits of {rival}, {by} names {faith} a poison."
+  ],
+  "church.outGive": [
+    "{rival} throws open its granaries in {realm}; the hungry have a choice now.",
+    "{by} matches every loaf the {members} give, and then some."
+  ],
+  "church.demandPersecution": [
+    "{by} presses {who} to act against {faith}.",
+    "{by} is seen often at court, urging {who} to deal with the {members}."
   ]
 }

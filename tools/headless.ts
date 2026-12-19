@@ -50,6 +50,9 @@ interface RunReport {
   clues: number;
   interregnums: number;
   contested: number;
+  stanceYears: Record<string, number>;
+  firstCrackdown: { year: number; why: string } | null;
+  churchMoves: Record<string, number>;
 }
 
 function causeOf(s: GameState, ev: SimEvent): string {
@@ -66,6 +69,9 @@ function causeOf(s: GameState, ev: SimEvent): string {
 function runOne(seed: string, i: number): RunReport {
   const path = PATH === 'mixed' ? VICTORY_PATHS[i % VICTORY_PATHS.length] : (PATH as (typeof VICTORY_PATHS)[number]);
   const s = newGame({ seed, length: LENGTH, victory: path });
+  const stanceYears: Record<string, number> = {};
+  const churchMoves: Record<string, number> = {};
+  let firstCrackdown: RunReport['firstCrackdown'] = null;
   const extra = { schisms: [] as RunReport['schisms'], poachedLost: 0, poachedWon: 0, institutionsBuilt: 0, institutionsLost: 0, agentsExposed: 0, wrongAccusations: 0, clues: 0, interregnums: 0, contested: 0 };
   const fid = s.playerFaithId;
   const followersByYear = [Math.round(followers(s, fid))];
@@ -79,6 +85,9 @@ function runOne(seed: string, i: number): RunReport {
   for (let y = 0; y < Math.max(YEARS, 0) && !s.outcome; y++) {
     const events = playYear(s, autoplay(s, { boldness }));
     const h = s.history.at(-1)!;
+    const vr = s.realms[0].relations[s.playerFaithId];
+    stanceYears[vr.stance] = (stanceYears[vr.stance] ?? 0) + 1;
+    churchMoves[vr.churchMove] = (churchMoves[vr.churchMove] ?? 0) + 1;
     followersByYear.push(h.followers);
     if (heat70Year === null && h.maxHeat >= 70) heat70Year = y + 1;
     if (heat90Year === null && h.maxHeat >= 90) heat90Year = y + 1;
@@ -90,6 +99,10 @@ function runOne(seed: string, i: number): RunReport {
         if (ev.data.kind === 'heresy' && !firstHeresy) firstHeresy = { year: ev.year, who: c?.name ?? '?', cause: causeOf(s, ev) };
       }
       if (ev.kind === 'martyr') martyrs++;
+      if (ev.kind === 'policy' && ev.data.stance === 'crackdown' && !firstCrackdown) {
+        const ruler = charById(s, ev.refs?.by);
+        firstCrackdown = { year: ev.year, why: `threat ${ev.data.threat}, church lobby ${ev.data.lobby}, unrest cost ${ev.data.unrest}, ruler ruth ${ruler?.dark.ruth ?? '?'} dev ${ruler?.stats.dev ?? '?'}` };
+      }
       if (ev.kind === 'schism') extra.schisms.push({ year: ev.year, cause: String(ev.data.cause), who: charById(s, ev.refs?.who)?.name ?? '?' });
       if (ev.kind === 'poach') ev.data.dir === 'lost' ? (extra.poachedLost += Number(ev.data.count)) : (extra.poachedWon += Number(ev.data.count));
       if (ev.kind === 'institution' && ev.data.event === 'built') extra.institutionsBuilt++;
@@ -132,6 +145,9 @@ function runOne(seed: string, i: number): RunReport {
     finalFollowers: followersByYear.at(-1)!,
     peakFollowers: Math.max(...followersByYear),
     path,
+    stanceYears,
+    churchMoves,
+    firstCrackdown,
     ...extra,
     rivalFinal: Math.round(s.faiths.filter((x) => x.kind === 'movement' && !x.isPlayer).reduce((a, x) => a + followers(s, x.id), 0)),
   };
@@ -186,6 +202,17 @@ console.log('Dominant region:                ' + tally(reports.map((r) => r.domi
 console.log(`Doctrine drift: mean ${mean(reports.map((r) => r.drift)).toFixed(1)}%  (doctrine morphing not built yet)`);
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);
 
+const sumRec = (k: 'stanceYears' | 'churchMoves') => {
+  const t: Record<string, number> = {};
+  for (const r of reports) for (const [x, n] of Object.entries(r[k])) t[x] = (t[x] ?? 0) + n;
+  const total = Object.values(t).reduce((a, b) => a + b, 0);
+  return Object.entries(t).sort((a, b) => b[1] - a[1]).map(([x, n]) => `${x} ${pct(n / total)}`).join(', ');
+};
+console.log(`\nVael's ruler, share of years in each stance: ${sumRec('stanceYears')}`);
+console.log(`Vael's church, share of years per move:      ${sumRec('churchMoves')}`);
+const fc = reports.filter((r) => r.firstCrackdown);
+console.log(`First crackdown in Vael: ${pct(fc.length / RUNS)} of runs, median year ${quant(fc.map((r) => r.firstCrackdown!.year), 0.5)}`);
+for (const r of fc.slice(0, 3)) console.log(`  e.g. ${r.seed}: year ${r.firstCrackdown!.year} (${r.firstCrackdown!.why})`);
 const sch = reports.filter((r) => r.schisms.length);
 console.log(`\nSchisms (breakaway faiths): ${pct(sch.length / RUNS)} of runs; causes: ` + tally(reports.flatMap((r) => r.schisms.map((x) => x.cause))).map(([k, n]) => `${k} ${n}`).join(', ') + `; median first year ${quant(sch.map((r) => r.schisms[0].year), 0.5)}`);
 console.log(`Rival movements: poached from us ${Math.round(mean(reports.map((r) => r.poachedLost)))} / we poached ${Math.round(mean(reports.map((r) => r.poachedWon)))} per run; rival followers at end ${Math.round(mean(reports.map((r) => r.rivalFinal)))}`);

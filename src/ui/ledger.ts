@@ -172,6 +172,35 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
   );
 }
 
+const STANCE_LABEL: Record<string, string> = {
+  tolerate: 'tolerates you',
+  tax: 'taxes you',
+  watch: 'has you watched',
+  crackdown: 'is cracking down',
+  purge: 'is purging you',
+  sponsor: 'sponsors you',
+};
+const CHURCH_LABEL: Record<string, string> = {
+  ignore: 'ignores you',
+  denounce: 'denounces you from the pulpit',
+  outGive: 'is out-giving you with charity',
+  coOpt: 'is buying off your people',
+  demandPersecution: 'demands your persecution',
+};
+
+function stanceLine(s: GameState, realmId: string, faithId: string): HTMLElement | null {
+  const realm = s.realms.find((r) => r.id === realmId)!;
+  const r = realm.relations?.[faithId];
+  if (!r) return null;
+  const trust = r.trust >= 25 ? 'trusted' : r.trust >= 5 ? 'tolerably trusted' : r.trust > -15 ? 'unknown quantity' : r.trust > -35 ? 'distrusted' : 'deeply distrusted';
+  const since = s.year - r.since;
+  return h(
+    'p',
+    { class: 'sub' },
+    `The ruler ${STANCE_LABEL[r.stance] ?? r.stance}${since > 0 ? ` (${since} yr${since === 1 ? '' : 's'})` : ''} · you are ${trust} · the church ${CHURCH_LABEL[r.churchMove] ?? r.churchMove}`,
+  );
+}
+
 export function renderRealms(s: GameState, focus: string | null): HTMLElement {
   const f = playerFaith(s);
   return h(
@@ -187,6 +216,7 @@ export function renderRealms(s: GameState, focus: string | null): HTMLElement {
         { class: `realm ${focus === `realm:${realm.id}` ? 'focus' : ''}`, id: `realm-${realm.id}` },
         h('h3', {}, realm.name),
         h('p', { class: 'sub' }, `${ruler ? ruler.name : 'No ruler'} · ${church.name} · Heat ${Math.round(heat)} (${band}) · ruler's favour ${Math.round(realm.favour[f.id] ?? 0)} · influence ${Math.round(realm.influence[f.id] ?? 0)}`),
+        stanceLine(s, realm.id, f.id),
         h(
           'table',
           {},

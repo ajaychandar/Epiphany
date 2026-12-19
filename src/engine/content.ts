@@ -24,7 +24,9 @@ import {
   type DarkTraits,
   type Doctrine,
   INSTITUTION_TYPES,
+  STANCES,
   type InstitutionType,
+  type Stance,
   type Motive,
   type NodeKind,
   type Persona,
@@ -129,6 +131,10 @@ export interface CampaignSpec {
     influenceRealms: number;
   };
   lengths: { campaign1: number; long: number };
+  /** Church grudge per realm at the start (Aurenne and her apostate priest). */
+  churchGrudge?: Record<string, number>;
+  /** Ruler's stance per realm at the start (the Duke's warrant). */
+  startStance?: Record<string, Stance>;
 }
 export interface InstitutionSpec {
   label: string;
@@ -317,6 +323,11 @@ export function validateCampaign(raw: unknown, realms: RealmSpec[]): CampaignSpe
   const ln = obj(o.lengths, 'campaign.lengths');
   num(ln.campaign1, 'campaign.lengths.campaign1', 1);
   num(ln.long, 'campaign.lengths.long', 1);
+  if (o.startStance !== undefined)
+    for (const [k, v] of Object.entries(obj(o.startStance, 'campaign.startStance')))
+      if (!(STANCES as readonly unknown[]).includes(v)) fail(`campaign.startStance.${k}`, `must be one of ${STANCES.join(', ')}, got ${JSON.stringify(v)}`);
+  if (o.churchGrudge !== undefined)
+    for (const [k, v] of Object.entries(obj(o.churchGrudge, 'campaign.churchGrudge'))) num(v, `campaign.churchGrudge.${k}`, 0);
   arr(o.cast, 'campaign.cast', 1).concat(rivals.map((r) => (r as Record<string, unknown>).leader)).forEach((c, i) => {
     const p = `cast[${i}]`;
     const co = obj(c, p);

@@ -18,6 +18,7 @@ import {
   nodeShare,
   playerFaith,
   realmOfNode,
+  rel,
   type Character,
   type ClassName,
   type GameState,
@@ -148,7 +149,12 @@ function expose(ctx: Ctx, a: Character) {
   a.vis = { mach: 2, narc: 2, ruth: 2 };
   // Exposing a church's spy embarrasses it before the ruler; a rival's spy costs it followers' trust.
   const realm = realmOfNode(s, nodeById(s, a.nodeId));
-  if (planter?.kind === 'church') realm.heat[faith.id] = clamp((realm.heat[faith.id] ?? 0) - 8, 0, 100);
+  if (planter?.kind === 'church') {
+    realm.heat[faith.id] = clamp((realm.heat[faith.id] ?? 0) - 8, 0, 100);
+    const r = rel(realm, faith.id);
+    r.churchGrudge += 15; // humiliated, the church will want revenge
+    r.trust += 5; // and the ruler sees the church played dirty
+  }
   else if (planter) for (const n of s.nodes) if (n.members[planter.id]) n.members[planter.id] = n.members[planter.id].map((x) => x * 0.92);
   for (const o of activeMembers(s, faith.id)) o.loyalty.belief += 2; // vindication
   ctx.emit('exposed', {}, { who: a.id, rival: a.agentOf ?? '' });

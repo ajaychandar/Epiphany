@@ -433,5 +433,11 @@
   "lengths": {
     "campaign1": 30,
     "long": 200
+  },
+  "churchGrudge": {
+    "vael": 35
+  },
+  "startStance": {
+    "vael": "watch"
   }
 }

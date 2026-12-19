@@ -7,6 +7,7 @@
 import type { Ctx } from './ctx';
 import { neighbours } from './network';
 import {
+  newRelations,
   PERSONAS,
   activeMembers,
   clamp,
@@ -59,6 +60,7 @@ export function breakaway(ctx: Ctx, leader: Character, origin: Faith, share: num
     r.favour[id] = 0;
     r.influence[id] = 0;
     r.lowProfileUntil[id] = -1;
+    r.relations[id] = newRelations(r.heat[id], (r.relations[origin.id]?.churchGrudge ?? 0) / 2);
   }
   for (const n of s.nodes) {
     n.members[id] = PERSONAS.map(() => 0);

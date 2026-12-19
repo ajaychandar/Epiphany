@@ -14,7 +14,8 @@ for (const [k, v] of Object.entries(TEMPLATES))
 function keysFor(ev: SimEvent): string[] {
   const d = ev.data;
   const keys: string[] = [];
-  if (ev.kind === 'heat') keys.push(`heat.${d.level}`);
+  if (ev.kind === 'policy') keys.push(`policy.${d.stance}`);
+  if (ev.kind === 'church') keys.push(`church.${d.move}`);
   if (ev.kind === 'betrayal' && d.kind === 'coup') keys.push(`betrayal.coup.${d.result}`);
   if (ev.kind === 'betrayal') keys.push(`betrayal.${d.kind}`);
   if (ev.kind === 'succession' && d.ruler) keys.push('succession.ruler');
@@ -79,7 +80,10 @@ export function renderEvent(s: GameState, ev: SimEvent, rng?: Rng): string {
   for (const key of keysFor(ev)) {
     const variants = TEMPLATES[key];
     if (!variants?.length) continue;
-    const t = r.pick(variants);
+    // Prefer variants whose slots this event can fill (e.g. no {prev} after an interregnum).
+    const fillable = variants.filter((v) => [...v.matchAll(/\{(\w+)\}/g)].every((m) => slotValue(s, ev, m[1]) !== undefined));
+    if (!fillable.length) continue;
+    const t = r.pick(fillable);
     const out = t.replace(/\{(\w+)\}/g, (m, slot: string) => slotValue(s, ev, slot) ?? m);
     return out.charAt(0).toUpperCase() + out.slice(1);
   }

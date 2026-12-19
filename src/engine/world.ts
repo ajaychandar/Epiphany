@@ -21,6 +21,7 @@ import {
   type Region,
   type CampaignLength,
   type VictoryPath,
+  newRelations,
 } from './state';
 
 const KIND_SIZE: Record<NodeKind, number> = { town: 1.6, quarter: 1.0, village: 0.8, estate: 0.45 };
@@ -155,6 +156,8 @@ export function createGame(opts: NewGameOptions): GameState {
       lowProfileUntil: {},
       favour: {},
       influence: {},
+      relations: {},
+      churchCharityUntil: -1,
       stub: rs.stub,
     };
     s.realms.push(realm);
@@ -281,6 +284,12 @@ export function createGame(opts: NewGameOptions): GameState {
     }
   }
   for (const [realmId, h] of Object.entries(camp.heat)) s.realms.find((r) => r.id === realmId)!.heat[pf.id] = h;
+  for (const r of s.realms)
+    for (const { id } of seeds) {
+      r.relations[id] = newRelations(r.heat[id] ?? 0, id === pf.id ? (camp.churchGrudge?.[r.id] ?? 0) : 0);
+      const st = camp.startStance?.[r.id];
+      if (id === pf.id && st) r.relations[id].stance = st;
+    }
   return s;
 }
 

@@ -40,8 +40,9 @@ export interface NeedsMet {
 export function needsMet(_s: GameState, node: NetNode, faith: Faith): NeedsMet {
   const d = faith.doctrine;
   if (faith.kind === 'church') {
+    const charity = realmOfNode(_s, node).churchCharityUntil >= _s.year ? 0.25 : 0;
     return {
-      hunger: node.needs.hunger * 0.15,
+      hunger: node.needs.hunger * (0.15 + charity),
       insecurity: node.needs.insecurity * 0.35,
       meaning: node.needs.meaning * 0.2,
       status: node.needs.status * 0.5,
@@ -82,6 +83,8 @@ export function appealVector(s: GameState, content: Content, node: NetNode, fait
     const spec = content.personas[p];
     let a = appealOfDoctrine(spec, faith.doctrine) + needsScore(spec, met) - costOf(spec, faith.doctrine) - socialRisk(s, spec, node, faith);
     if (faith.kind === 'church') a += spec.establishment;
+    // A church denunciation makes respectable people keep their distance.
+    else if ((realmOfNode(s, node).relations[faith.id]?.denouncedUntil ?? -1) >= s.year && (p === 'traditionalist' || p === 'statusSeeker' || p === 'pragmatist')) a -= 0.3;
     return a;
   }).map((a, i) => (faith.kind === 'movement' && s.institutions.length ? a + regionEffects(s, content, node.regionId, faith.id).appeal[i] : a));
 }
