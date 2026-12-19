@@ -1,0 +1,310 @@
+// Loads content/*.json and validates it on load. Content is data: designers
+// edit the JSON; this module fails fast with a readable message if a file is malformed.
+
+import realmsJson from '../../content/realms.json';
+import personasJson from '../../content/personas.json';
+import campaignJson from '../../content/campaign1.json';
+import occupationsJson from '../../content/occupations.json';
+import vaelNames from '../../content/names/vael.json';
+import corsinNames from '../../content/names/corsin.json';
+import strandNames from '../../content/names/strand.json';
+import highlandNames from '../../content/names/highland.json';
+import saltNames from '../../content/names/salt.json';
+import {
+  AXES,
+  CLASSES,
+  DARK,
+  MOTIVES,
+  PERSONAS,
+  ROLES,
+  STATS,
+  type Axis,
+  type ClassName,
+  type DarkTraits,
+  type Doctrine,
+  type Motive,
+  type NodeKind,
+  type Persona,
+  type Role,
+  type Stats,
+} from './state';
+
+// ---------------------------------------------------------------- types
+export interface NodeSpec {
+  name?: string;
+  kind: NodeKind;
+  class: ClassName;
+}
+export interface RegionSpec {
+  id: string;
+  name: string;
+  terrain: string;
+  pop: number;
+  classMix: number[];
+  personaMix: number[];
+  needs: { hunger: number; insecurity: number; meaning: number; status: number };
+  nodes?: NodeSpec[];
+  nodeCount?: number;
+  trade: string[];
+}
+export interface ChurchSpec {
+  id: string;
+  name: string;
+  memberName: string;
+  colour: string;
+  doctrine: Doctrine;
+  leader?: string;
+}
+export interface RealmSpec {
+  id: string;
+  name: string;
+  namingStyle: string;
+  tolerance: number;
+  stub: boolean;
+  ruler: string | { title: string; cls: ClassName };
+  church: ChurchSpec;
+  regions: RegionSpec[];
+}
+export interface PersonaSpec {
+  label: string;
+  weights: Partial<Record<Axis, number>>;
+  needs: Partial<Record<'hunger' | 'insecurity' | 'meaning' | 'status', number>>;
+  threshold: number;
+  riskSens: number;
+  costSens: number;
+  fervor: number;
+  establishment: number;
+}
+export interface NameStyle {
+  id: string;
+  onsets: string[];
+  middles: string[];
+  codas: string[];
+  personPatterns: string[];
+  placePatterns: string[];
+  placeSuffixes: string[];
+  faithPatterns: string[];
+}
+export interface CastSpec {
+  id: string;
+  name: string;
+  title: string;
+  age: number;
+  region: string;
+  node: string;
+  cls: ClassName;
+  occupation: string;
+  persona: Persona;
+  stats: Stats;
+  dark: DarkTraits;
+  motives: Motive[];
+  faith: string;
+  role: Role | null;
+  rank: number;
+  kin?: string[];
+  tags: string[];
+}
+export interface CampaignSpec {
+  startYear: number;
+  coin: number;
+  heat: Record<string, number>;
+  faith: { id: string; name: string; memberName: string; colour: string; doctrine: Doctrine };
+  seedFollowers: { region: string; node: string; count: number; fervor: number }[];
+  cast: CastSpec[];
+}
+export interface Content {
+  realms: RealmSpec[];
+  personas: Record<Persona, PersonaSpec>;
+  campaign: CampaignSpec;
+  occupations: Record<ClassName, string[]>;
+  names: Record<string, NameStyle>;
+}
+
+// ---------------------------------------------------------------- validation helpers
+class ContentError extends Error {}
+
+function fail(path: string, msg: string): never {
+  throw new ContentError(`Content error at ${path}: ${msg}`);
+}
+function obj(v: unknown, path: string): Record<string, unknown> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) fail(path, 'expected an object');
+  return v as Record<string, unknown>;
+}
+function str(v: unknown, path: string): string {
+  if (typeof v !== 'string' || v.length === 0) fail(path, 'expected a non-empty string');
+  return v;
+}
+function num(v: unknown, path: string, lo = -Infinity, hi = Infinity): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) fail(path, 'expected a number');
+  if (v < lo || v > hi) fail(path, `expected ${lo}..${hi}, got ${v}`);
+  return v;
+}
+function arr(v: unknown, path: string, minLen = 0): unknown[] {
+  if (!Array.isArray(v)) fail(path, 'expected an array');
+  if (v.length < minLen) fail(path, `expected at least ${minLen} items`);
+  return v;
+}
+function oneOf<T extends string>(v: unknown, options: readonly T[], path: string): T {
+  if (typeof v !== 'string' || !options.includes(v as T)) fail(path, `expected one of ${options.join(', ')}, got ${String(v)}`);
+  return v as T;
+}
+function vec(v: unknown, len: number, path: string): number[] {
+  const a = arr(v, path);
+  if (a.length !== len) fail(path, `expected ${len} numbers`);
+  const out = a.map((x, i) => num(x, `${path}[${i}]`, 0, 1));
+  const sum = out.reduce((s, x) => s + x, 0);
+  if (Math.abs(sum - 1) > 0.02) fail(path, `should sum to 1 (got ${sum.toFixed(3)})`);
+  return out;
+}
+function doctrine(v: unknown, path: string): Doctrine {
+  const o = obj(v, path);
+  for (const ax of AXES) num(o[ax], `${path}.${ax}`, -10, 10);
+  for (const k of Object.keys(o)) if (!AXES.includes(k as Axis)) fail(path, `unknown axis ${k}`);
+  return o as Doctrine;
+}
+
+// ---------------------------------------------------------------- validators
+const NODE_KINDS: readonly NodeKind[] = ['village', 'quarter', 'town', 'estate'];
+
+export function validateRealms(raw: unknown): RealmSpec[] {
+  const realms = arr(obj(raw, 'realms.json').realms, 'realms.json.realms', 1);
+  const regionIds = new Set<string>();
+  const out = realms.map((r, i) => {
+    const p = `realms[${i}]`;
+    const o = obj(r, p);
+    str(o.id, `${p}.id`);
+    str(o.name, `${p}.name`);
+    str(o.namingStyle, `${p}.namingStyle`);
+    num(o.tolerance, `${p}.tolerance`, 0, 1);
+    if (typeof o.ruler !== 'string') {
+      const ru = obj(o.ruler, `${p}.ruler`);
+      str(ru.title, `${p}.ruler.title`);
+      oneOf(ru.cls, CLASSES, `${p}.ruler.cls`);
+    }
+    const ch = obj(o.church, `${p}.church`);
+    str(ch.id, `${p}.church.id`);
+    str(ch.name, `${p}.church.name`);
+    doctrine(ch.doctrine, `${p}.church.doctrine`);
+    arr(o.regions, `${p}.regions`, 1).forEach((g, j) => {
+      const q = `${p}.regions[${j}]`;
+      const rg = obj(g, q);
+      const id = str(rg.id, `${q}.id`);
+      if (regionIds.has(id)) fail(q, `duplicate region id ${id}`);
+      regionIds.add(id);
+      str(rg.name, `${q}.name`);
+      num(rg.pop, `${q}.pop`, 100);
+      vec(rg.classMix, CLASSES.length, `${q}.classMix`);
+      vec(rg.personaMix, PERSONAS.length, `${q}.personaMix`);
+      const nd = obj(rg.needs, `${q}.needs`);
+      for (const k of ['hunger', 'insecurity', 'meaning', 'status']) num(nd[k], `${q}.needs.${k}`, 0, 1);
+      if (rg.nodes !== undefined) {
+        arr(rg.nodes, `${q}.nodes`, 1).forEach((n, k) => {
+          const no = obj(n, `${q}.nodes[${k}]`);
+          oneOf(no.kind, NODE_KINDS, `${q}.nodes[${k}].kind`);
+          oneOf(no.class, CLASSES, `${q}.nodes[${k}].class`);
+        });
+      } else num(rg.nodeCount, `${q}.nodeCount`, 1, 20);
+      arr(rg.trade, `${q}.trade`).forEach((t, k) => str(t, `${q}.trade[${k}]`));
+    });
+    return o as unknown as RealmSpec;
+  });
+  for (const r of out)
+    for (const g of r.regions)
+      for (const t of g.trade) if (!regionIds.has(t)) fail(`region ${g.id}.trade`, `unknown region ${t}`);
+  return out;
+}
+
+export function validatePersonas(raw: unknown): Record<Persona, PersonaSpec> {
+  const ps = obj(obj(raw, 'personas.json').personas, 'personas.json.personas');
+  for (const p of PERSONAS) {
+    const o = obj(ps[p], `personas.${p}`);
+    str(o.label, `personas.${p}.label`);
+    const w = obj(o.weights, `personas.${p}.weights`);
+    for (const [k, v] of Object.entries(w)) {
+      oneOf(k, AXES, `personas.${p}.weights`);
+      num(v, `personas.${p}.weights.${k}`, -1, 1);
+    }
+    obj(o.needs, `personas.${p}.needs`);
+    num(o.threshold, `personas.${p}.threshold`, 0, 1);
+    num(o.riskSens, `personas.${p}.riskSens`, 0, 3);
+    num(o.costSens, `personas.${p}.costSens`, -2, 2);
+    num(o.fervor, `personas.${p}.fervor`, 0, 100);
+    num(o.establishment, `personas.${p}.establishment`, -2, 2);
+  }
+  return ps as unknown as Record<Persona, PersonaSpec>;
+}
+
+export function validateNameStyle(raw: unknown, path: string): NameStyle {
+  const o = obj(raw, path);
+  str(o.id, `${path}.id`);
+  for (const k of ['onsets', 'middles', 'codas', 'personPatterns', 'placePatterns', 'faithPatterns'])
+    arr(o[k], `${path}.${k}`, 1).forEach((x, i) => str(x, `${path}.${k}[${i}]`));
+  arr(o.placeSuffixes, `${path}.placeSuffixes`);
+  return o as unknown as NameStyle;
+}
+
+export function validateCampaign(raw: unknown, realms: RealmSpec[]): CampaignSpec {
+  const o = obj(raw, 'campaign1.json');
+  num(o.startYear, 'campaign.startYear');
+  num(o.coin, 'campaign.coin', 0);
+  const f = obj(o.faith, 'campaign.faith');
+  str(f.id, 'campaign.faith.id');
+  str(f.name, 'campaign.faith.name');
+  doctrine(f.doctrine, 'campaign.faith.doctrine');
+  const regionNodes = new Map<string, Set<string>>();
+  for (const r of realms) for (const g of r.regions) regionNodes.set(g.id, new Set((g.nodes ?? []).map((n) => n.name ?? '')));
+  const checkPlace = (region: unknown, node: unknown, p: string) => {
+    const rg = str(region, `${p}.region`);
+    if (!regionNodes.has(rg)) fail(p, `unknown region ${rg}`);
+    const nd = str(node, `${p}.node`);
+    if (!regionNodes.get(rg)!.has(nd)) fail(p, `region ${rg} has no node named "${nd}"`);
+  };
+  arr(o.seedFollowers, 'campaign.seedFollowers', 1).forEach((s, i) => {
+    const so = obj(s, `seedFollowers[${i}]`);
+    checkPlace(so.region, so.node, `seedFollowers[${i}]`);
+    num(so.count, `seedFollowers[${i}].count`, 1);
+    num(so.fervor, `seedFollowers[${i}].fervor`, 0, 100);
+  });
+  const ids = new Set<string>();
+  arr(o.cast, 'campaign.cast', 1).forEach((c, i) => {
+    const p = `cast[${i}]`;
+    const co = obj(c, p);
+    const id = str(co.id, `${p}.id`);
+    if (ids.has(id)) fail(p, `duplicate id ${id}`);
+    ids.add(id);
+    str(co.name, `${p}.name`);
+    num(co.age, `${p}.age`, 0, 120);
+    checkPlace(co.region, co.node, p);
+    oneOf(co.cls, CLASSES, `${p}.cls`);
+    oneOf(co.persona, PERSONAS, `${p}.persona`);
+    const st = obj(co.stats, `${p}.stats`);
+    for (const k of STATS) num(st[k], `${p}.stats.${k}`, 1, 20);
+    const dk = obj(co.dark, `${p}.dark`);
+    for (const k of DARK) num(dk[k], `${p}.dark.${k}`, 1, 20);
+    arr(co.motives, `${p}.motives`, 1).forEach((m, j) => oneOf(m, MOTIVES, `${p}.motives[${j}]`));
+    str(co.faith, `${p}.faith`);
+    if (co.role !== null) oneOf(co.role, ROLES, `${p}.role`);
+    num(co.rank, `${p}.rank`, 0, 3);
+    arr(co.tags, `${p}.tags`);
+  });
+  return o as unknown as CampaignSpec;
+}
+
+let cached: Content | null = null;
+
+export function loadContent(): Content {
+  if (cached) return cached;
+  const realms = validateRealms(realmsJson);
+  const personas = validatePersonas(personasJson);
+  const campaign = validateCampaign(campaignJson, realms);
+  const names: Record<string, NameStyle> = {};
+  for (const [i, n] of [vaelNames, corsinNames, strandNames, highlandNames, saltNames].entries()) {
+    const style = validateNameStyle(n, `names[${i}]`);
+    names[style.id] = style;
+  }
+  for (const r of realms) if (!names[r.namingStyle]) fail(`realm ${r.id}`, `unknown naming style ${r.namingStyle}`);
+  const occ = obj(occupationsJson, 'occupations.json');
+  for (const c of CLASSES) arr(occ[c], `occupations.${c}`, 1);
+  cached = { realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
+  return cached;
+}

@@ -1,0 +1,8 @@
+{
+  "_note": "Occupations by class for generated characters. Edit freely.",
+  "destitute": ["day labourer", "beggar", "gleaner", "rag-picker"],
+  "poor": ["dockworker", "farmhand", "weaver", "stonecutter", "net-mender", "carter", "tenant farmer"],
+  "middling": ["smith", "miller", "chandler", "schoolmaster", "midwife", "innkeeper", "scribe"],
+  "wealthy": ["merchant", "shipowner", "landholder", "moneylender"],
+  "elite": ["magistrate", "minor noble", "guildmaster"]
+}

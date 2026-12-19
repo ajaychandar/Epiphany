@@ -1,0 +1,47 @@
+{
+  "_note": "weights: how much each persona cares about each doctrine axis (appeal += weight * axis / 10). needs: weight on each need the faith meets. threshold: exposure needed before this persona listens (complex contagion). riskSens: sensitivity to persecution and family disapproval. costSens: sensitivity to the faith's demands (negative = drawn to costly faiths). fervor: typical commitment once converted. establishment: bonus the established church enjoys with this persona.",
+  "personas": {
+    "seeker": {
+      "label": "Seeker",
+      "weights": { "revelation": 0.35, "secrecy": 0.2, "presence": 0.15, "exclusivity": -0.2, "authority": -0.15, "strictness": -0.1 },
+      "needs": { "meaning": 1.0 },
+      "threshold": 0.03, "riskSens": 0.6, "costSens": 0.4, "fervor": 50, "establishment": 0.0
+    },
+    "struggler": {
+      "label": "Struggler",
+      "weights": { "wealth": -0.2, "afterlife": 0.2, "presence": 0.2, "strictness": -0.25, "ethics": 0.05 },
+      "needs": { "hunger": 1.2, "insecurity": 0.6 },
+      "threshold": 0.06, "riskSens": 0.8, "costSens": 0.8, "fervor": 45, "establishment": 0.3
+    },
+    "skeptic": {
+      "label": "Skeptic",
+      "weights": { "cosmology": -0.3, "presence": -0.3, "revelation": -0.25, "secrecy": -0.25, "authority": -0.2, "exclusivity": -0.2 },
+      "needs": { "meaning": 0.3 },
+      "threshold": 0.2, "riskSens": 0.5, "costSens": 0.5, "fervor": 35, "establishment": 0.1
+    },
+    "traditionalist": {
+      "label": "Traditionalist",
+      "weights": { "cosmology": 0.2, "authority": 0.3, "revelation": -0.3, "exclusivity": 0.1, "strictness": 0.1, "secrecy": -0.1 },
+      "needs": { "insecurity": 0.3 },
+      "threshold": 0.4, "riskSens": 1.0, "costSens": 0.3, "fervor": 65, "establishment": 0.8
+    },
+    "statusSeeker": {
+      "label": "Status-seeker",
+      "weights": { "wealth": 0.3, "state": 0.3, "authority": 0.2, "ethics": 0.2, "secrecy": 0.1 },
+      "needs": { "status": 1.0 },
+      "threshold": 0.3, "riskSens": 1.2, "costSens": 0.5, "fervor": 30, "establishment": 0.5
+    },
+    "zealot": {
+      "label": "Zealot",
+      "weights": { "strictness": 0.3, "exclusivity": 0.3, "ethics": -0.2, "outreach": 0.2, "afterlife": 0.2, "presence": 0.1 },
+      "needs": { "meaning": 0.6 },
+      "threshold": 0.08, "riskSens": 0.2, "costSens": -0.3, "fervor": 85, "establishment": 0.2
+    },
+    "pragmatist": {
+      "label": "Pragmatist",
+      "weights": { "state": 0.3, "strictness": -0.2, "exclusivity": -0.3, "wealth": 0.1 },
+      "needs": { "hunger": 0.3, "status": 0.3 },
+      "threshold": 0.3, "riskSens": 1.0, "costSens": 0.6, "fervor": 25, "establishment": 0.5
+    }
+  }
+}

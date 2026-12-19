@@ -1,0 +1,10 @@
+{
+  "id": "vael",
+  "onsets": ["Ma", "Do", "Te", "I", "Bra", "Ve", "Ho", "Me", "We", "A", "Lo", "Ca", "Ri", "Sa", "Eda", "Ha", "Co", "Ne", "Pe", "Tho"],
+  "middles": ["r", "l", "n", "v", "ss", "dr", "th", "rr", "lw", "nd"],
+  "codas": ["a", "an", "o", "en", "el", "ra", "is", "ow", "in", "et", "ick", "um"],
+  "personPatterns": ["OMC", "OC", "OMC", "OMMC"],
+  "placePatterns": ["OMC", "OC"],
+  "placeSuffixes": ["ford", "mead", "wick", "ton", " Cross", " Hollow", "by", " Green"],
+  "faithPatterns": ["the {word} Circle", "the {word} Vigil", "the Way of {word}"]
+}

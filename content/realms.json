@@ -1,0 +1,653 @@
+{
+  "_note": "All names are placeholders; edit freely. Stub realms have generated rulers and minimal data. classMix order: destitute, poor, middling, wealthy, elite. personaMix order: seeker, struggler, skeptic, traditionalist, statusSeeker, zealot, pragmatist.",
+  "realms": [
+    {
+      "id": "vael",
+      "name": "the Duchy of Vael",
+      "namingStyle": "vael",
+      "tolerance": 0.45,
+      "stub": false,
+      "ruler": "duke",
+      "church": {
+        "id": "ashen",
+        "name": "the Ashen Temple",
+        "memberName": "Templefolk",
+        "colour": "#7a6f66",
+        "doctrine": {
+          "cosmology": 6,
+          "presence": 4,
+          "afterlife": 7,
+          "ethics": -2,
+          "authority": 8,
+          "revelation": -6,
+          "strictness": 4,
+          "exclusivity": 6,
+          "wealth": 3,
+          "state": 8,
+          "outreach": 2,
+          "secrecy": 1
+        },
+        "leader": "aurenne"
+      },
+      "regions": [
+        {
+          "id": "merrow",
+          "name": "Merrow",
+          "terrain": "port",
+          "pop": 60000,
+          "classMix": [
+            0.12,
+            0.38,
+            0.3,
+            0.15,
+            0.05
+          ],
+          "personaMix": [
+            0.16,
+            0.16,
+            0.2,
+            0.12,
+            0.14,
+            0.06,
+            0.16
+          ],
+          "needs": {
+            "hunger": 0.25,
+            "insecurity": 0.35,
+            "meaning": 0.5,
+            "status": 0.5
+          },
+          "nodes": [
+            {
+              "name": "the Docks",
+              "kind": "quarter",
+              "class": "poor"
+            },
+            {
+              "name": "Spice Row",
+              "kind": "quarter",
+              "class": "wealthy"
+            },
+            {
+              "name": "Old Quay",
+              "kind": "quarter",
+              "class": "poor"
+            },
+            {
+              "name": "Chandlers' Hill",
+              "kind": "quarter",
+              "class": "middling"
+            },
+            {
+              "name": "Temple Ward",
+              "kind": "quarter",
+              "class": "middling"
+            },
+            {
+              "name": "Saltgate",
+              "kind": "town",
+              "class": "middling"
+            }
+          ],
+          "trade": [
+            "hollin",
+            "temple-lands",
+            "strand-harbour",
+            "saltreach"
+          ]
+        },
+        {
+          "id": "hollin",
+          "name": "Hollin Reach",
+          "terrain": "farmland",
+          "pop": 120000,
+          "classMix": [
+            0.2,
+            0.45,
+            0.25,
+            0.08,
+            0.02
+          ],
+          "personaMix": [
+            0.1,
+            0.28,
+            0.08,
+            0.24,
+            0.06,
+            0.08,
+            0.16
+          ],
+          "needs": {
+            "hunger": 0.7,
+            "insecurity": 0.6,
+            "meaning": 0.5,
+            "status": 0.2
+          },
+          "nodes": [
+            {
+              "name": "Hollin Cross",
+              "kind": "town",
+              "class": "middling"
+            },
+            {
+              "name": "the Quarry",
+              "kind": "village",
+              "class": "poor"
+            },
+            {
+              "name": "Ashford",
+              "kind": "village",
+              "class": "poor"
+            },
+            {
+              "name": "Wennick",
+              "kind": "village",
+              "class": "poor"
+            },
+            {
+              "name": "Lowmead",
+              "kind": "village",
+              "class": "destitute"
+            },
+            {
+              "name": "Bramble End",
+              "kind": "village",
+              "class": "poor"
+            }
+          ],
+          "trade": [
+            "merrow",
+            "temple-lands",
+            "cairnmoor"
+          ]
+        },
+        {
+          "id": "temple-lands",
+          "name": "the Temple lands",
+          "terrain": "estates",
+          "pop": 20000,
+          "classMix": [
+            0.15,
+            0.5,
+            0.2,
+            0.1,
+            0.05
+          ],
+          "personaMix": [
+            0.06,
+            0.18,
+            0.04,
+            0.42,
+            0.08,
+            0.1,
+            0.12
+          ],
+          "needs": {
+            "hunger": 0.4,
+            "insecurity": 0.3,
+            "meaning": 0.3,
+            "status": 0.2
+          },
+          "nodes": [
+            {
+              "name": "Ashen Close",
+              "kind": "estate",
+              "class": "wealthy"
+            },
+            {
+              "name": "Tithe Farm",
+              "kind": "village",
+              "class": "poor"
+            },
+            {
+              "name": "Cinder Green",
+              "kind": "village",
+              "class": "poor"
+            },
+            {
+              "name": "the Bell Fields",
+              "kind": "village",
+              "class": "poor"
+            }
+          ],
+          "trade": [
+            "merrow",
+            "hollin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "corsin",
+      "name": "the Corsin Empire",
+      "namingStyle": "corsin",
+      "tolerance": 0.3,
+      "stub": true,
+      "ruler": {
+        "title": "Emperor",
+        "cls": "elite"
+      },
+      "church": {
+        "id": "solar",
+        "name": "the Solar Synod",
+        "memberName": "Synodals",
+        "colour": "#b8860b",
+        "doctrine": {
+          "cosmology": 3,
+          "presence": 2,
+          "afterlife": 6,
+          "ethics": 0,
+          "authority": 10,
+          "revelation": -8,
+          "strictness": 5,
+          "exclusivity": 8,
+          "wealth": 5,
+          "state": 10,
+          "outreach": 7,
+          "secrecy": -2
+        }
+      },
+      "regions": [
+        {
+          "id": "corsa",
+          "name": "Corsa",
+          "terrain": "capital",
+          "pop": 150000,
+          "classMix": [
+            0.1,
+            0.35,
+            0.35,
+            0.15,
+            0.05
+          ],
+          "personaMix": [
+            0.1,
+            0.14,
+            0.14,
+            0.2,
+            0.2,
+            0.06,
+            0.16
+          ],
+          "needs": {
+            "hunger": 0.2,
+            "insecurity": 0.3,
+            "meaning": 0.4,
+            "status": 0.6
+          },
+          "nodeCount": 6,
+          "trade": [
+            "ithren",
+            "strand-harbour",
+            "varo"
+          ]
+        },
+        {
+          "id": "ithren",
+          "name": "the Ithren March",
+          "terrain": "frontier",
+          "pop": 70000,
+          "classMix": [
+            0.18,
+            0.45,
+            0.25,
+            0.1,
+            0.02
+          ],
+          "personaMix": [
+            0.1,
+            0.22,
+            0.08,
+            0.26,
+            0.08,
+            0.12,
+            0.14
+          ],
+          "needs": {
+            "hunger": 0.45,
+            "insecurity": 0.6,
+            "meaning": 0.4,
+            "status": 0.3
+          },
+          "nodeCount": 5,
+          "trade": [
+            "corsa",
+            "cairnmoor",
+            "varo"
+          ]
+        },
+        {
+          "id": "varo",
+          "name": "the Varo Fields",
+          "terrain": "farmland",
+          "pop": 100000,
+          "classMix": [
+            0.16,
+            0.48,
+            0.26,
+            0.08,
+            0.02
+          ],
+          "personaMix": [
+            0.08,
+            0.24,
+            0.08,
+            0.3,
+            0.08,
+            0.08,
+            0.14
+          ],
+          "needs": {
+            "hunger": 0.4,
+            "insecurity": 0.4,
+            "meaning": 0.35,
+            "status": 0.25
+          },
+          "nodeCount": 5,
+          "trade": [
+            "corsa",
+            "ithren"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "strand",
+      "name": "the Free Cities of the Strand",
+      "namingStyle": "strand",
+      "tolerance": 0.75,
+      "stub": true,
+      "ruler": {
+        "title": "First Factor",
+        "cls": "wealthy"
+      },
+      "church": {
+        "id": "lantern",
+        "name": "the Lantern Communion",
+        "memberName": "Lanterners",
+        "colour": "#2f6f8f",
+        "doctrine": {
+          "cosmology": 2,
+          "presence": -2,
+          "afterlife": 2,
+          "ethics": 5,
+          "authority": 2,
+          "revelation": -2,
+          "strictness": -3,
+          "exclusivity": -2,
+          "wealth": 7,
+          "state": 3,
+          "outreach": 1,
+          "secrecy": -3
+        }
+      },
+      "regions": [
+        {
+          "id": "strand-harbour",
+          "name": "Strand Harbour",
+          "terrain": "port",
+          "pop": 90000,
+          "classMix": [
+            0.08,
+            0.32,
+            0.35,
+            0.18,
+            0.07
+          ],
+          "personaMix": [
+            0.16,
+            0.12,
+            0.24,
+            0.08,
+            0.18,
+            0.04,
+            0.18
+          ],
+          "needs": {
+            "hunger": 0.15,
+            "insecurity": 0.25,
+            "meaning": 0.55,
+            "status": 0.6
+          },
+          "nodeCount": 5,
+          "trade": [
+            "merrow",
+            "corsa",
+            "pellis"
+          ]
+        },
+        {
+          "id": "pellis",
+          "name": "Pellis",
+          "terrain": "port",
+          "pop": 50000,
+          "classMix": [
+            0.1,
+            0.36,
+            0.34,
+            0.15,
+            0.05
+          ],
+          "personaMix": [
+            0.16,
+            0.14,
+            0.22,
+            0.1,
+            0.16,
+            0.05,
+            0.17
+          ],
+          "needs": {
+            "hunger": 0.2,
+            "insecurity": 0.3,
+            "meaning": 0.5,
+            "status": 0.5
+          },
+          "nodeCount": 4,
+          "trade": [
+            "strand-harbour",
+            "gull-isles"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "highlands",
+      "name": "the Highland Clans",
+      "namingStyle": "highland",
+      "tolerance": 0.55,
+      "stub": true,
+      "ruler": {
+        "title": "High Chief",
+        "cls": "elite"
+      },
+      "church": {
+        "id": "cairn",
+        "name": "the Cairn Rites",
+        "memberName": "Cairnfolk",
+        "colour": "#556b2f",
+        "doctrine": {
+          "cosmology": 8,
+          "presence": 5,
+          "afterlife": 4,
+          "ethics": 1,
+          "authority": 3,
+          "revelation": 0,
+          "strictness": 3,
+          "exclusivity": 2,
+          "wealth": -1,
+          "state": 4,
+          "outreach": -6,
+          "secrecy": 2
+        }
+      },
+      "regions": [
+        {
+          "id": "cairnmoor",
+          "name": "Cairnmoor",
+          "terrain": "hills",
+          "pop": 40000,
+          "classMix": [
+            0.15,
+            0.5,
+            0.25,
+            0.08,
+            0.02
+          ],
+          "personaMix": [
+            0.06,
+            0.2,
+            0.06,
+            0.38,
+            0.08,
+            0.12,
+            0.1
+          ],
+          "needs": {
+            "hunger": 0.5,
+            "insecurity": 0.5,
+            "meaning": 0.3,
+            "status": 0.3
+          },
+          "nodeCount": 5,
+          "trade": [
+            "hollin",
+            "ithren",
+            "drumhallow"
+          ]
+        },
+        {
+          "id": "drumhallow",
+          "name": "Drumhallow",
+          "terrain": "mountains",
+          "pop": 25000,
+          "classMix": [
+            0.18,
+            0.52,
+            0.22,
+            0.06,
+            0.02
+          ],
+          "personaMix": [
+            0.05,
+            0.2,
+            0.05,
+            0.42,
+            0.06,
+            0.14,
+            0.08
+          ],
+          "needs": {
+            "hunger": 0.55,
+            "insecurity": 0.5,
+            "meaning": 0.3,
+            "status": 0.25
+          },
+          "nodeCount": 4,
+          "trade": [
+            "cairnmoor"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "saltcoast",
+      "name": "the Salt Coast",
+      "namingStyle": "salt",
+      "tolerance": 0.6,
+      "stub": true,
+      "ruler": {
+        "title": "Pirate-King",
+        "cls": "elite"
+      },
+      "church": {
+        "id": "drowned",
+        "name": "the Drowned Saints",
+        "memberName": "Saint-keepers",
+        "colour": "#4b5d67",
+        "doctrine": {
+          "cosmology": 5,
+          "presence": 6,
+          "afterlife": 3,
+          "ethics": 3,
+          "authority": 1,
+          "revelation": 3,
+          "strictness": -2,
+          "exclusivity": -3,
+          "wealth": 0,
+          "state": -2,
+          "outreach": -2,
+          "secrecy": 3
+        }
+      },
+      "regions": [
+        {
+          "id": "saltreach",
+          "name": "Saltreach",
+          "terrain": "coast",
+          "pop": 45000,
+          "classMix": [
+            0.3,
+            0.45,
+            0.17,
+            0.06,
+            0.02
+          ],
+          "personaMix": [
+            0.12,
+            0.3,
+            0.08,
+            0.12,
+            0.08,
+            0.14,
+            0.16
+          ],
+          "needs": {
+            "hunger": 0.65,
+            "insecurity": 0.7,
+            "meaning": 0.5,
+            "status": 0.3
+          },
+          "nodeCount": 5,
+          "trade": [
+            "merrow",
+            "gull-isles"
+          ]
+        },
+        {
+          "id": "gull-isles",
+          "name": "the Gull Isles",
+          "terrain": "islands",
+          "pop": 20000,
+          "classMix": [
+            0.32,
+            0.45,
+            0.15,
+            0.06,
+            0.02
+          ],
+          "personaMix": [
+            0.12,
+            0.3,
+            0.06,
+            0.16,
+            0.06,
+            0.16,
+            0.14
+          ],
+          "needs": {
+            "hunger": 0.6,
+            "insecurity": 0.7,
+            "meaning": 0.5,
+            "status": 0.3
+          },
+          "nodeCount": 4,
+          "trade": [
+            "saltreach",
+            "pellis"
+          ]
+        }
+      ]
+    }
+  ]
+}

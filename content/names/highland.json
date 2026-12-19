@@ -1,0 +1,10 @@
+{
+  "id": "highland",
+  "onsets": ["Dru", "Ca", "Mo", "Fi", "Ea", "Gor", "Bri", "Ai", "Cu", "Tor", "Ul", "Ken"],
+  "middles": ["rr", "dh", "gh", "nn", "ch", "lb", "rn"],
+  "codas": ["a", "ach", "an", "ie", "ail", "or", "eth", "ag", "inn"],
+  "personPatterns": ["OMC", "OC"],
+  "placePatterns": ["OMC", "OC"],
+  "placeSuffixes": ["more", "dun", " Cairn", "loch", "hallow"],
+  "faithPatterns": ["the {word} Kin", "the Hearth of {word}"]
+}

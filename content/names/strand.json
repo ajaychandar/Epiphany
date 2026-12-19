@@ -1,0 +1,10 @@
+{
+  "id": "strand",
+  "onsets": ["Pe", "Ste", "Jo", "Mar", "Ge", "Wi", "Ha", "Ro", "Ber", "Lie", "Ka", "Fen"],
+  "middles": ["ll", "nn", "rt", "s", "th", "rk", "lv"],
+  "codas": ["is", "e", "en", "ijn", "er", "a", "et", "ke", "olt"],
+  "personPatterns": ["OMC", "OC"],
+  "placePatterns": ["OMC", "OC"],
+  "placeSuffixes": ["haven", "dam", " Quay", "gate", "mark"],
+  "faithPatterns": ["the {word} Fellowship", "the {word} Compact"]
+}

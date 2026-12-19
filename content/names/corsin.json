@@ -1,0 +1,10 @@
+{
+  "id": "corsin",
+  "onsets": ["Cor", "Va", "Ith", "Ma", "Lu", "Se", "Ta", "Ae", "Ser", "Dru", "Ves", "Ca", "Pol", "Ju"],
+  "middles": ["ri", "ta", "le", "vi", "ss", "nt", "ll", "rc"],
+  "codas": ["us", "a", "ia", "ius", "ar", "ex", "o", "ine", "an", "um"],
+  "personPatterns": ["OMC", "OC", "OMMC"],
+  "placePatterns": ["OMC", "OC"],
+  "placeSuffixes": ["", "", " Magna", "ium", " Castra"],
+  "faithPatterns": ["the Order of {word}", "the {word} Rite"]
+}

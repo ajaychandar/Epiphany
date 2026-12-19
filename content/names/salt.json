@@ -1,0 +1,10 @@
+{
+  "id": "salt",
+  "onsets": ["Sa", "Gu", "Ke", "Ro", "Ny", "Ba", "Ti", "Ze", "Qua", "Ma", "Os"],
+  "middles": ["lt", "ss", "k", "rr", "sh", "nk", "v"],
+  "codas": ["a", "o", "ek", "ar", "y", "esh", "ul", "it", "ane"],
+  "personPatterns": ["OMC", "OC", "OC"],
+  "placePatterns": ["OMC", "OC"],
+  "placeSuffixes": ["reach", " Rock", "mouth", " Spit", "hold"],
+  "faithPatterns": ["the {word} Tide", "the Brothers of {word}"]
+}
