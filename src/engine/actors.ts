@@ -43,8 +43,9 @@ function membersInRealm(s: GameState, realm: Realm, faithId: string): Character[
 export function heatTarget(s: GameState, realm: Realm, faithId: string): number {
   const faith = s.faiths.find((f) => f.id === faithId)!;
   const { followers, pop } = realmFollowersPop(s, realm, faithId);
-  const visiblePct = (100 * followers) / Math.max(1, pop);
-  const threat = 100 * (1 - Math.exp((-visiblePct * publicness(faith)) / 3)) * (1.4 - realm.tolerance);
+  const lowProfile = (realm.lowProfileUntil[faithId] ?? -1) >= s.year;
+  const visiblePct = ((100 * followers) / Math.max(1, pop)) * (lowProfile ? 0.5 : 1);
+  const threat = 100 * (1 - Math.exp((-visiblePct * publicness(faith)) / 4.5)) * (1.4 - realm.tolerance);
   // Persecuting a large minority is costly (unrest, lost taxes): past ~8% of the realm the
   // ruler's appetite falls, unless the ruler is cruel. Scaffolding for the utility AI.
   const ruler = charById(s, realm.rulerId);

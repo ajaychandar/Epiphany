@@ -142,6 +142,8 @@ export interface Realm {
   tolerance: number;
   /** Heat toward each movement faith, 0..100. */
   heat: Record<string, number>;
+  /** Year until which each movement keeps a low profile here (halves visibility, no preaching). */
+  lowProfileUntil: Record<string, number>;
   stub: boolean;
 }
 

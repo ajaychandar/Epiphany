@@ -129,6 +129,7 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       const r = check(rng, leader ? statMod(leader.stats.cun) : 0, 10);
       const drop = clamp(8 + r.margin / 2, 4, 15);
       realm.heat[faith.id] = clamp((realm.heat[faith.id] ?? 0) - drop, 0, 100);
+      realm.lowProfileUntil[faith.id] = s.year + 1;
       for (const reg of s.regions)
         if (reg.realmId === realm.id)
           for (const id of reg.nodeIds) {

@@ -21,7 +21,7 @@ import {
 } from './state';
 
 export const GROWTH = {
-  rateIn: 0.35,
+  rateIn: 0.25,
   rateOut: 0.25,
   /** Steepness of the threshold response. */
   steep: 30,
@@ -32,7 +32,7 @@ export const GROWTH = {
   inflHi: 0.15,
   seekerChurn: 0.03,
   /** Members inside a cell are its loudest voices. */
-  ownWeight: 2.5,
+  ownWeight: 2.0,
 };
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
@@ -62,14 +62,15 @@ export function applyRoles(ctx: Ctx, faith: Faith) {
   const { s } = ctx;
   for (const c of activeMembers(s, faith.id)) {
     const node = nodeById(s, c.nodeId);
-    if (c.role === 'founder' || c.role === 'preacher') {
+    const quiet = (realmOfNode(s, node).lowProfileUntil[faith.id] ?? -1) >= s.year;
+    if ((c.role === 'founder' || c.role === 'preacher') && !quiet) {
       const p = 0.01 + c.stats.cha * 0.004;
       node.preach[faith.id] = (node.preach[faith.id] ?? 0) + p;
       for (const nb of neighbours(s, node.id))
         if (nb.node.regionId === node.regionId) nb.node.preach[faith.id] = (nb.node.preach[faith.id] ?? 0) + p * 0.35;
       // Preaching is seen.
       const realm = realmOfNode(s, node);
-      realm.heat[faith.id] = clamp((realm.heat[faith.id] ?? 0) + 0.6 * publicness(faith), 0, 100);
+      realm.heat[faith.id] = clamp((realm.heat[faith.id] ?? 0) + 0.3 * publicness(faith), 0, 100);
     } else if (c.role === 'healer') {
       node.relief[faith.id] = clamp((node.relief[faith.id] ?? 0) + c.stats.emp / 50, 0, 1);
     } else if (c.role === 'recruiter') {

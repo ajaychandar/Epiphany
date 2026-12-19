@@ -140,6 +140,7 @@ export function createGame(opts: NewGameOptions): GameState {
       namingStyle: rs.namingStyle,
       tolerance: rs.tolerance,
       heat: {},
+      lowProfileUntil: {},
       stub: rs.stub,
     };
     s.realms.push(realm);

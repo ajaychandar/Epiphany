@@ -1,0 +1,142 @@
+{
+  "_note": "Chronicle templates. Keys are event kinds, or kind.subkind. Each key holds variants; one is chosen by the seeded text RNG. Slots: {who} {victim} {by} {prev} {where} {region} {realm} {church} {faith} {members} and any data field such as {count}, {years}, {age}, {cause}, {trait}, {amount}, {share}, {size}, {heat}.",
+  "founding": [
+    "{who} gathers the first of {faith} in secret: some {followers} souls who have heard the call.",
+    "In the year of the warrant, {who} founds {faith}. {followers} people answer."
+  ],
+  "growth": [
+    "{faith} takes root in {where}: some {count} now keep the Vigil there.",
+    "Word spreads through {where}; {count} have joined {faith}.",
+    "In {where}, {count} people now call themselves {members}."
+  ],
+  "heat.40": [
+    "Agents of {realm} begin asking questions about {faith}.",
+    "Investigators from {realm} are seen at the markets, asking after the {members}."
+  ],
+  "heat.70": [
+    "{realm} cracks down on {faith}. Doors are broken in at night.",
+    "The order goes out across {realm}: the {members} are to be rounded up."
+  ],
+  "heat.90": [
+    "A purge begins in {realm}. The {members} are hunted openly.",
+    "{realm} turns to fire and rope. Being one of the {members} is now a death sentence."
+  ],
+  "investigate": [
+    "The authorities of {realm} have learned the name of {who}.",
+    "An informer in {realm} gives up {who}'s name."
+  ],
+  "arrest": [
+    "{who} is seized and thrown in prison for {years} years.",
+    "Soldiers take {who} in the night. The sentence: {years} years.",
+    "{who} is arrested and chained; {years} years, the magistrate says."
+  ],
+  "release": [
+    "{who} walks free from prison, thinner and quieter.",
+    "The prison gates open for {who}."
+  ],
+  "martyr": [
+    "{who} is executed. {members} whisper the name at every Vigil.",
+    "{who} dies on the scaffold without recanting. The faithful harden."
+  ],
+  "death": [
+    "{who} dies of {cause}, aged {age}.",
+    "{who} is gone: {cause} took them at {age}.",
+    "At {age}, {who} succumbs to {cause}."
+  ],
+  "betrayal.inform": [
+    "{who} goes to the authorities of {realm} by night and names {victim}.",
+    "{who} sells what they know to {realm}. {victim} is now a marked name."
+  ],
+  "betrayal.embezzle": [
+    "{who} is caught with a hand in the treasury: {amount} coin gone. They are cast out.",
+    "The accounts do not lie: {who} has stolen {amount} coin, and leaves in disgrace."
+  ],
+  "betrayal.embezzleHidden": [
+    "The treasury is {amount} coin lighter than it should be. No one can say why.",
+    "Coin goes missing: {amount} of it. The ledgers are tidy; the chest is not."
+  ],
+  "betrayal.defect": [
+    "{who} returns to {church}, taking a few of the faithful along.",
+    "{who} kneels again before {church}. Some of {where}'s {members} follow."
+  ],
+  "betrayal.heresy": [
+    "{who} breaks with {faith}, preaching a teaching of their own. About {share}% of the faithful in {where} go with them.",
+    "Heresy: {who} declares a new revelation and walks out, with {share}% of {where}'s {members}."
+  ],
+  "betrayal.coup.won": [
+    "{who} turns the inner circle against {victim} and takes the leadership.",
+    "In a stormy meeting, {who} unseats {victim}. {faith} has a new master."
+  ],
+  "betrayal.coup.failed": [
+    "{who} tries to unseat {victim} and fails, leaving in fury.",
+    "{who}'s bid for the leadership collapses; {victim} holds, and {who} is driven out."
+  ],
+  "betrayal.coup.seized": [
+    "With the leader gone, {who} seizes the leadership before anyone can object."
+  ],
+  "hint": [
+    "{who} seems {trait}.",
+    "Something about {who} strikes those close to them as {trait}."
+  ],
+  "reveal": [
+    "There is no doubt now: {who} is {trait}.",
+    "Years at their side make it plain: {who} is deeply {trait}."
+  ],
+  "newCharacter": [
+    "A new voice rises among the {members} of {where}: {who}.",
+    "{who}, a convert from {where}, stands out from the rest.",
+    "In {where}, people start to listen to {who}."
+  ],
+  "succession": [
+    "{who} succeeds {prev} as leader of {faith}.",
+    "The leadership passes to {who}."
+  ],
+  "succession.ruler": [
+    "{prev} is dead; {who} now rules {realm}."
+  ],
+  "succession.church": [
+    "{who} takes the place of {prev} at the head of the church."
+  ],
+  "loyaltyWarning": [
+    "{who} has been quiet at the Vigil lately.",
+    "{who} grumbles about how things are run.",
+    "{who} keeps their own counsel these days."
+  ],
+  "bribe": [
+    "A messenger from {by} is seen leaving {who}'s door.",
+    "Rumour has it that {by} has made {who} an offer."
+  ],
+  "action.preach.triumph": [
+    "{who} preaches in {where}, and the crowd is spellbound.",
+    "{who}'s words in {where} move even the doubters."
+  ],
+  "action.preach.success": [
+    "{who} preaches in {where} and is heard.",
+    "{who} speaks to the people of {where}."
+  ],
+  "action.preach.partial": [
+    "{who} preaches in {where}, but too many ears are listening.",
+    "{who} draws a crowd in {where}, and the wrong kind of attention."
+  ],
+  "action.preach.failure": [
+    "{who}'s preaching in {where} falls flat, and is noticed.",
+    "In {where}, {who} is jeered and reported."
+  ],
+  "action.alms": [
+    "Bread and coin go out across {region}.",
+    "The {members} feed the hungry of {region}."
+  ],
+  "action.lieLow": [
+    "The {members} of {realm} go quiet; the Vigil moves deeper into the dark.",
+    "Orders go out in {realm}: no gatherings, no names."
+  ],
+  "action.reward.rank": ["{who} is raised to a higher circle."],
+  "action.reward.coin": ["{who} receives a gift of coin."],
+  "action.reward.protection": ["{who} is promised the faith's protection."],
+  "action.reward.voice": ["{who} is given a voice in matters of doctrine."],
+  "action.move": [
+    "{who} sets out for {where}.",
+    "{who} takes the road to {where}."
+  ],
+  "gameOver": ["The chronicle ends. {reason}"]
+}

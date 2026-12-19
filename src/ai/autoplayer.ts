@@ -1,0 +1,108 @@
+// A simple heuristic player for headless runs and "auto-play" in the UI.
+// It is deliberately ordinary: it reacts to Heat, rewards wavering lieutenants,
+// gives alms where hunger is high, and otherwise preaches where the faith is
+// close to tipping. Its randomness comes from its own stream so it never
+// perturbs the simulation's RNG.
+
+import { actionError, ALMS_COST, type PlayerAction } from '../engine/actions';
+import { loyaltyOf } from '../engine/characters';
+import { exposure } from '../engine/growth';
+import { Rng } from '../engine/rng';
+import {
+  activeMembers,
+  heatOf,
+  nodeById,
+  nodeShare,
+  playerFaith,
+  realmOfNode,
+  regionById,
+  type Character,
+  type GameState,
+  type Role,
+} from '../engine/state';
+
+function bestRole(c: Character): Role {
+  if (c.stats.cha >= 13) return 'preacher';
+  if (c.stats.emp >= 14) return 'healer';
+  if (c.stats.int + c.stats.cun >= 26) return 'organiser';
+  return 'recruiter';
+}
+
+export interface AutoplayStyle {
+  /** 0 = cautious, 1 = bold (preaches through Heat). */
+  boldness: number;
+}
+
+export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 }): PlayerAction[] {
+  const rng = Rng.derive(s.seed, `autoplay:${s.year}`);
+  const faith = playerFaith(s);
+  const members = activeMembers(s, faith.id);
+  const free: PlayerAction[] = [];
+  for (const c of members) if (c.role === null && c.id !== faith.leaderId) free.push({ type: 'assign', charId: c.id, role: bestRole(c) });
+
+  const options: { a: PlayerAction; score: number }[] = [];
+  // Lie low where Heat is dangerous.
+  for (const r of s.realms) {
+    const h = heatOf(s, r.id);
+    if (h >= 55 && members.some((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === r.id))
+      options.push({ a: { type: 'lieLow', realmId: r.id }, score: (h - 50) / 10 - style.boldness * 2 + rng.next() });
+  }
+  // Shore up wavering lieutenants.
+  for (const c of members) {
+    if (c.id === faith.leaderId) continue;
+    const l = loyaltyOf(c);
+    if (l < 8 && (c.rank >= 1 || c.role)) {
+      const kind = c.rank < 2 ? 'rank' : s.coin >= 10 ? 'coin' : 'voice';
+      options.push({ a: { type: 'reward', charId: c.id, kind }, score: (8 - l) / 6 + rng.next() });
+    }
+  }
+  // Alms in hungry regions with members.
+  if (s.coin >= ALMS_COST + 10) {
+    for (const reg of s.regions) {
+      const nodes = reg.nodeIds.map((id) => nodeById(s, id));
+      const share = nodes.reduce((a, n) => a + nodeShare(n, faith.id) * n.pop, 0);
+      if (share < 20) continue;
+      const hunger = nodes.reduce((a, n) => a + n.needs.hunger, 0) / nodes.length;
+      options.push({ a: { type: 'alms', regionId: reg.id }, score: hunger * 2 + rng.next() });
+    }
+  }
+  // Preach: each speaker picks the reachable node closest to tipping.
+  const speakers = members.filter((c) => c.stats.cha >= 11).sort((a, b) => b.stats.cha - a.stats.cha).slice(0, 3);
+  for (const c of speakers) {
+    const region = regionById(s, c.regionId);
+    const reach = [region.id, ...region.trade];
+    let best: { id: string; v: number } | null = null;
+    for (const rid of reach)
+      for (const id of regionById(s, rid).nodeIds) {
+        const n = nodeById(s, id);
+        const share = nodeShare(n, faith.id);
+        const v = exposure(s, n, faith.id) * (1 - share) + (share === 0 && rid !== region.id ? 0.02 : 0) + rng.next() * 0.03;
+        if (!best || v > best.v) best = { id, v };
+      }
+    if (best) {
+      const heat = heatOf(s, realmOfNode(s, nodeById(s, best.id)).id);
+      options.push({ a: { type: 'preach', charId: c.id, nodeId: best.id }, score: 1 + c.stats.cha / 10 - (heat / 40) * (1 - style.boldness) + rng.next() });
+    }
+  }
+  // Now and then, send someone down a trade route to an empty region.
+  if (rng.chance(0.15) && members.length > 3) {
+    const c = rng.pick(members.filter((m) => m.id !== faith.leaderId));
+    const region = regionById(s, c.regionId);
+    const empty = region.trade.filter((rid) => regionById(s, rid).nodeIds.every((id) => nodeShare(nodeById(s, id), faith.id) === 0));
+    if (empty.length) options.push({ a: { type: 'move', charId: c.id, nodeId: regionById(s, rng.pick(empty)).nodeIds[0] }, score: 1.5 + rng.next() });
+  }
+
+  options.sort((a, b) => b.score - a.score);
+  const chosen: PlayerAction[] = [];
+  const usedChars = new Set<string>();
+  for (const o of options) {
+    if (chosen.length >= 2) break;
+    if (actionError(s, o.a)) continue;
+    const who = 'charId' in o.a ? o.a.charId : undefined;
+    if (who && usedChars.has(who)) continue;
+    if (chosen.some((c) => c.type === o.a.type && c.type === 'lieLow')) continue;
+    if (who) usedChars.add(who);
+    chosen.push(o.a);
+  }
+  return [...free, ...chosen];
+}

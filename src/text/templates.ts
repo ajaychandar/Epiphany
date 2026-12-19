@@ -1,0 +1,79 @@
+// Fills content/text templates from simulation events. Entity names become
+// link tokens [[id|Name]] that the UI makes tappable. Text is rendered once,
+// when the event happens, so a later rename only affects later entries.
+
+import chronicle from '../../content/text/chronicle.json';
+import { Rng } from '../engine/rng';
+import { charById, type GameState, type SimEvent } from '../engine/state';
+
+const TEMPLATES = chronicle as unknown as Record<string, string[]>;
+for (const [k, v] of Object.entries(TEMPLATES))
+  if (!k.startsWith('_') && (!Array.isArray(v) || v.some((x) => typeof x !== 'string')))
+    throw new Error(`content/text/chronicle.json: ${k} must be a list of strings`);
+
+function keysFor(ev: SimEvent): string[] {
+  const d = ev.data;
+  const keys: string[] = [];
+  if (ev.kind === 'heat') keys.push(`heat.${d.level}`);
+  if (ev.kind === 'betrayal' && d.kind === 'coup') keys.push(`betrayal.coup.${d.result}`);
+  if (ev.kind === 'betrayal') keys.push(`betrayal.${d.kind}`);
+  if (ev.kind === 'succession' && d.ruler) keys.push('succession.ruler');
+  if (ev.kind === 'succession' && d.church) keys.push('succession.church');
+  if (ev.kind === 'action') {
+    keys.push(`action.${d.action}.${d.kind ?? d.band}`, `action.${d.action}.${d.band}`, `action.${d.action}`);
+  }
+  keys.push(ev.kind);
+  return keys;
+}
+
+const link = (id: string, name: string) => `[[${id}|${name}]]`;
+
+function slotValue(s: GameState, ev: SimEvent, slot: string): string | undefined {
+  const refs = ev.refs ?? {};
+  const pf = s.faiths.find((f) => f.isPlayer)!;
+  switch (slot) {
+    case 'faith':
+      return link(`faith:${pf.id}`, pf.name);
+    case 'members':
+      return pf.memberName;
+    case 'church': {
+      const f = s.faiths.find((x) => x.id === refs.church) ?? s.faiths.find((x) => x.id === s.realms[0].churchId);
+      return f ? link(`faith:${f.id}`, f.name) : 'the church';
+    }
+    case 'where': {
+      const n = s.nodes.find((x) => x.id === refs.where);
+      return n ? link(`region:${n.regionId}`, n.name) : undefined;
+    }
+    case 'region': {
+      const r = s.regions.find((x) => x.id === refs.region);
+      return r ? link(`region:${r.id}`, r.name) : undefined;
+    }
+    case 'realm': {
+      const r = s.realms.find((x) => x.id === refs.realm);
+      return r ? link(`realm:${r.id}`, r.name) : undefined;
+    }
+  }
+  if (refs[slot]) {
+    const c = charById(s, refs[slot]);
+    if (c) return link(`char:${c.id}`, c.name);
+  }
+  const v = ev.data[slot];
+  return v === undefined ? undefined : String(v);
+}
+
+export function renderEvent(s: GameState, ev: SimEvent, rng?: Rng): string {
+  const r = rng ?? new Rng(s.textRng);
+  for (const key of keysFor(ev)) {
+    const variants = TEMPLATES[key];
+    if (!variants?.length) continue;
+    const t = r.pick(variants);
+    const out = t.replace(/\{(\w+)\}/g, (m, slot: string) => slotValue(s, ev, slot) ?? m);
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }
+  return `[${ev.kind}]`;
+}
+
+/** Strip link tokens for plain-text export. */
+export function plain(text: string): string {
+  return text.replace(/\[\[[^|\]]*\|([^\]]*)\]\]/g, '$1');
+}
