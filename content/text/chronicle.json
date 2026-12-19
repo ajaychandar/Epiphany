@@ -352,5 +352,9 @@
   "succession.anointed": [
     "{who}, the anointed heir, takes up the leadership of {faith} as was promised.",
     "As {prev} foretold, {who} now leads {faith}."
+  ],
+  "treasury.neglect": [
+    "The treasury cannot cover the work of the faith. Gatherings lapse; the {members} notice.",
+    "There is no coin for lamps, bread or travel. In meeting after meeting, the {members} sit in the dark."
   ]
 }

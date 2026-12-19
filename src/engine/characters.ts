@@ -33,6 +33,7 @@ import {
   type Persona,
   type StatName,
   type Stats,
+  coinFlow,
 } from './state';
 
 // ---------------------------------------------------------------- generation
@@ -362,8 +363,7 @@ export function betray(ctx: Ctx, c: Character, kind: BetrayalKind, opening: stri
       break;
     }
     case 'embezzle': {
-      const amount = Math.min(s.coin, Math.round(c.stats.cun * 1.5 + rng.int(0, 10)));
-      s.coin -= amount;
+      const amount = -coinFlow(s, 'theft', -Math.round(c.stats.cun * 1.5 + rng.int(0, 10)));
       // Discovery depends on whether anyone with an eye for accounts is watching.
       const watchers = activeMembers(s, faith.id).filter((o) => o.role === 'organiser' || o.role === 'spymaster');
       const best = watchers.reduce((m, o) => Math.max(m, o.stats.cun), 6);

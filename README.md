@@ -19,6 +19,10 @@ Headless flags: `--path endurance|dominance|patronage|influence|fidelity|mixed`,
 
 Playtest build: every push to the development branch is built by `.github/workflows/pages.yml` and published to the `gh-pages` branch. Turn it on once in the repository's Settings → Pages → "Deploy from a branch" → `gh-pages` / root; the game is then at https://ajaychandar.github.io/Epiphany/.
 
+## Economy
+
+`src/engine/economy.ts`. Members give by their means, the faith's strictness and their fervor, but the treasury only collects from as many followers as organisers and institutions can reach; past that, growth brings in less and less. A bigger faith costs more to keep (care of the flock per 1,000 followers, stipends for people in roles; unpaid, fervor and goodwill suffer). Alms scale with the region, retreats with the flock, gifts at court with the favour already won. Hoards above 200 coin leak, and rulers levy a rich faith harder. "Give everything" multiplies tithes. Every coin change goes through `coinFlow`, and the Faith tab shows last year's accounts.
+
 ## Control (after Janja Lalich)
 
 Practices (`content/practices.json`) add points to the four dimensions Lalich uses to describe high-control groups in *Bounded Choice* (2004): charismatic authority, transcendent belief, systems of control and systems of influence. Their total is the faith's Control. It holds members (exit costs), raises fervor and deters betrayal, but outsiders recoil, rulers see a cult, members carry hidden Strain, the loyalty you see becomes performed, and ex-members testify. Heavy strain plus a shock (the leader's death, a testimony, terror) breaks into an exodus. Hearing grievances and abandoning practices let the pressure out at the cost of some departures.

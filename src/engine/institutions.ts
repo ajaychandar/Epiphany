@@ -18,6 +18,7 @@ import {
   type GameState,
   type Institution,
   type InstitutionType,
+  coinFlow,
 } from './state';
 
 export const MIN_FOLLOWERS_TO_BUILD = 50;
@@ -79,7 +80,7 @@ function pickStaff(s: GameState, inst: Institution, content: Content): string | 
 export function build(ctx: Ctx, faithId: string, type: InstitutionType, regionId: string, staffId?: string): Institution | null {
   const { s, content } = ctx;
   if (buildError(s, content, faithId, type, regionId)) return null;
-  s.coin -= content.institutions[type].cost;
+  coinFlow(s, 'building', -content.institutions[type].cost);
   const inst: Institution = { id: `i${s.counters.nextId++}`, type, regionId, faithId, staffId: staffId ?? null, stability: 70, builtYear: s.year };
   inst.staffId ??= pickStaff(s, inst, content);
   s.institutions.push(inst);
@@ -97,7 +98,7 @@ export function institutionsStep(ctx: Ctx): number {
     let delta = 8;
     // Upkeep.
     if (s.coin >= spec.upkeep) {
-      s.coin -= spec.upkeep;
+      coinFlow(s, 'upkeep', -spec.upkeep);
       paid += spec.upkeep;
     } else delta -= 25;
     // Staff.

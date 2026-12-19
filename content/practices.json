@@ -1,5 +1,5 @@
 {
-  "_note": "Practices. The control model follows Janja Lalich's 'bounded choice' framework (Bounded Choice, 2004): a group's grip comes from four interlocking dimensions, charismatic authority, a transcendent belief system, systems of control and systems of influence. Each practice adds points to those dimensions (dims). The total is the faith's Control (0-100, see src/engine/control.ts): it makes leaving costly and fervor high, but it builds hidden strain, masks real loyalty, and turns leavers into witnesses. Fields: cost = coin to adopt; upkeep = coin per year; minFervor = faith fervor needed before members will accept it; fervor = change to member fervor target; heat = Heat per year in realms where the faith is present; appeal = per-persona appeal change; preach = extra preaching pressure in every node with members; strain = hidden strain per year (negative relieves it); exitCost = share of would-be leavers who stay anyway; surveillance = how much better the leadership sees (and deters) betrayal; kinCut = how much members' ties to outsiders are cut (slows growth along kin and neighbour links); income = coin per year per 1,000 followers; leaderBond = how much the faith runs on the leader's person; zeal = chance-weight of members doing something extreme for the cause; bitterness = how hard leavers speak against the faith.",
+  "_note": "Practices. The control model follows Janja Lalich's 'bounded choice' framework (Bounded Choice, 2004): a group's grip comes from four interlocking dimensions, charismatic authority, a transcendent belief system, systems of control and systems of influence. Each practice adds points to those dimensions (dims). The total is the faith's Control (0-100, see src/engine/control.ts): it makes leaving costly and fervor high, but it builds hidden strain, masks real loyalty, and turns leavers into witnesses. Fields: cost = coin to adopt; upkeep = coin per year; minFervor = faith fervor needed before members will accept it; fervor = change to member fervor target; heat = Heat per year in realms where the faith is present; appeal = per-persona appeal change; preach = extra preaching pressure in every node with members; strain = hidden strain per year (negative relieves it); exitCost = share of would-be leavers who stay anyway; surveillance = how much better the leadership sees (and deters) betrayal; kinCut = how much members' ties to outsiders are cut (slows growth along kin and neighbour links); income = extra share of tithes (0.8 = members give 80% more); leaderBond = how much the faith runs on the leader's person; zeal = chance-weight of members doing something extreme for the cause; bitterness = how hard leavers speak against the faith.",
   "practices": {
     "vigil": {
       "label": "The Vigil",
@@ -83,7 +83,7 @@
       "desc": "Members hand over their wages and goods. Rich coffers, poor members.",
       "dims": { "control": 7 },
       "cost": 0, "upkeep": 0, "minFervor": 35,
-      "strain": 2.5, "income": 6, "exitCost": 0.08,
+      "strain": 2.5, "income": 0.8, "exitCost": 0.08,
       "appeal": { "struggler": -0.2, "statusSeeker": -0.3 }
     },
     "severTies": {

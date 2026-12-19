@@ -16,7 +16,7 @@ import { ACTIONS_PER_YEAR, isFree, resolveAction, type PlayerAction } from './ac
 import { charactersStep } from './characters';
 import { loadContent } from './content';
 import { newScratch, type Ctx } from './ctx';
-import { treasuryStep } from './faith';
+import { treasuryStep } from './economy';
 import { newConvertsStep, replaceDeadPowers, successionStep } from './generations';
 import { spreadStep } from './growth';
 import { controlProfile } from './control';
@@ -59,6 +59,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   if (s.outcome) return [];
   const logStart = s.log.length;
   s.year += 1;
+  s.accounts = {};
   const ctx = makeCtx(s);
   const faith = playerFaith(s);
 
@@ -122,6 +123,7 @@ export function recordStats(s: GameState) {
     maxHeat,
     heat,
     regionsPresent: present,
+    accounts: { ...s.accounts },
   });
 }
 

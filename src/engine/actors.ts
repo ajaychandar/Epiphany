@@ -21,6 +21,7 @@ import {
   type Character,
   type GameState,
   type Realm,
+  coinFlow,
 } from './state';
 
 export const HEAT = { investigate: 40, crackdown: 70, purge: 90 };
@@ -59,14 +60,13 @@ export function actorsStep(ctx: Ctx) {
 
     switch (r.stance) {
       case 'tax': {
-        const levy = Math.min(s.coin, Math.round(2 + share * 400));
-        s.coin -= levy;
+        const levy = -coinFlow(s, 'levy', -Math.round(2 + share * 400 + s.coin * 0.04)); // a rich faith is taxed harder
         if (levy > 0 && rng.chance(0.25)) ctx.emit('policy', { stance: 'taxPaid', amount: levy }, { realm: realm.id });
         break;
       }
       case 'sponsor': {
         realm.favour[faith.id] = clamp((realm.favour[faith.id] ?? 0) + 6, 0, 100);
-        s.coin += 4;
+        coinFlow(s, 'sponsor', 4);
         r.churchGrudge += 5; // the church resents a rival at court
         break;
       }

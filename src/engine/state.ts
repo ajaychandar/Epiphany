@@ -4,7 +4,7 @@
 
 import type { RngState } from './rng';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 // ---------------------------------------------------------------- doctrine
 export const AXES = [
@@ -342,6 +342,7 @@ export type SimEventKind =
   | 'exodus'
   | 'zeal'
   | 'strain'
+  | 'treasury'
 
 export interface SimEvent {
   year: number;
@@ -362,6 +363,8 @@ export interface YearStats {
   maxHeat: number;
   heat: Record<string, number>;
   regionsPresent: number;
+  /** Coin in and out this year, by category. */
+  accounts?: Record<string, number>;
 }
 
 export type Outcome =
@@ -393,6 +396,8 @@ export interface GameState {
   institutions: Institution[];
   settings: Settings;
   coin: number;
+  /** This year's coin flows by category (reset each year, copied into history). */
+  accounts: Record<string, number>;
   log: SimEvent[];
   history: YearStats[];
   counters: {
@@ -510,4 +515,16 @@ export function drift(a: Doctrine, b: Doctrine): number {
   let d = 0;
   for (const ax of AXES) d += (a[ax] - b[ax]) ** 2;
   return (Math.sqrt(d) / Math.sqrt(AXES.length * 400)) * 100;
+}
+
+export type CoinCategory =
+  | 'tithes' | 'organisers' | 'patrons' | 'giving' | 'sponsor'
+  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats';
+
+/** Every change to the treasury goes through here, so the year's accounts add up. Never takes coin below 0. */
+export function coinFlow(s: GameState, cat: CoinCategory, amount: number): number {
+  const a = amount < 0 ? -Math.min(s.coin, -amount) : amount;
+  s.coin = Math.round((s.coin + a) * 10) / 10;
+  s.accounts[cat] = Math.round(((s.accounts[cat] ?? 0) + a) * 10) / 10;
+  return a;
 }

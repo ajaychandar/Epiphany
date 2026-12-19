@@ -20,16 +20,16 @@ import {
   type GameState,
   type InstitutionType,
   type Role,
+  coinFlow,
 } from './state';
 import { build, buildError } from './institutions';
 import { accuse, investigate } from './agents';
 import { loadContent } from './content';
-import { COURT_COST, RENEWAL_COST, abandon, adopt, adoptError, court, listen, renewal } from './practices';
+import { COIN_GIFT, PROTECTION_COST, almsCost, courtCost, renewalCost } from './economy';
+import { abandon, adopt, adoptError, court, listen, renewal } from './practices';
 
 export const ACTIONS_PER_YEAR = 2;
-export const ALMS_COST = 15;
-export const COIN_GIFT = 10;
-export const PROTECTION_COST = 5;
+export { COIN_GIFT, PROTECTION_COST } from './economy';
 
 export type RewardKind = 'rank' | 'coin' | 'protection' | 'voice';
 
@@ -67,7 +67,7 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return null;
     }
     case 'alms':
-      return s.coin < ALMS_COST ? `Alms cost ${ALMS_COST} coin.` : null;
+      return s.coin < almsCost(s, a.regionId) ? `Alms for this region cost ${almsCost(s, a.regionId)} coin.` : null;
     case 'reward':
       if (a.kind === 'coin' && s.coin < COIN_GIFT) return `A gift costs ${COIN_GIFT} coin.`;
       if (a.kind === 'protection' && s.coin < PROTECTION_COST) return `Protection costs ${PROTECTION_COST} coin.`;
@@ -92,9 +92,9 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       if (who!.id === faith.leaderId) return 'The leader cannot anoint themself.';
       return faith.heirId === who!.id ? 'Already the anointed heir.' : null;
     case 'renewal':
-      return s.coin < RENEWAL_COST ? `A retreat costs ${RENEWAL_COST} coin.` : null;
+      return s.coin < renewalCost(s) ? `A retreat for the whole flock costs ${renewalCost(s)} coin.` : null;
     case 'court': {
-      if (s.coin < COURT_COST) return `Gifts at court cost ${COURT_COST} coin.`;
+      if (s.coin < courtCost(s, a.realmId)) return `Gifts at this court cost ${courtCost(s, a.realmId)} coin.`;
       const realm = realmById(s, a.realmId);
       return realm.stub && !s.nodes.some((n) => realmOfNode(s, n) === realm && (n.members[faith.id] ?? []).some((x) => x > 0)) ? 'We have no one in that realm.' : null;
     }
@@ -153,13 +153,14 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
           .filter((c) => c.regionId === region.id)
           .sort((x, y) => y.stats.emp - x.stats.emp)[0];
       const r = check(rng, giver ? statMod(giver.stats.emp) : -1, 10);
-      s.coin -= ALMS_COST;
+      const cost = almsCost(s, region.id);
+      coinFlow(s, 'alms', -cost);
       const k = Math.max(0.5, bandScale(r.band));
       for (const id of region.nodeIds) {
         const n = nodeById(s, id);
         n.relief[faith.id] = clamp((n.relief[faith.id] ?? 0) + 0.35 * k, 0, 1);
       }
-      emitAction(ctx, a, r, { cost: ALMS_COST }, { region: region.id, ...(giver ? { who: giver.id } : {}) });
+      emitAction(ctx, a, r, { cost }, { region: region.id, ...(giver ? { who: giver.id } : {}) });
       return r;
     }
     case 'lieLow': {
@@ -252,11 +253,11 @@ function reward(ctx: Ctx, c: Character, kind: RewardKind) {
       break;
     }
     case 'coin':
-      s.coin -= COIN_GIFT;
+      coinFlow(s, 'rewards', -COIN_GIFT);
       c.loyalty.incentives += 20;
       break;
     case 'protection':
-      s.coin -= PROTECTION_COST;
+      coinFlow(s, 'rewards', -PROTECTION_COST);
       c.loyalty.gratitude += 20;
       remember(c, { year: s.year, kind: 'protected', about: faith.leaderId ?? undefined, weight: 5 });
       break;

@@ -4,8 +4,9 @@
 // close to tipping. Its randomness comes from its own stream so it never
 // perturbs the simulation's RNG.
 
-import { actionError, ALMS_COST, type PlayerAction } from '../engine/actions';
-import { COURT_COST, RENEWAL_COST, seenLoyalty } from '../engine/practices';
+import { actionError, type PlayerAction } from '../engine/actions';
+import { almsCost, careCost, courtCost, renewalCost, stipends } from '../engine/economy';
+import { seenLoyalty } from '../engine/practices';
 import { strainBand } from '../engine/control';
 import { exposure } from '../engine/growth';
 import { claimOf } from '../engine/generations';
@@ -46,7 +47,7 @@ export interface AutoplayStyle {
 const LADDER: Record<ControlStyle, string[]> = {
   open: ['sharedMeals', 'meditation'],
   moderate: ['sharedMeals', 'initiation', 'fasting', 'innerTongue'],
-  high: ['initiation', 'confession', 'leaderWord', 'innerTongue', 'mission', 'giveAll', 'everyRecruiter', 'shunning', 'severTies'],
+  high: ['initiation', 'confession', 'giveAll', 'leaderWord', 'innerTongue', 'mission', 'everyRecruiter', 'shunning', 'severTies'],
 };
 
 export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 }): PlayerAction[] {
@@ -57,6 +58,8 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
   for (const c of members) if (c.role === null && c.id !== faith.leaderId) free.push({ type: 'assign', charId: c.id, role: bestRole(c) });
 
   const options: { a: PlayerAction; score: number }[] = [];
+  // Keep enough back for next year's stipends and the work of the faith.
+  const reserve = careCost(s) + stipends(s) + 5;
   // Lie low where Heat is dangerous.
   for (const r of s.realms) {
     const h = heatOf(s, r.id);
@@ -68,19 +71,17 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (c.id === faith.leaderId) continue;
     const l = seenLoyalty(s, c); // the leadership only sees what it is shown
     if (l < 8 && (c.rank >= 1 || c.role)) {
-      const kind = c.rank < 2 ? 'rank' : s.coin >= 10 ? 'coin' : 'voice';
+      const kind = c.rank < 2 ? 'rank' : s.coin >= 10 + reserve ? 'coin' : 'voice';
       options.push({ a: { type: 'reward', charId: c.id, kind }, score: (8 - l) / 6 + rng.next() });
     }
   }
   // Alms in hungry regions with members.
-  if (s.coin >= ALMS_COST + 10) {
-    for (const reg of s.regions) {
-      const nodes = reg.nodeIds.map((id) => nodeById(s, id));
-      const share = nodes.reduce((a, n) => a + nodeShare(n, faith.id) * n.pop, 0);
-      if (share < 20) continue;
-      const hunger = nodes.reduce((a, n) => a + n.needs.hunger, 0) / nodes.length;
-      options.push({ a: { type: 'alms', regionId: reg.id }, score: hunger * 2 + rng.next() });
-    }
+  for (const reg of s.regions) {
+    const nodes = reg.nodeIds.map((id) => nodeById(s, id));
+    const share = nodes.reduce((a, n) => a + nodeShare(n, faith.id) * n.pop, 0);
+    if (share < 20 || s.coin < almsCost(s, reg.id) + reserve) continue;
+    const hunger = nodes.reduce((a, n) => a + n.needs.hunger, 0) / nodes.length;
+    options.push({ a: { type: 'alms', regionId: reg.id }, score: hunger * 2 + rng.next() });
   }
   // Preach: each speaker picks the reachable node closest to tipping.
   const speakers = members.filter((c) => c.stats.cha >= 11).sort((a, b) => b.stats.cha - a.stats.cha).slice(0, 3);
@@ -112,9 +113,9 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
   const C = loadContent();
   const strongest = [...s.regions].sort((a, b) => regionFollowers(s, b.id, faith.id) - regionFollowers(s, a.id, faith.id))[0];
   for (const t of ['meetingHouse', 'granary', 'school', 'seminary', 'temple'] as const) {
-    if (s.coin < C.institutions[t].cost + 25) continue;
+    if (s.coin < C.institutions[t].cost + reserve + C.institutions[t].upkeep * 2) continue;
     if (buildError(s, C, faith.id, t, strongest.id)) continue;
-    options.push({ a: { type: 'build', institution: t, regionId: strongest.id }, score: 1.2 + rng.next() });
+    options.push({ a: { type: 'build', institution: t, regionId: strongest.id }, score: 2.1 + rng.next() });
     break;
   }
   // Counter-intelligence: after clues, investigate the newest unproven convert; accuse at high suspicion.
@@ -136,7 +137,7 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
   // A high-control leadership lets pressure out with retreats, and listens only when the dam is about to go.
   if (cstyle === 'high') {
     const due = (faith.renewedYear ?? -99) < s.year - 1;
-    if (band !== 'little' && due && s.coin >= RENEWAL_COST + 5)
+    if (band !== 'little' && due && s.coin >= renewalCost(s) + reserve)
       options.push({ a: { type: 'renewal' }, score: (band === 'breaking' ? 3 : band === 'heavy' ? 2.4 : 1.7) + rng.next() });
     if (band === 'breaking' && (faith.renewedYear ?? -99) >= s.year - 1) options.push({ a: { type: 'listen' }, score: 2.5 + rng.next() });
   }
@@ -150,12 +151,12 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (pick) options.push({ a: { type: 'anoint', charId: pick.id }, score: 1.8 + (leaderC.age >= 60 ? 1 : 0) + rng.next() });
   }
   // Buy goodwill at court when the ruler turns hostile and the treasury allows.
-  if (s.coin >= COURT_COST + 20)
-    for (const r of s.realms) {
+  for (const r of s.realms) {
+      if (s.coin < courtCost(s, r.id) + reserve) continue;
       const h = heatOf(s, r.id);
       const st = r.relations[faith.id]?.stance;
-      if ((h >= 50 || st === 'crackdown' || st === 'purge') && members.some((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === r.id))
-        options.push({ a: { type: 'court', realmId: r.id }, score: 1 + h / 60 + (s.coin > 150 ? 0.8 : 0) + rng.next() });
+      if ((h >= 60 || st === 'crackdown' || st === 'purge') && members.some((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === r.id))
+        options.push({ a: { type: 'court', realmId: r.id }, score: 1 + h / 60 + (s.coin > 3 * courtCost(s, r.id) ? 0.5 : 0) + rng.next() });
     }
   options.sort((a, b) => b.score - a.score);
   const chosen: PlayerAction[] = [];

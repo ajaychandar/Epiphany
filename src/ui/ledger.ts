@@ -18,6 +18,7 @@ import {
 import { AXIS_LABEL } from './founding';
 import { CONTROL_DIMS, loadContent } from '../engine/content';
 import { controlProfile, strainBand } from '../engine/control';
+import { careCost, collection, reach, stipends } from '../engine/economy';
 import { seenLoyalty } from '../engine/practices';
 import { lineage } from '../engine/schism';
 import { victoryProgress } from '../engine/victory';
@@ -74,7 +75,49 @@ export function renderFaith(s: GameState): HTMLElement {
             }),
         )
       : h('p', { class: 'note' }, 'None yet.'),
+    renderAccounts(s),
     renderControl(s),
+  );
+}
+
+const ACCOUNT_LABEL: Record<string, string> = {
+  tithes: 'Tithes',
+  organisers: 'Organisers',
+  patrons: 'Patrons',
+  sponsor: "Ruler's sponsorship",
+  stipends: 'Stipends',
+  care: 'The work of the faith',
+  upkeep: 'Institution upkeep',
+  building: 'Building',
+  practices: 'Practices',
+  alms: 'Alms',
+  rewards: 'Rewards',
+  levy: "Ruler's levy",
+  theft: 'Theft and embezzlement',
+  court: 'Gifts at court',
+  retreats: 'Retreats',
+};
+
+/** Last year's coin in and out, and what limits collection. */
+function renderAccounts(s: GameState): HTMLElement {
+  const last = s.history.at(-1)?.accounts ?? {};
+  const rows = Object.entries(last).filter(([, v]) => Math.abs(v) >= 0.5).sort((a, b) => b[1] - a[1]);
+  const net = Object.values(last).reduce((a, b) => a + b, 0);
+  const sign = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v))}`;
+  const pct = Math.round(collection(s) * 100);
+  return h(
+    'div',
+    {},
+    h('h3', {}, `Treasury: ${Math.round(s.coin)} coin (${sign(net)} last year)`),
+    rows.length
+      ? h('table', {}, ...rows.map(([k, v]) => h('tr', {}, h('td', {}, ACCOUNT_LABEL[k] ?? k), h('td', { class: v >= 0 ? '' : 'sub' }, sign(v)))))
+      : h('p', { class: 'note' }, 'No accounts yet.'),
+    h(
+      'p',
+      { class: 'note' },
+      `Organisers and institutions can collect from about ${Math.round(reach(s)).toLocaleString()} followers; ${pct}% of what members would give reaches the treasury. ` +
+        `Each year the faith owes about ${Math.round(stipends(s) + careCost(s))} coin in stipends and care; unpaid, it costs fervor and goodwill.`,
+    ),
   );
 }
 

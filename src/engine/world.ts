@@ -137,6 +137,7 @@ export function createGame(opts: NewGameOptions): GameState {
       enduranceTarget: camp.victoryPaths.endurance[opts.length ?? 'campaign1'],
     },
     coin: camp.coin,
+    accounts: {},
     log: [],
     history: [],
     counters: { lowFervorYears: 0, betrayals: 0, nextId: 1, interregnum: 0, testimonies: 0, exoduses: 0 },

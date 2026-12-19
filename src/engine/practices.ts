@@ -2,6 +2,7 @@
 // See control.ts for the model (after Janja Lalich's bounded choice).
 
 import { loadContent, type Content } from './content';
+import { courtCost, renewalCost } from './economy';
 import { controlProfile, practiceSpecs, MAX_PRACTICES, type ControlProfile } from './control';
 import type { Ctx } from './ctx';
 import { check, statMod, type CheckResult } from './dice';
@@ -18,6 +19,7 @@ import {
   type Character,
   type Faith,
   type GameState,
+  coinFlow,
 } from './state';
 
 /**
@@ -45,7 +47,7 @@ export function controlStep(ctx: Ctx) {
     const visible = f.isPlayer;
 
     // Coffers.
-    if (f.isPlayer) s.coin = Math.max(0, s.coin + Math.round((prof.income * fol) / 1000) - prof.upkeep);
+    if (f.isPlayer && prof.upkeep) coinFlow(s, 'practices', -prof.upkeep); // "give everything" acts on tithes, in economy.ts
 
     // Practices are seen where the faith is.
     if (prof.heat)
@@ -190,7 +192,7 @@ export function adopt(ctx: Ctx, practice: string) {
   const { s, content } = ctx;
   const f = playerFaith(s);
   const p = content.practices[practice];
-  s.coin -= p.cost;
+  coinFlow(s, 'practices', -p.cost);
   f.practices.push(practice);
   // The lukewarm balk at new demands.
   const weight = ((p.dims.control ?? 0) + (p.dims.authority ?? 0)) / 2;
@@ -247,8 +249,6 @@ export function listen(ctx: Ctx, charId?: string): CheckResult {
   return r;
 }
 
-export const RENEWAL_COST = 15;
-export const COURT_COST = 25;
 
 /**
  * A renewal retreat: an intensive that re-binds members. It lets strain out
@@ -261,7 +261,7 @@ export function renewal(ctx: Ctx): number {
   const prof = controlProfile(s, content, f);
   const fresh = (f.renewedYear ?? -99) < s.year - 1 ? 1 : 0.4;
   const drop = (6 + prof.dims.authority * 0.5 + prof.dims.influence * 0.4) * fresh;
-  s.coin -= RENEWAL_COST;
+  coinFlow(s, 'retreats', -renewalCost(s));
   f.strain = clamp(f.strain - drop, 0, 100);
   f.renewedYear = s.year;
   f.notoriety = clamp(f.notoriety + 2, 0, 100);
@@ -277,12 +277,13 @@ export function court(ctx: Ctx, realmId: string): CheckResult {
   const realm = s.realms.find((r) => r.id === realmId)!;
   const envoy = activeMembers(s, f.id).filter((c) => c.status === 'free').sort((a, b) => b.stats.cha + b.stats.cun - (a.stats.cha + a.stats.cun))[0];
   const r = check(rng, envoy ? statMod(envoy.stats.cha) + Math.floor(statMod(envoy.stats.cun) / 2) : 0, 10 + Math.floor(f.notoriety / 15));
-  s.coin -= COURT_COST;
+  const cost = courtCost(s, realmId);
+  coinFlow(s, 'court', -cost);
   const k = r.band === 'triumph' ? 1.5 : r.band === 'success' ? 1 : r.band === 'partial' ? 0.5 : 0.2;
   realm.favour[f.id] = clamp((realm.favour[f.id] ?? 0) + 8 * k, 0, 100);
   realm.heat[f.id] = clamp((realm.heat[f.id] ?? 0) - 4 * k, 0, 100);
   const rl = realm.relations?.[f.id];
   if (rl) rl.trust = clamp(rl.trust + 5 * k, -50, 60);
-  ctx.emit('action', { action: 'court', band: r.band, roll: r.roll, total: r.total, dc: r.difficulty, cost: COURT_COST }, { realm: realm.id, ...(envoy ? { who: envoy.id } : {}), ...(realm.rulerId ? { by: realm.rulerId } : {}) });
+  ctx.emit('action', { action: 'court', band: r.band, roll: r.roll, total: r.total, dc: r.difficulty, cost }, { realm: realm.id, ...(envoy ? { who: envoy.id } : {}), ...(realm.rulerId ? { by: realm.rulerId } : {}) });
   return r;
 }

@@ -23,6 +23,7 @@ import {
   type ClassName,
   type GameState,
   type Persona,
+  coinFlow,
 } from './state';
 
 export const EXPOSE_AT = 100;
@@ -89,8 +90,7 @@ export function agentsStep(ctx: Ctx) {
         ctx.emit('clue', { kind: 'leak' }, { realm: realm.id });
         break;
       case 'skim': {
-        const amount = Math.min(s.coin, rng.int(4, 10));
-        s.coin -= amount;
+        const amount = -coinFlow(s, 'theft', -rng.int(4, 10));
         ctx.emit('clue', { kind: 'skim', amount }, {});
         break;
       }

@@ -1,10 +1,10 @@
 // The year's decision block: choose up to two actions, then end the year.
 
 import { autoplay } from '../ai/autoplayer';
-import { ACTIONS_PER_YEAR, ALMS_COST, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
+import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
 import { INSTITUTION_TYPES, activeMembers, charById, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType } from '../engine/state';
 import { loadContent } from '../engine/content';
-import { COURT_COST, RENEWAL_COST } from '../engine/practices';
+import { almsCost, courtCost, renewalCost } from '../engine/economy';
 import { h, select } from './dom';
 
 type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint';
@@ -13,15 +13,15 @@ const KIND_LABEL: Record<Kind, string> = {
   investigate: 'Investigate someone',
   accuse: 'Accuse someone of spying',
   preach: 'Preach',
-  alms: `Give alms (${ALMS_COST} coin)`,
+  alms: 'Give alms',
   lieLow: 'Lie low',
   reward: 'Reward someone',
   move: 'Send someone on the road',
   adopt: 'Adopt a practice',
   abandon: 'Abandon a practice',
   listen: 'Hear grievances openly',
-  renewal: `Hold a renewal retreat (${RENEWAL_COST} coin)`,
-  court: `Court the ruler (${COURT_COST} coin)`,
+  renewal: 'Hold a renewal retreat',
+  court: 'Court the ruler',
   anoint: 'Anoint an heir',
 };
 
@@ -163,8 +163,9 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
     if (kind === 'alms') {
       const regions = s.regions.filter((r) => members.some((c) => c.regionId === r.id) || r.realmId === 'vael');
       draft.regionId ??= regions[0]?.id ?? '';
-      fields.push(select(regions.map((r) => ({ value: r.id, label: r.name })), draft.regionId, (v) => (draft.regionId = v)));
+      fields.push(select(regions.map((r) => ({ value: r.id, label: `${r.name} (${almsCost(s, r.id)} coin)` })), draft.regionId, (v) => (draft.regionId = v)));
     }
+    if (kind === 'renewal') fields.push(h('div', { class: 'sub' }, `${renewalCost(s)} coin for the whole flock.`));
     if (kind === 'build') {
       const C = loadContent();
       draft.inst ??= 'meetingHouse';
@@ -175,7 +176,7 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
     }
     if (kind === 'court') {
       draft.realmId ??= s.realms[0].id;
-      fields.push(select(s.realms.map((r) => ({ value: r.id, label: `${r.name} (favour ${Math.round(r.favour[faith.id] ?? 0)})` })), draft.realmId, (v) => (draft.realmId = v)));
+      fields.push(select(s.realms.map((r) => ({ value: r.id, label: `${r.name} (favour ${Math.round(r.favour[faith.id] ?? 0)}; ${courtCost(s, r.id)} coin)` })), draft.realmId, (v) => (draft.realmId = v)));
     }
     if (kind === 'lieLow') {
       draft.realmId ??= s.realms[0].id;

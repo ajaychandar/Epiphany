@@ -192,3 +192,46 @@ describe('making control viable', () => {
     expect(f.strain).toBeLessThan(60 - first);
   });
 });
+
+describe('economy', () => {
+  it('accounts add up to the change in coin, and coin never goes negative', () => {
+    const s = newGame({ seed: 'books' });
+    for (let y = 0; y < 15; y++) {
+      const before = s.coin;
+      playYear(s, []);
+      const h = s.history.at(-1)!;
+      const sum = Object.values(h.accounts ?? {}).reduce((a, b) => a + b, 0);
+      expect(s.coin).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(s.coin - before - sum)).toBeLessThan(0.5);
+    }
+  });
+
+  it('collection saturates with size unless organisers and institutions extend reach', async () => {
+    const { collection, reach } = await import('../src/engine/economy');
+    const s = newGame({ seed: 'reach' });
+    const f = playerFaith(s);
+    const small = collection(s);
+    for (const n of s.nodes) if (n.members[f.id]) n.members[f.id] = n.members[f.id].map(() => 0.4);
+    const big = collection(s);
+    expect(big).toBeLessThan(small);
+    const r0 = reach(s);
+    const c = s.characters.find((x) => x.faithId === f.id && x.id !== f.leaderId && x.status === 'free')!;
+    c.role = 'organiser';
+    expect(reach(s)).toBeGreaterThan(r0);
+    expect(collection(s)).toBeGreaterThan(big);
+  });
+
+  it('a faith that cannot pay for its work loses fervor', async () => {
+    const { treasuryStep } = await import('../src/engine/economy');
+    const s = newGame({ seed: 'broke' });
+    const f = playerFaith(s);
+    for (const n of s.nodes) if (n.members[f.id]) n.members[f.id] = n.members[f.id].map((x) => (x > 0 ? 0.5 : 0));
+    const node = s.nodes.find((n) => (n.fervor[f.id] ?? 0) > 10)!;
+    for (const c of s.characters) if (c.faithId === f.id && c.role === 'patron') c.role = null;
+    s.coin = 0;
+    const fv = node.fervor[f.id];
+    s.accounts = {};
+    treasuryStep(ctxFor(s));
+    expect(node.fervor[f.id]).toBeLessThan(fv);
+  });
+});
