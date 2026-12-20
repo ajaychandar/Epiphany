@@ -3,6 +3,7 @@
 // always reproduces the same map and names.
 
 import { seedNotables } from './groups';
+import { symbolFor, type FaithSymbol } from './symbols';
 import { loadContent, type Content, type RegionSpec } from './content';
 import { makeCharacter, castCharacter } from './characters';
 import { NameGen } from './names';
@@ -111,6 +112,8 @@ export interface NewGameOptions {
   practices?: string[];
   /** Name culture (content/cultures.json); default 'invented'. */
   culture?: string;
+  /** The faith's symbol (default: drawn from the seed). */
+  symbol?: FaithSymbol;
 }
 
 export function createGame(opts: NewGameOptions): GameState {
@@ -289,6 +292,7 @@ export function createGame(opts: NewGameOptions): GameState {
 
   // Chiefs, headmen and stewards the faith can win over (their own random stream).
   seedNotables(s, content);
+  for (const f of s.faiths) f.symbol = f.isPlayer && opts.symbol ? { ...opts.symbol } : symbolFor(opts.seed, f.id);
 
   // Seed followers and heat.
   const pf = s.faiths.find((f) => f.isPlayer)!;

@@ -148,3 +148,7 @@ Two actions against a rival faith at a court where it has a foothold (10 coin ea
 ### Earning coin
 
 Coin comes from tithes (members' means, fervor and strictness, limited by how many organisers and institutions can collect), organisers, patrons, **freewill offerings** (every town with a congregation of 30+ passes the plate, a small steady income that keeps a young faith alive), and **"Take up a collection"**: a one-action burst of coin that grows with flock size and fervor, costs a little fervor, and yields about a third as much if repeated within three years.
+
+### Symbols
+
+Every faith has a symbol: one of seven shapes (circle, ring, triangle, square, diamond, crescent, star) holding one of nine marks (eye, flame, wave, key, hand, tree, dot, line, open door), drawn in the faith's colour as an inline SVG. You choose yours on the founding screen, with a live preview. A breakaway keeps its parent's symbol with one change (the shape or the mark), so the lineage shows its kin at a glance. A faith whose creed leans to mysteries (Secrecy 5 or more) keeps its symbol veiled: others see a dashed outline, while you still see your own. Symbols show in the header, the share-of-world bars, the rivals list and the lineage tree.

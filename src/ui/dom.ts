@@ -1,6 +1,18 @@
+import { symbolHidden, symbolSvg, type FaithSymbol } from '../engine/symbols';
 // Tiny DOM helpers (UI only).
 
 type Attrs = Record<string, string | number | boolean | EventListener | undefined>;
+
+/** A faith's symbol as a small inline SVG (veiled while the faith teaches in secret). */
+export function symbolEl(f: { symbol?: FaithSymbol; colour: string; isPlayer?: boolean; doctrine: { secrecy: number } }, size = 18): HTMLElement {
+  const el = document.createElement('span');
+  el.className = 'sym';
+  const secret = symbolHidden(f.doctrine.secrecy);
+  if (f.symbol) el.innerHTML = symbolSvg(f.symbol, f.colour, size, secret && !f.isPlayer);
+  if (secret) el.title = f.isPlayer ? 'Our symbol is kept from outsiders' : 'Their symbol is kept secret';
+  else el.textContent = '◉';
+  return el;
+}
 
 export function h(tag: string, attrs: Attrs = {}, ...children: (Node | string | null | undefined | false)[]): HTMLElement {
   const el = document.createElement(tag);

@@ -37,12 +37,11 @@ import { careCost, collection, courtCost, reach, stipends } from '../engine/econ
 import { appealDelta } from '../engine/personas';
 import { hasFront } from '../engine/fronts';
 import { seenLoyalty } from '../engine/practices';
-import { lineage } from '../engine/schism';
 import { rulerView } from '../ai/utility';
 import { favourCeiling, victoryProgress } from '../engine/victory';
 import { believerRules, envoysAt } from '../engine/capture';
 import { KIN, disposition } from '../engine/kin';
-import { h, select, sub } from './dom';
+import { h, select, sub, symbolEl } from './dom';
 
 export type LedgerTab = 'faith' | 'people' | 'realms' | 'rivals';
 
@@ -328,7 +327,7 @@ export function renderRivals(s: GameState): HTMLElement {
     return h(
       'tr',
       { id: `faith-${x.id}` },
-      h('td', {}, h('span', { style: `color:${x.colour}` }, '◉ '), h('strong', {}, x.name), x.parentId ? h('div', { class: 'sub' }, `broke from ${s.faiths.find((p) => p.id === x.parentId)?.name} in year ${x.foundedYear}`) : null),
+      h('td', {}, symbolEl(x, 16), ' ', h('strong', {}, x.name), x.parentId ? h('div', { class: 'sub' }, `broke from ${s.faiths.find((p) => p.id === x.parentId)?.name} in year ${x.foundedYear}`) : null),
       h('td', {}, leader ? `${leader.name}${leader.status === 'dead' ? ' (dead)' : ''}` : '-'),
       h('td', {}, x.kind === 'movement' ? fol.toLocaleString() : 'established'),
       h('td', { class: 'sub' }, x.parentId === f.id ? `${disposition(x) === 'sister' ? 'a sister church' : disposition(x) === 'hostile' ? 'hostile to us' : 'a rival'} (hostility ${Math.round(x.hostility ?? KIN.defaultStart)})${x.independent ? '; now a religion of its own' : ''}; ` : '', x.ai ? `${x.ai.aggression > 0.6 ? 'aggressive' : x.ai.aggression < 0.35 ? 'peaceable' : 'ambitious'}, ${x.ai.caution > 0.6 ? 'cautious' : 'bold'}; drift from us ${drift(x.doctrine, f.doctrine).toFixed(0)}%` : `doctrine ${drift(x.doctrine, f.doctrine).toFixed(0)}% from ours`),
@@ -357,7 +356,7 @@ export function renderRivals(s: GameState): HTMLElement {
         h(
           'tr',
           { class: x.isPlayer ? 'focus' : '' },
-          h('td', {}, h('span', { style: `color:${x.colour}` }, '◉ '), x.isPlayer ? h('strong', {}, x.name) : x.name),
+          h('td', {}, symbolEl(x, 16), ' ', x.isPlayer ? h('strong', {}, x.name) : x.name),
           h('td', {}, h('span', { class: 'bar', style: 'width:12em' }, h('span', { style: `width:${Math.round((100 * share) / top)}%;background:${x.colour}` }))),
           h('td', {}, share >= 0.1 ? `${Math.round(share * 100)}%` : share >= 0.001 ? `${(share * 100).toFixed(1)}%` : '<0.1%'),
         ),
@@ -373,7 +372,7 @@ export function renderRivals(s: GameState): HTMLElement {
     h('h3', {}, 'Churches'),
     h('table', {}, ...churches.map(row)),
     h('h3', {}, 'Lineage'),
-    h('pre', { class: 'lineage' }, lineage(s, f.id).join('\n')),
+    lineageTree(s, f.id),
   );
 }
 
@@ -629,5 +628,18 @@ export function renderRealms(s: GameState, focus: string | null): HTMLElement {
         ),
       );
     }),
+  );
+}
+
+/** The faith's family tree, each house with its symbol, so you can see what a breakaway kept and what it changed. */
+function lineageTree(s: GameState, rootId: string, depth = 0): HTMLElement {
+  const x = s.faiths.find((y) => y.id === rootId);
+  if (!x) return h('div', {});
+  const kids = s.faiths.filter((y) => y.parentId === rootId);
+  return h(
+    'div',
+    { class: 'lineage', style: `margin-left:${depth ? 1.2 : 0}em` },
+    h('div', {}, symbolEl(x, 16), ' ', x.isPlayer ? h('strong', {}, x.name) : x.name, h('span', { class: 'sub' }, ` (founded year ${x.foundedYear})`)),
+    ...kids.map((k) => lineageTree(s, k.id, depth + 1)),
   );
 }

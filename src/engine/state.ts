@@ -3,6 +3,7 @@
 // characters (see selectors at the bottom); they are never stored or set directly.
 
 import type { RngState } from './rng';
+import type { FaithSymbol } from './symbols';
 
 export const SAVE_VERSION = 6;
 
@@ -317,6 +318,8 @@ export interface Faith {
   variantNoted?: Record<string, number>;
   /** A vision awaiting the leadership's answer (player faith). */
   vision?: Vision;
+  /** The faith's mark: a shape holding an inner mark (see symbols.ts). */
+  symbol?: FaithSymbol;
   /** A breakaway the leadership must decide to stay against or follow (see split.ts). */
   split?: { newId: string; year: number; cause: string };
   /** An authored event awaiting the leadership's answer (player faith). */

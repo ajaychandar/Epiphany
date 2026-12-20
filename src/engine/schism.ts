@@ -7,6 +7,7 @@
 import type { Ctx } from './ctx';
 import { startingHostility } from './kin';
 import { offerChoice } from './split';
+import { mutateSymbol } from './symbols';
 import { neighbours } from './network';
 import {
   newRelations,
@@ -77,6 +78,7 @@ export function breakaway(ctx: Ctx, leader: Character, origin: Faith, share: num
     homeRegionId: leader.regionId,
   };
   if (origin.isPlayer) faith.hostility = opts.hostility ?? startingHostility(origin, cause, leader.regionId, leader.dark.ruth, false);
+  if (origin.symbol) faith.symbol = mutateSymbol(origin.symbol, s.seed, id);
   s.faiths.push(faith);
   for (const r of s.realms) {
     r.heat[id] = (r.heat[origin.id] ?? 0) * 0.5;

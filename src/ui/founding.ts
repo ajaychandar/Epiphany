@@ -7,6 +7,7 @@ import { Rng } from '../engine/rng';
 import { AXES, type Axis, type CampaignLength, type Doctrine, type VictoryPath } from '../engine/state';
 import { createGame, type NewGameOptions } from '../engine/world';
 import { h, select } from './dom';
+import { MARKS, MARK_LABEL, SHAPES, SHAPE_LABEL, symbolSvg, type FaithSymbol, type Mark, type Shape } from '../engine/symbols';
 
 const AXIS_LABEL: Record<Axis, [string, string, string]> = {
   cosmology: ['Cosmology', 'No gods', 'Many gods'],
@@ -34,6 +35,10 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
     colour: camp.faith.colour,
   };
   let victory: VictoryPath = 'endurance';
+  // The faith's mark, chosen with a live preview; it starts as one drawn from the seed.
+  let symbol: FaithSymbol = { shape: SHAPES[0], mark: MARKS[0] };
+  const symbolPreview = h('span', { class: 'sym-preview' });
+  const drawSymbol = () => (symbolPreview.innerHTML = symbolSvg(symbol, opts.colour, 56));
   let length: CampaignLength = 'campaign1';
   let culture = 'invented';
   // A preview world to score appeal against (the home realm only), and to show its names.
@@ -113,6 +118,7 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
       value: opts[key],
       oninput: (e: Event) => {
         opts[key] = (e.target as HTMLInputElement).value;
+        if (key === 'colour') drawSymbol();
         if (key === 'seed') rebuild();
       },
     }) as HTMLInputElement;
@@ -169,6 +175,12 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
       text('Its members are called', 'memberName'),
       h('button', { class: 'secondary', type: 'button', onclick: suggest }, 'Suggest a name'),
       text('Faith colour', 'colour'),
+      h(
+        'div',
+        { class: 'field symbol-field' },
+        'Its symbol',
+        h('div', { class: 'row' }, symbolPreview, select(SHAPES.map((x) => ({ value: x, label: SHAPE_LABEL[x] })), symbol.shape, (v) => ((symbol.shape = v as Shape), drawSymbol())), select(MARKS.map((x) => ({ value: x, label: MARK_LABEL[x] })), symbol.mark, (v) => ((symbol.mark = v as Mark), drawSymbol()))),
+      ),
       text('World seed', 'seed'),
       h(
         'label',
@@ -196,9 +208,10 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
       h('h2', {}, 'Doctrine'),
       h('div', { class: 'sliders' }, ...sliders),
       readout,
-      h('button', { class: 'primary', onclick: () => onStart({ ...opts, seed: opts.seed || 'seed', doctrine: { ...doctrine }, victory, length, culture }) }, 'Begin the chronicle'),
+      h('button', { class: 'primary', onclick: () => onStart({ ...opts, seed: opts.seed || 'seed', doctrine: { ...doctrine }, victory, length, culture, symbol: { ...symbol } }) }, 'Begin the chronicle'),
     ),
   );
   updateNames();
   updateReadout();
+  drawSymbol();
 }

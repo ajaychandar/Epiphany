@@ -990,3 +990,21 @@ describe('earning coin', () => {
     expect(offerings(s)).toBeGreaterThan(1);
   });
 });
+
+describe('symbols', () => {
+  it('every faith has one; the player can choose theirs; a breakaway keeps its parent\'s with one change', async () => {
+    const { symbolFor, mutateSymbol, symbolSvg, SHAPES, MARKS } = await import('../src/engine/symbols');
+    const { breakaway } = await import('../src/engine/schism');
+    const s = newGame({ seed: 'sym', symbol: { shape: 'star', mark: 'flame' } });
+    for (const f of s.faiths) expect(f.symbol).toBeDefined();
+    const f = playerFaith(s);
+    expect(f.symbol).toEqual({ shape: 'star', mark: 'flame' });
+    const lead = s.characters.find((c) => c.faithId === f.id && c.status === 'free' && c.id !== f.leaderId)!;
+    const kin = breakaway(ctxFor(s), lead, f, 0.2, 'heresy');
+    const same = Number(kin.symbol!.shape === f.symbol!.shape) + Number(kin.symbol!.mark === f.symbol!.mark);
+    expect(same).toBe(1);
+    expect(symbolFor('x', 'a')).toEqual(symbolFor('x', 'a'));
+    expect(mutateSymbol({ shape: 'circle', mark: 'eye' }, 'x', 'b')).not.toEqual({ shape: 'circle', mark: 'eye' });
+    for (const sh of SHAPES) for (const m of MARKS) expect(symbolSvg({ shape: sh, mark: m }, '#123456', 20)).toMatch(/^<svg/);
+  });
+});
