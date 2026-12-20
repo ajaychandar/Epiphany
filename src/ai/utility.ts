@@ -24,6 +24,7 @@ import {
   heatOf,
   nodeById,
   nodeShare,
+  followers,
   realmOfNode,
   CHURCH_MOVES,
   STANCES,
@@ -50,11 +51,18 @@ type Move =
 
 export function rivalAiStep(ctx: Ctx) {
   const { s } = ctx;
+  const total = s.faiths.filter((f) => f.kind === 'movement').reduce((a, f) => a + followers(s, f.id), 0);
+  const leading = total > 0 && followers(s, s.playerFaithId) / total >= 0.35;
   for (const faith of s.faiths) {
     if (faith.kind !== 'movement' || faith.isPlayer) continue;
     if (!ensureLeader(ctx, faith)) continue;
     const move = chooseMove(ctx, faith);
     if (move) play(ctx, faith, move);
+    // Rivals close ranks against a runaway leader: they take a second move a year.
+    if (leading && ctx.s.year % 2 === 0) {
+      const again = chooseMove(ctx, faith);
+      if (again) play(ctx, faith, again);
+    }
   }
 }
 

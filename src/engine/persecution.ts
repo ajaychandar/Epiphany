@@ -13,7 +13,7 @@ import { charById, clamp, coinFlow, playerFaith, type Faith, type GameState, typ
 export const WARY = {
   /** Wariness gained per year: (share% ^ exponent) * scale. */
   exponent: 0.85,
-  scale: 0.3,
+  scale: 0.4,
   notoriety: 1 / 45,
   wing: 1 / 60,
   /** Eased per year by: the ruler's favour, lying low, each envoy at court, a patron ruler. */

@@ -180,3 +180,7 @@ When one movement runs far ahead (30% of all followers), two lesser rivals may *
 ### Music
 
 The footer has **Music: off/on**: a quiet procedural drone with slow bell notes, made with WebAudio, so it works offline. It is off by default and only starts when you click it.
+
+### Pressure and pacing
+
+The chronicle leads each year with its three most important entries and folds the rest under "smaller happenings". Three scripted trials fall in years 2, 5 and 8 (a hard first winter, a rival preacher, the steward's summons). **Wariness**: each court comes to fear a faith that grows large and loud whatever it does, taxing it, seizing its houses and moving against its leaders; ease it with favour, envoys, lying low or a believer on the throne. Growth is slower than in early builds, and when one faith holds over a third of the world its rivals take a second move every other year. The Faith tab lists **every way the chronicle can end badly** with live status.

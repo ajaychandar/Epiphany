@@ -25,7 +25,7 @@ import {
 } from './state';
 
 export const GROWTH = {
-  rateIn: 0.25,
+  rateIn: 0.15,
   rateOut: 0.25,
   /** Steepness of the threshold response. */
   steep: 30,
