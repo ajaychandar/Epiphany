@@ -168,3 +168,15 @@ Besides tithes, a faith is paid for its ceremonies. Each of **weddings, namings 
 ### Lifetime value
 
 **Lifetime value** is what a person, household or community will bring the faith over the years ahead, counted three ways that do not convert: **coin** (their giving, the rites they pay for, any role's income), **devotion** (the conviction and example they carry, in devotion-years) and **people won over** (their ties, charisma and role). It is shown for every member (the Worth column in People, with a tooltip), for every married household (counting children and the children still to come) and for every town (under "Worth over the years ahead" in the town detail). It is an estimate from the current state, discounted and weighted by age, health, loyalty, fervor and ties; it changes nothing by itself. It tells you whom to keep and reward, which families to bind, and where to invest.
+
+### Names, a new world, and changing aim
+
+The faith's name (in the header), each realm, region and town can be **renamed** with the small rename links. On the founding screen, **"Roll a new world"** re-draws the names and places before you begin. Once per chronicle, **"Change the faith's aim"** (40 coin) switches the victory path; the faithful are unsettled and the new aim starts from whatever you have already built.
+
+### Rival pacts, mergers, revival and doubt
+
+When one movement runs far ahead (30% of all followers), two lesser rivals may **swear a pact**: they poach each other's members far less, denounce us to rulers with more force, and the pact lapses after fourteen years or when one fades. **"Merge a sister church back into ours"** (30 coin) takes in a friendly breakaway: its people and leaders become ours and our teaching moves a quarter of the way toward theirs, at some strain. A rival that has died out may **revive** years later: a few gather again in an old town under a new voice. **Secularisation** is a very slow change in who lives in each town: where bellies are full and schools are open, a few traditionalists and zealots become sceptics. It is tuned so that it nudges long games without deciding them.
+
+### Music
+
+The footer has **Music: off/on**: a quiet procedural drone with slow bell notes, made with WebAudio, so it works offline. It is off by default and only starts when you click it.

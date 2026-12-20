@@ -9,6 +9,7 @@ import { exportChronicle, fillText, renderChronicle } from './ui/chronicle';
 import { h, renamer, symbolEl } from './ui/dom';
 import { renderFounding } from './ui/founding';
 import { renderFaith, renderPeople, renderRealms, renderRivals } from './ui/ledger';
+import { musicOn, setMusic } from './ui/music';
 import { clearSave, loadGame, saveGame } from './ui/save';
 
 type Tab = 'chronicle' | 'faith' | 'people' | 'realms' | 'rivals';
@@ -115,6 +116,8 @@ function render() {
     h('button', { class: 'link', onclick: () => download(`${f.name}-chronicle.txt`, exportChronicle(s)) }, 'Export chronicle'),
     ' · ',
     h('button', { class: 'link', onclick: () => confirm('Abandon this chronicle and start again?') && (clearSave(), (game = null), render()) }, 'New game'),
+    ' · ',
+    h('button', { class: 'link', onclick: () => (setMusic(!musicOn()), render()) }, musicOn() ? 'Music: on' : 'Music: off'),
     h('span', { class: 'sub' }, ` · seed ${s.seed}`),
   );
   root.replaceChildren(header, body, footer);
