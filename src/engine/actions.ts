@@ -1,7 +1,7 @@
 // Player actions (core loop steps 2-3). Each costs one of the year's action
 // slots unless marked free, and resolves with d20 + modifiers vs difficulty.
 
-import { assignStaff, staffError } from './tracts';
+import { assignStaff, setTractFocus, staffError, tractFocusError, type TractAim } from './tracts';
 import { merge, mergerError } from './merger';
 import { missionError, recall, envoyError, sendEnvoy, sendMission } from './missionaries';
 import { uplift, upliftError, woo, wooError, type Offer } from './groups';
@@ -96,10 +96,11 @@ export type PlayerAction =
   | { type: 'merge'; faithId: string }
   | { type: 'front'; regionId: string }
   | { type: 'closeFront'; regionId: string }
-  | { type: 'staff'; institutionId: string; charId: string };
+  | { type: 'staff'; institutionId: string; charId: string }
+  | { type: 'tractFocus'; target: string | null; aim: string | null };
 
 export function isFree(a: PlayerAction): boolean {
-  return a.type === 'assign' || a.type === 'vision' || a.type === 'event' || a.type === 'recall' || a.type === 'disown' || a.type === 'split' || a.type === 'closeFront' || a.type === 'staff';
+  return a.type === 'assign' || a.type === 'vision' || a.type === 'event' || a.type === 'recall' || a.type === 'disown' || a.type === 'split' || a.type === 'closeFront' || a.type === 'staff' || a.type === 'tractFocus';
 }
 
 /** Why an action can't be taken right now, or null if it can. */
@@ -168,6 +169,8 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return seizeError(s, a.realmId);
     case 'merge':
       return mergerError(s, a.faithId);
+    case 'tractFocus':
+      return tractFocusError(s, a.target, a.aim);
     case 'staff':
       return staffError(s, a.institutionId, a.charId);
     case 'peace':
@@ -402,6 +405,9 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       return null;
     case 'seize':
       return seize(ctx, a.realmId);
+    case 'tractFocus':
+      setTractFocus(ctx, a.target, a.aim as TractAim | null);
+      return null;
     case 'staff':
       assignStaff(ctx, a.institutionId, a.charId);
       return null;

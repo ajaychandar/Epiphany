@@ -1333,7 +1333,7 @@ describe('role guidance', () => {
     c.cls = 'poor';
     c.stats = { ...c.stats, cha: 18, int: 5, emp: 5, cun: 5, dev: 5, res: 5, hea: 10 };
     expect(roleFit(c, 'preacher')).toBeGreaterThan(roleFit(c, 'organiser'));
-    expect(suggestRole(c, new Set())).toBe('preacher');
+    expect(['preacher', 'crier']).toContain(suggestRole(c, new Set()));
   });
 });
 
@@ -1437,5 +1437,50 @@ describe('tracts and staffing', () => {
     tractsStep(ctxFor(s));
     expect(n.preach[f.id] ?? 0).toBeGreaterThan(before);
     expect(staffError(s, 'iS', 'nobody')).toMatch(/free/);
+  });
+});
+
+describe('aimed tracts', () => {
+  it('tracts shake a targeted rival and lean on our own flock toward an aim', async () => {
+    const { tractsStep, setTractFocus, tractFocusError, tractForce } = await import('../src/engine/tracts');
+    const s = newGame({ seed: 'aimed' });
+    const f = playerFaith(s);
+    const rival = s.faiths.find((x) => x.kind === 'movement' && !x.isPlayer)!;
+    expect(tractFocusError(s, 'nope', null)).toMatch(/faith/);
+    expect(tractFocusError(s, rival.id, 'marriage')).toBeNull();
+    const pr = s.characters.find((c) => c.faithId === f.id && c.status === 'free' && c.id !== f.leaderId)!;
+    pr.role = 'preacher';
+    const node = s.nodes.find((n) => n.id === pr.nodeId)!;
+    node.members[rival.id] = node.personaMix.map(() => 0.3);
+    node.fervor[rival.id] = 60;
+    f.tracts = 100;
+    setTractFocus(ctxFor(s), rival.id, 'giving');
+    const strain = f.strain;
+    tractsStep(ctxFor(s));
+    expect(node.fervor[rival.id]).toBeLessThan(60);
+    expect(f.tracts).toBeLessThan(100);
+    // own-flock aim: a preacher in a node of ours
+    const node2 = s.nodes.find((n) => n.id !== node.id)!;
+    node2.members[f.id] = node2.personaMix.map(() => 0.3);
+    if (node2) {
+      pr.nodeId = node2.id;
+      pr.regionId = node2.regionId;
+      node2.members[rival.id] = node2.personaMix.map(() => 0);
+      f.tracts = 100;
+      tractsStep(ctxFor(s));
+      expect(tractForce(f)).toBeGreaterThan(0);
+      expect(f.strain).toBeGreaterThan(strain);
+    }
+  });
+});
+
+describe('criers and literacy', () => {
+  it('a town crier makes tracts count where few can read', async () => {
+    const { reach, literacyOf } = await import('../src/engine/tracts');
+    const poorTown = [0.3, 0.5, 0.18, 0.02, 0];
+    expect(literacyOf(poorTown)).toBeLessThan(0.1);
+    expect(reach('crier', poorTown)).toBe(1);
+    expect(reach('preacher', poorTown)).toBeLessThan(0.5);
+    expect(reach('preacher', [0, 0, 0.2, 0.5, 0.3])).toBeGreaterThan(reach('preacher', poorTown));
   });
 });

@@ -14,6 +14,7 @@
 //   - Hoards leak: a fat treasury draws thieves.
 // Every change goes through coinFlow, so the year's accounts are visible.
 
+import { tractForce } from './tracts';
 import { loyaltyOf, remember } from './characters';
 import type { Ctx } from './ctx';
 import { controlProfile } from './control';
@@ -77,7 +78,7 @@ export function grossTithes(s: GameState): number {
     const f = nodeFollowers(n, faith.id);
     if (f <= 0) continue;
     const wealth = CLASSES.reduce((a, _, i) => a + n.classMix[i] * CLASS_WEALTH[i], 0);
-    t += f * wealth * (0.5 + faith.doctrine.strictness / 20) * (0.4 + (n.fervor[faith.id] ?? 0) / 100) * ECONOMY.titheRate;
+    t += f * wealth * (0.5 + faith.doctrine.strictness / 20) * (0.4 + (n.fervor[faith.id] ?? 0) / 100) * ECONOMY.titheRate * (faith.tractAim === 'giving' ? 1 + tractForce(faith) * 0.3 : 1);
   }
   return t;
 }
@@ -85,6 +86,7 @@ export function grossTithes(s: GameState): number {
 /** Small congregations pass the plate however few they are: it keeps a young faith alive. */
 export function offerings(s: GameState): number {
   const f = playerFaith(s);
+  const urge = 1 + (f.tractAim === 'giving' ? tractForce(f) * 0.3 : 0);
   let sum = 0;
   let n = 0;
   for (const r of s.regions) {
@@ -100,7 +102,7 @@ export function offerings(s: GameState): number {
     sum += ECONOMY.offeringPerRegion * (0.3 + fv / fol / 100);
     if (++n >= ECONOMY.offeringRegionCap) break;
   }
-  return sum;
+  return sum * urge;
 }
 
 export const COLLECTION = { cooldown: 3, base: 5, perRoot: 0.35, cap: 70 };

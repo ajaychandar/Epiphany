@@ -20,6 +20,7 @@ export const ROLE_INFO: Record<Exclude<Role, 'founder'>, RoleInfo> = {
   healer: { label: 'Healer', does: 'Tends the sick and poor of their town: eases hunger and insecurity, so people stay and others come.', stats: ['emp'], note: 'Empathy decides it. Costs nothing and draws no suspicion.' },
   envoy: { label: 'Envoy', does: 'Send them with "Send an envoy to a ruler\'s court". They then work that court: each year they win the ruler\'s favour, the road to patronage, and build your grip on the court for state capture. Does not convert townsfolk.', stats: ['cun', 'cha'], note: 'Needs cunning and charm; the rich and high-born do better. Also the best hand for a strike on a rival.' },
   spymaster: { label: 'Spymaster', does: 'Watches for informers and saboteurs near them, gathering evidence against enemy agents.', stats: ['cun'], note: 'Needs cunning. Also watches your own people for disloyalty.' },
+  crier: { label: 'Town crier / street preacher', does: 'Carries the word to people who cannot read: shouts the news and the teaching in the square, reads tracts aloud, and reaches the villages beside the town. The best carrier of tracts in a land where few read.', stats: ['cha'], note: 'Loud and likeable beats learned. Seen and heard: adds Heat, and a hostile ruler may silence them.' },
   patron: { label: 'Patron', does: 'A wealthy or high-born member who gives: brings in coin every year, more if rich, and opens doors among the elite.', stats: [], note: 'Role depends on class, not skill: only the elite and wealthy give much.' },
 };
 

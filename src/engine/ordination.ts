@@ -12,9 +12,9 @@ export const ORDAIN = { cap: 32, base: 0.05, perFollower: 1 / 12000, maxChance: 
 /** Roles each institution trains, with weights. */
 export const TRAINS: Record<InstitutionType, Partial<Record<Role, number>>> = {
   seminary: { theologian: 3, missionary: 2, envoy: 1 },
-  temple: { preacher: 1 },
-  meetingHouse: { organiser: 2, recruiter: 1 },
-  school: { theologian: 2, envoy: 1, recruiter: 1 },
+  temple: { preacher: 1, crier: 1 },
+  meetingHouse: { organiser: 2, recruiter: 1, crier: 2 },
+  school: { theologian: 2, envoy: 1, recruiter: 1, crier: 1 },
   granary: { healer: 1 },
 };
 
@@ -23,6 +23,7 @@ const KEY_STATS: Partial<Record<Role, StatName[]>> = {
   missionary: ['cha', 'res'],
   envoy: ['cun', 'cha'],
   preacher: ['cha'],
+  crier: ['cha'],
   organiser: ['int'],
   recruiter: ['cha'],
   healer: ['emp'],

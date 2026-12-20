@@ -78,6 +78,7 @@ export const ROLES = [
   'envoy',
   'spymaster',
   'patron',
+  'crier',
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -279,6 +280,11 @@ export interface Faith {
   mergedInto?: string;
   /** Printed teachings in hand, carried into towns by preachers, missionaries and recruiters. */
   tracts?: number;
+  /** The rival whose followers the tracts are aimed at, and the aim for our own flock. */
+  tractTarget?: string;
+  tractAim?: string;
+  /** How hard the tract campaign leaned on the flock last year, 0..1. */
+  tractForce?: number;
   /** The year a rival's last follower was lost, until it re-emerges. */
   collapsedYear?: number;
   /** A breakaway's home region (where it split from). */

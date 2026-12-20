@@ -88,6 +88,14 @@ export function applyRoles(ctx: Ctx, faith: Faith) {
       node.preach[faith.id] = (node.preach[faith.id] ?? 0) + p;
       for (const nb of neighbours(s, node.id))
         if (nb.node.regionId === node.regionId) nb.node.preach[faith.id] = (nb.node.preach[faith.id] ?? 0) + p * 0.35;
+    } else if (c.role === 'crier' && !quiet) {
+      // Heard in the square and the market: a loud, public voice, felt in the town and the villages beside it.
+      const p = (0.006 + c.stats.cha * 0.003) * (1 + 0.5 * connectorScore(s, c));
+      node.preach[faith.id] = (node.preach[faith.id] ?? 0) + p;
+      for (const nb of neighbours(s, node.id))
+        if (nb.node.regionId === node.regionId) nb.node.preach[faith.id] = (nb.node.preach[faith.id] ?? 0) + p * 0.35;
+      const realm = realmOfNode(s, node);
+      realm.heat[faith.id] = clamp((realm.heat[faith.id] ?? 0) + 0.25 * publicness(faith), 0, 100);
     } else if (c.role === 'recruiter') {
       node.preach[faith.id] = (node.preach[faith.id] ?? 0) + (0.005 + c.stats.cha * 0.003) * (1 + 0.5 * connectorScore(s, c));
     }

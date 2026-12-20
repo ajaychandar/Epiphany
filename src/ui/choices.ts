@@ -1,5 +1,6 @@
 // The year's decision block: choose up to two actions, then end the year.
 
+import { AIMS, AIM_LABEL, type TractAim } from '../engine/tracts';
 import { staffError } from '../engine/tracts';
 import { TRAINS } from '../engine/ordination';
 import { MIN_FOLLOWERS_TO_BUILD, MISSION_HOUSE_FOLLOWERS, buildError } from '../engine/institutions';
@@ -39,7 +40,7 @@ const INSTITUTION_HELP: Record<InstitutionType, string> = {
   granary: 'Stores and gives out grain: eases hunger around it and trains healers.',
   school: 'Teaches children: more of them keep the faith, adds influence among the educated, and trains scholars.',
 };
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'envoy' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree' | 'path' | 'merge' | 'staff';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'envoy' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree' | 'path' | 'merge' | 'staff' | 'tractFocus';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -77,6 +78,7 @@ const KIND_LABEL: Record<Kind, string> = {
   path: 'Change the faith\'s aim (once only)',
   merge: 'Merge a sister church back into ours',
   staff: 'Appoint who runs an institution (free)',
+  tractFocus: 'Aim the tracts: a rival\'s flock, or our own (free)',
   strike: 'Send the hard men against a rival',
   disown: 'Publicly disown the extremist wing (free)',
   denounce: 'Denounce a rival faith to a ruler',
@@ -172,6 +174,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `Found a front in ${regionById(s, a.regionId).name}`;
     case 'closeFront':
       return `Close our front in ${regionById(s, a.regionId).name}`;
+    case 'tractFocus':
+      return `Aim the tracts${a.target ? ' at ' + (s.faiths.find((x) => x.id === a.target)?.name ?? 'a rival') : ''}${a.aim ? ' toward ' + AIM_LABEL[a.aim as TractAim][0].toLowerCase() : ''}`;
     case 'staff':
       return `${who} takes charge of the ${loadContent().institutions[s.institutions.find((i) => i.id === a.institutionId)!.type].label.toLowerCase()} in ${regionById(s, s.institutions.find((i) => i.id === a.institutionId)!.regionId).name}`;
     case 'merge':
@@ -351,6 +355,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       case 'denounce':
       case 'slander':
         return draft.faithId && draft.smearRealm ? { type: 'smear', mode: kind, faithId: draft.faithId, realmId: draft.smearRealm } : null;
+      case 'tractFocus':
+        return { type: 'tractFocus', target: draft.tractTarget || null, aim: draft.tractAim || null };
       case 'staff':
         return draft.instId && draft.charId ? { type: 'staff', institutionId: draft.instId, charId: draft.charId } : null;
       case 'merge':
@@ -597,6 +603,16 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         );
         if (err) fields.push(sub(err));
       }
+    }
+    if (kind === 'tractFocus') {
+      draft.tractTarget ??= faith.tractTarget ?? '';
+      draft.tractAim ??= faith.tractAim ?? '';
+      const rivals = s.faiths.filter((x) => x.kind === 'movement' && !x.isPlayer && followers(s, x.id) >= 1);
+      fields.push(
+        select([{ value: '', label: 'No rival (recruit among the unconvinced)' }, ...rivals.map((x) => ({ value: x.id, label: `${x.name} (${Math.round(followers(s, x.id)).toLocaleString()} followers${x.parentId === faith.id ? ', our breakaway' : ''})` }))], draft.tractTarget, (v) => (draft.tractTarget = v)),
+        select([{ value: '', label: 'No aim for our own flock' }, ...AIMS.map((x) => ({ value: x, label: `${AIM_LABEL[x][0]}: ${AIM_LABEL[x][1]}` }))], draft.tractAim, (v) => (draft.tractAim = v)),
+        sub('Few people here can read, so a tract does most when a town crier or street preacher reads it aloud (give someone that role); other carriers (preachers, missionaries, recruiters) hand them to the lettered few, mostly the better off. Where the chosen rival has followers, the tracts shake their commitment, so they are easier to win, and a breakaway of ours grows more hostile. Elsewhere they recruit as usual. An aim for our own flock leans on our members by how many tracts reach them: the campaign works, but it adds strain and notoriety, and sceptics in the flock resent being managed.'),
+      );
     }
     if (kind === 'staff') {
       const mine = s.institutions.filter((i) => i.faithId === faith.id);

@@ -177,6 +177,10 @@
     "No one can hold the faith together. {who} is put forward and rejected; the faithful scatter.",
     "The succession fails. Without a leader, the {members} drift away."
   ],
+  "institution.tractFocus": [
+    "The writers of the faith turn to a new purpose: tracts aimed at {target}'s people, toward {aim}.",
+    "A new campaign of tracts: {target} is the target, and the aim for our own is {aim}."
+  ],
   "institution.tracts": [
     "The scribes of the {members} have turned out about {count} tracts this year; the preachers carry them out.",
     "Tracts pass from hand to hand in {region}: about {count} copied this year."

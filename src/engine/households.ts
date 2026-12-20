@@ -16,6 +16,7 @@
 //     schooling; the rest drift to the established church.
 // Randomness here uses its own derived streams so existing worlds stay as tuned.
 
+import { tractForce } from './tracts';
 import { loyaltyOf, makeCharacter, nameGenFor, remember } from './characters';
 import type { Ctx } from './ctx';
 import { decreeOn } from './rites';
@@ -148,7 +149,7 @@ function marriages(ctx: Ctx, rng: Rng) {
   const f = playerFaith(s);
   const ours = activeMembers(s, f.id).filter((c) => eligible(s, c));
   for (const c of ours) {
-    if (c.spouseId || !rng.chance(HOUSE.marryChance * (c.age < 30 ? 1.3 : 0.8) * (decreeOn(f, 'earlyMarriage') ? 1.6 : 1) * (decreeOn(f, 'arranged') ? 1.2 : 1))) continue;
+    if (c.spouseId || !rng.chance(HOUSE.marryChance * (1 + (f.tractAim === 'marriage' ? tractForce(f) * 0.6 : 0)) * (c.age < 30 ? 1.3 : 0.8) * (decreeOn(f, 'earlyMarriage') ? 1.6 : 1) * (decreeOn(f, 'arranged') ? 1.2 : 1))) continue;
     const mates = ours.filter((o) => o.id !== c.id && !o.spouseId && o.regionId === c.regionId && !c.kin.includes(o.id) && Math.abs(o.age - c.age) <= 14);
     if (mates.length && rng.chance(decreeOn(f, 'arranged') || decreeOn(f, 'faithOnly') ? 0.97 : HOUSE.within)) {
       marry(ctx, c, rng.pick(mates));
@@ -199,7 +200,7 @@ function couples(ctx: Ctx, rng: Rng) {
     }
     // Children.
     const young = Math.min(a.age, b.age);
-    if (fam.kids.length < HOUSE.maxKids && young <= HOUSE.womanLimit && (a.status === 'free' || b.status === 'free') && rng.chance(HOUSE.birthChance * (1 - fam.kids.length * 0.2) * (decreeOn(f, 'earlyMarriage') ? 1.25 : 1))) {
+    if (fam.kids.length < HOUSE.maxKids && young <= HOUSE.womanLimit && (a.status === 'free' || b.status === 'free') && rng.chance(HOUSE.birthChance * (1 + (f.tractAim === 'children' ? tractForce(f) * 0.5 : 0)) * (1 - fam.kids.length * 0.2) * (decreeOn(f, 'earlyMarriage') ? 1.25 : 1))) {
       fam.kids.push(s.year);
       if (a.faithId === f.id || b.faithId === f.id) ctx.emit('household', { event: a.id === f.leaderId || b.id === f.leaderId ? 'birthLeader' : 'birth' }, { who: a.id, by: b.id, region: a.regionId });
     }
@@ -215,7 +216,7 @@ function couples(ctx: Ctx, rng: Rng) {
       const node = s.nodes.find((n) => n.id === a.nodeId);
       const fv = node?.fervor[f.id] ?? 40;
       const school = s.institutions.some((i) => i.faithId === f.id && i.regionId === a.regionId && i.type === 'school' && i.stability > 0) ? HOUSE.keepSchool : 0;
-      const keep = clamp(HOUSE.keepBase + belief / 60 + fv / 250 + school + (decreeOn(f, 'dedication') ? 0.07 : 0), 0.1, 0.95);
+      const keep = clamp(HOUSE.keepBase + belief / 60 + fv / 250 + school + (decreeOn(f, 'dedication') ? 0.07 : 0) + (f.tractAim === 'children' ? tractForce(f) * 0.06 : 0), 0.1, 0.95);
       const realm = s.realms.find((r) => r.id === s.regions.find((x) => x.id === a.regionId)!.realmId)!;
       const stays = rng.chance(keep);
       const child = makeCharacter(s, rng, nameGenFor(s, rng), content, { regionId: a.regionId, nodeId: a.nodeId, cls: a.cls, persona: a.persona, faithId: stays ? f.id : realm.churchId, age: HOUSE.comingOfAge });
