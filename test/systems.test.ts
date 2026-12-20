@@ -1336,3 +1336,14 @@ describe('role guidance', () => {
     expect(suggestRole(c, new Set())).toBe('preacher');
   });
 });
+
+describe('ways to lose', () => {
+  it('the danger list tracks every defeat condition', async () => {
+    const { dangers } = await import('../src/engine/victory');
+    const s = newGame({ seed: 'dangers' });
+    expect(dangers(s)).toHaveLength(5);
+    const f = playerFaith(s);
+    for (const n of s.nodes) if (n.members[f.id]) n.members[f.id] = n.members[f.id].map(() => 0);
+    expect(dangers(s)[0].level).toBe('danger');
+  });
+});

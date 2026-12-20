@@ -233,3 +233,48 @@ export function checkOutcome(s: GameState): Outcome | null {
 }
 
 
+
+export interface Danger {
+  label: string;
+  level: 'safe' | 'watch' | 'danger';
+  detail: string;
+}
+
+/** The ways the chronicle can end in defeat, with how close each one is now. */
+export function dangers(s: GameState): Danger[] {
+  const f = playerFaith(s);
+  const mine = followers(s, f.id);
+  const fv = fervor(s, f.id);
+  const low = s.counters.lowFervorYears;
+  const leader = charById(s, f.leaderId);
+  const heirs = s.characters.filter((c) => c.faithId === f.id && c.status === 'free' && c.id !== f.leaderId && c.rank >= 1).length;
+  const bigger = s.faiths.filter((x) => x.parentId === f.id).sort((a, b) => followers(s, b.id) - followers(s, a.id))[0];
+  const ratio = bigger ? followers(s, bigger.id) / Math.max(1, mine) : 0;
+  return [
+    {
+      label: 'Crushed: every follower lost',
+      level: mine < 50 ? 'danger' : mine < 300 ? 'watch' : 'safe',
+      detail: `${Math.round(mine).toLocaleString()} followers now. At zero, the chronicle ends.`,
+    },
+    {
+      label: 'Leaderless: no one left to lead',
+      level: !leader || leader.status !== 'free' ? 'danger' : heirs === 0 ? 'watch' : 'safe',
+      detail: heirs === 0 ? 'No free member of the circle could succeed the leader. If the leader is lost, the chronicle ends.' : `${heirs} possible successor${heirs === 1 ? '' : 's'}. If the leader is lost with none, the chronicle ends.`,
+    },
+    {
+      label: 'Dissolved: the faith fades into custom',
+      level: low >= LOSS.dissolvedYears - 3 ? 'danger' : low > 0 || fv < LOSS.dissolvedFervor + 10 ? 'watch' : 'safe',
+      detail: `Average fervor ${Math.round(fv)}. Under ${LOSS.dissolvedFervor} for ${LOSS.dissolvedYears} years in a row ends it (${low} so far).`,
+    },
+    {
+      label: 'Fractured: a breakaway outgrows us',
+      level: ratio >= 1 ? 'danger' : ratio >= 0.6 ? 'watch' : 'safe',
+      detail: bigger ? `${bigger.name} has ${Math.round(ratio * 100)}% of our followers. At more than 100%, we are the lesser church and the chronicle ends.` : 'No breakaway yet. If one grows larger than us, the chronicle ends.',
+    },
+    {
+      label: 'Timeout: the years run out',
+      level: s.settings.maxYears - (s.year - s.startYear) <= 15 ? 'watch' : 'safe',
+      detail: `${Math.max(0, s.settings.maxYears - (s.year - s.startYear))} years remain to reach the aim.`,
+    },
+  ];
+}

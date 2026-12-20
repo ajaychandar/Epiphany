@@ -109,3 +109,7 @@ details.more summary { cursor: pointer; font-size: 0.85em; color: var(--muted, #
 .sym-preview { display: inline-block; line-height: 0; margin-right: 0.6rem; }
 .symbol-field .row { align-items: center; }
 .lineage { font-size: 14px; margin-top: 4px; }
+.danger-danger td:first-child { color: #c0392b; font-weight: 700; }
+.danger-watch td:first-child { color: #b9770e; }
+.danger-safe td:first-child { color: #6b7a6b; }
+.danger-banner { background:#5a1d17; color:#fff; padding:6px 10px; font-size:13px; border-radius:4px; margin:4px 0; }

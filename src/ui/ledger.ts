@@ -43,7 +43,7 @@ import { exposureBand } from '../engine/strike';
 import { hasFront } from '../engine/fronts';
 import { seenLoyalty } from '../engine/practices';
 import { rulerView } from '../ai/utility';
-import { favourCeiling, victoryProgress } from '../engine/victory';
+import { dangers, favourCeiling, victoryProgress } from '../engine/victory';
 import { believerRules, envoysAt } from '../engine/capture';
 import { KIN, disposition } from '../engine/kin';
 import { h, renamer, select, sub, symbolEl } from './dom';
@@ -213,6 +213,8 @@ export function renderFaith(s: GameState): HTMLElement {
         h('tr', { class: p.path === s.settings.victory ? 'focus' : '' }, h('td', {}, p.label), h('td', {}, `${Math.round(Math.min(1, p.progress) * 100)}%`), h('td', { class: 'sub' }, p.detail)),
       ),
     ),
+    h('h3', {}, 'How the chronicle can end badly'),
+    h('table', {}, ...dangers(s).map((d) => h('tr', { class: `danger-${d.level}` }, h('td', {}, d.level === 'danger' ? 'DANGER' : d.level === 'watch' ? 'watch' : 'safe'), h('td', {}, d.label), h('td', { class: 'sub' }, d.detail)))),
     h('h3', {}, 'Institutions'),
     s.institutions.filter((i) => i.faithId === f.id).length
       ? h(

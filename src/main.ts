@@ -9,6 +9,7 @@ import { exportChronicle, fillText, renderChronicle } from './ui/chronicle';
 import { h, renamer, symbolEl } from './ui/dom';
 import { renderFounding } from './ui/founding';
 import { renderFaith, renderPeople, renderRealms, renderRivals } from './ui/ledger';
+import { dangers } from './engine/victory';
 import { musicOn, setMusic } from './ui/music';
 import { clearSave, loadGame, saveGame } from './ui/save';
 
@@ -88,6 +89,7 @@ function render() {
       h('span', {}, `Coin ${Math.floor(s.coin)}`),
       h('span', { class: maxHeat >= 70 ? 'hot' : '' }, `Heat ${Math.round(maxHeat)}`),
     ),
+    ...dangers(s).filter((d) => d.level === 'danger').map((d) => h('div', { class: 'danger-banner', title: d.detail }, `Danger: ${d.label}. ${d.detail}`)),
     h('nav', { class: 'tabs' }, tabBtn('chronicle', 'Chronicle'), tabBtn('faith', 'Faith'), tabBtn('people', 'People'), tabBtn('realms', 'Realms'), tabBtn('rivals', 'Rivals')),
   );
   let body: HTMLElement;
