@@ -1282,3 +1282,18 @@ describe('merger', () => {
     expect(s.coin).toBeLessThan(100);
   });
 });
+
+describe('secularisation', () => {
+  it('doubt grows slowly where there is plenty and schools; the mix stays whole', async () => {
+    const { secularStep } = await import('../src/engine/secular');
+    const s = newGame({ seed: 'secular' });
+    const n = s.nodes[0];
+    n.needs.hunger = 0;
+    const sk = 2;
+    const before = n.personaMix[sk];
+    for (let i = 0; i < 50; i++) secularStep(ctxFor(s));
+    expect(n.personaMix[sk]).toBeGreaterThan(before);
+    expect(n.personaMix[sk]).toBeLessThanOrEqual(0.45);
+    expect(n.personaMix.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
+  });
+});
