@@ -19,6 +19,7 @@ import { CAPTURE, believerRules, gripTarget } from '../engine/capture';
 import { disposition, peaceCost, peaceError } from '../engine/kin';
 import { frontCost, frontError, frontUpkeep } from '../engine/fronts';
 import { Rng } from '../engine/rng';
+import { missionError, tradePath } from '../engine/missionaries';
 import { GROUPS, blockNodes, groupRows, reachableNotables, upliftError, wooChance, wooError, type Offer } from '../engine/groups';
 import { choiceError, roller } from '../engine/events';
 import type { Effects, Outcome } from '../engine/eventDefs';
@@ -28,6 +29,7 @@ import {
   clamp,
   drift,
   fervor,
+  followers,
   heatOf,
   nodeById,
   nodeShare,
@@ -165,8 +167,19 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
       if (c.role !== 'envoy') free.push({ type: 'assign', charId: c.id, role: 'envoy' });
     }
   }
+  // One missionary once the faith is big enough to send one: the hardiest, most persuasive free member.
+  let missionaryId: string | undefined = members.find((c) => c.role === 'missionary')?.id;
+  if (!missionaryId && followers(s, faith.id) >= 300) {
+    const m = members
+      .filter((c) => c.id !== faith.leaderId && c.id !== theologianId && !envoyIds.has(c.id) && c.status === 'free' && c.role !== 'preacher')
+      .sort((a, b) => b.stats.res + b.stats.cha + b.stats.hea - (a.stats.res + a.stats.cha + a.stats.hea))[0];
+    if (m && m.stats.res + m.stats.cha + m.stats.hea >= 33) {
+      missionaryId = m.id;
+      free.push({ type: 'assign', charId: m.id, role: 'missionary' });
+    }
+  }
   for (const c of members)
-    if ((c.role === null || (c.role === 'envoy' && !envoyIds.has(c.id))) && c.id !== faith.leaderId && c.id !== theologianId && !envoyIds.has(c.id))
+    if ((c.role === null || (c.role === 'envoy' && !envoyIds.has(c.id))) && c.id !== faith.leaderId && c.id !== theologianId && !envoyIds.has(c.id) && c.id !== missionaryId)
       free.push({ type: 'assign', charId: c.id, role: bestRole(c) });
 
   const options: { a: PlayerAction; score: number }[] = [];
@@ -287,6 +300,20 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     for (const kin of s.faiths)
       if (kin.parentId === faith.id && kin.kind === 'movement' && disposition(kin) === 'hostile' && !peaceError(s, kin.id) && s.coin >= peaceCost(s, kin.id) + reserve)
         options.push({ a: { type: 'peace', faithId: kin.id }, score: 1.4 + (kin.hostility ?? 65) / 60 + rng.next() });
+  // Missions: post an idle missionary to the most promising unsettled region within reach.
+  for (const c of members) {
+    if (c.role !== 'missionary' || c.status !== 'free' || (c.mission && c.mission.regionId !== c.regionId) || (c.mission?.arrived !== undefined && s.year - c.mission.arrived < 6)) continue;
+    const rows = s.regions
+      .filter((r) => r.id !== c.regionId && regionFollowers(s, r.id, faith.id) / Math.max(1, r.pop) < 0.03)
+      .map((r) => ({ r, path: tradePath(s, c.regionId, r.id) }))
+      .filter((x) => x.path && x.path.length > 0 && x.path.length <= 3 && !missionError(s, c.id, x.r.id))
+      .map((x) => ({ ...x, score: x.r.pop / 25000 - x.path!.length * 0.4 - (s.realms.find((q) => q.id === x.r.realmId)!.heat[faith.id] ?? 0) / 40 }))
+      .sort((a, b) => b.score - a.score);
+    if (rows[0] && !c.mission) options.push({ a: { type: 'mission', charId: c.id, regionId: rows[0].r.id }, score: 1.6 + Math.max(0, rows[0].score) + rng.next() * 0.5 });
+    // Already on station with the region taking root: move on.
+    else if (rows[0] && c.mission?.arrived !== undefined && regionFollowers(s, c.regionId, faith.id) / Math.max(1, regionById(s, c.regionId).pop) >= 0.04)
+      options.push({ a: { type: 'mission', charId: c.id, regionId: rows[0].r.id }, score: 1.2 + rng.next() * 0.5 });
+  }
   // Leader conversion: win over a chief or steward whose dependents are worth having.
   if (s.coin >= GROUPS.wooCost + reserve) {
     const offer: Offer = cstyle === 'high' ? 'protector' : cstyle === 'open' && s.settings.victory !== 'fidelity' ? 'seat' : 'title';

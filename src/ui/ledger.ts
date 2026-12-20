@@ -368,6 +368,10 @@ function noteOf(s: GameState, c: Character): string {
     const orbit = Math.round(blockNodes(s, c.nodeId).reduce((a, n) => a + n.pop, 0));
     bits.push(`not ours; ${orbit.toLocaleString()} live in their orbit`);
   }
+  if (c.mission && c.faithId === f.id && c.status !== 'dead' && c.status !== 'departed') {
+    const to = s.regions.find((r) => r.id === c.mission!.regionId);
+    bits.push(c.mission.arrived !== undefined ? `on mission in ${to?.name}` : `bound for ${to?.name}`);
+  }
   const b = blockOf(f, c.id);
   if (b) bits.push(`brought a block of ${b.nodeIds.length} place${b.nodeIds.length === 1 ? '' : 's'}; they would leave with them`);
   return bits.length ? ` · ${bits.join('; ')}` : '';

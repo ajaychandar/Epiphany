@@ -613,5 +613,44 @@
   ],
   "formation.forms": [
     "Something is forming among us: a {formation}, under {who}."
+  ],
+  "mission.sent": [
+    "{who} sets out for {region} by the trade roads.",
+    "{who} has taken the road to {region}; it will take a season at each stage."
+  ],
+  "mission.arrived": [
+    "{who} has reached {region}, in {realm}, and begun to ask who might listen.",
+    "{who} came to {region} on the carters' road with nothing but a name to give."
+  ],
+  "mission.welcomed": [
+    "{who} was received warmly in {region}: {won} people came over in the first season.",
+    "The people of {region} took to {who} at once, and {won} joined us."
+  ],
+  "mission.seeded": [
+    "{who}'s work in {region} goes on, and {won} more have joined.",
+    "In {region}, {who} has added {won} to our number."
+  ],
+  "mission.slow": [
+    "{who} finds {region} hard ground; people listen politely and do not come.",
+    "Little comes of {who}'s first season in {region}."
+  ],
+  "mission.rebuffed": [
+    "{who} was turned away from the doors of {region}, and word of it reached the court of {realm}.",
+    "{who} was run out of a market in {region}; the watch of {realm} took note."
+  ],
+  "mission.native": [
+    "{who} has stopped writing. They have taken up the ways of {region}, and the church of {realm} counts them its own.",
+    "Years among strangers have changed {who}: they have gone native in {region}."
+  ],
+  "mission.recalled": [
+    "{who} was called home from the mission.",
+    "{who} has been told to leave off and return."
+  ],
+  "mission.collides": [
+    "{who} found the church of {realm} already at work in {region}, with alms and schools to match."
+  ],
+  "mission.foreign": [
+    "Missionaries of {church} have come to {region}, with alms, schools and a good word for the elite. They are also watching us.",
+    "{church} has sent preachers and coin to {region}; our people there find the door half shut."
   ]
 }

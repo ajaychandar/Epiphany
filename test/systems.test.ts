@@ -770,3 +770,48 @@ describe('formations and the extremist wing', () => {
     expect(wingState(f).strength).toBeLessThan(20);
   });
 });
+
+describe('missionaries', () => {
+  it('finds trade routes, and posts a missionary one region a year until they arrive', async () => {
+    const { tradePath, missionError, sendMission, missionariesStep } = await import('../src/engine/missionaries');
+    const s = newGame({ seed: 'mission-1' });
+    const f = playerFaith(s);
+    const c = s.characters.find((x) => x.faithId === f.id && x.id !== f.leaderId && x.status === 'free')!;
+    c.role = 'missionary';
+    const far = s.regions.map((r) => ({ r, p: tradePath(s, c.regionId, r.id) })).filter((x) => x.p && x.p.length >= 2).sort((a, b) => b.p!.length - a.p!.length)[0];
+    expect(far).toBeDefined();
+    expect(missionError(s, c.id, far.r.id)).toBeNull();
+    c.role = 'preacher';
+    expect(missionError(s, c.id, far.r.id)).toMatch(/missionary/);
+    c.role = 'missionary';
+    sendMission(ctxFor(s), c.id, far.r.id);
+    const steps = far.p!.length;
+    for (let i = 0; i < steps; i++) {
+      expect(c.mission?.arrived).toBeUndefined();
+      missionariesStep(ctxFor(s));
+    }
+    expect(c.regionId).toBe(far.r.id);
+    expect(c.mission?.arrived).toBeDefined();
+  });
+
+  it('on station a missionary seeds followers, and a foreign church sends its own', async () => {
+    const { sendMission, missionariesStep, foreignMissionsStep, tradePath } = await import('../src/engine/missionaries');
+    const s = newGame({ seed: 'mission-2' });
+    const f = playerFaith(s);
+    const c = s.characters.find((x) => x.faithId === f.id && x.id !== f.leaderId && x.status === 'free')!;
+    c.role = 'missionary';
+    c.stats.res = 18;
+    c.stats.cha = 18;
+    c.stats.hea = 18;
+    const target = s.regions.find((r) => r.id !== c.regionId && tradePath(s, c.regionId, r.id)?.length === 1)!;
+    sendMission(ctxFor(s), c.id, target.id);
+    const before = followers(s, f.id);
+    const ctx = ctxFor(s);
+    for (let i = 0; i < 6; i++) missionariesStep(ctx);
+    expect(followers(s, f.id)).toBeGreaterThan(before);
+    // The empire's church marks a neighbour region for its missionaries.
+    const ctx2 = ctxFor(s);
+    for (let i = 0; i < 80; i++) foreignMissionsStep(ctx2);
+    expect(s.realms.some((r) => Object.keys(r.foreignMissions ?? {}).length > 0)).toBe(true);
+  });
+});

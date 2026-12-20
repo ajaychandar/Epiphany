@@ -13,11 +13,12 @@ import { VISIONS, towardFounding } from '../engine/visions';
 import { variantName, variantRows, visitCost } from '../engine/variants';
 import { h, richText, select, sub } from './dom';
 import { GROUPS, OFFERS, blockNodes, groupRows, groupSpec, reachableNotables, type Offer } from '../engine/groups';
+import { tradePath } from '../engine/missionaries';
 import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -43,6 +44,8 @@ const KIND_LABEL: Record<Kind, string> = {
   closeFront: 'Close a front (free)',
   uplift: 'Raise up a low-status group',
   woo: 'Court a chief, headman or steward',
+  mission: 'Post a missionary',
+  recall: 'Recall a missionary (free)',
 };
 
 export function describeAction(s: GameState, a: PlayerAction): string {
@@ -91,6 +94,10 @@ export function describeAction(s: GameState, a: PlayerAction): string {
     }
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'mission':
+      return `Post ${who} to ${regionById(s, a.regionId).name}`;
+    case 'recall':
+      return `Recall ${who} from the mission`;
     case 'uplift':
       return `Upliftment for ${groupSpec(loadContent(), a.groupId).label}`;
     case 'woo': {
@@ -224,6 +231,10 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.frontRegion ? { type: 'front', regionId: draft.frontRegion } : null;
       case 'closeFront':
         return draft.frontRegion ? { type: 'closeFront', regionId: draft.frontRegion } : null;
+      case 'mission':
+        return draft.charId && draft.missionRegion ? { type: 'mission', charId: draft.charId, regionId: draft.missionRegion } : null;
+      case 'recall':
+        return draft.charId ? { type: 'recall', charId: draft.charId } : null;
       case 'uplift':
         return draft.groupId ? { type: 'uplift', groupId: draft.groupId } : null;
       case 'woo':
@@ -342,6 +353,23 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
           : sub('No breakaway holds a grudge against us.'),
         sub('Our most charming envoy brings gifts and old ties. Success cools hostility; enough of it makes them a sister church that stops poaching and draws off the ruler\'s attention.'),
       );
+    }
+    if (kind === 'mission' || kind === 'recall') {
+      const ms = members.filter((c) => c.role === 'missionary' && c.status === 'free' && (kind === 'mission' || c.mission));
+      draft.charId = ms.some((c) => c.id === draft.charId) ? draft.charId : ms[0]?.id ?? '';
+      fields.push(ms.length ? select(ms.map((c) => ({ value: c.id, label: `${c.name}${c.mission ? ` (bound for ${regionById(s, c.mission.regionId).name})` : ` (in ${regionById(s, c.regionId).name})`}` })), draft.charId, (v) => (draft.charId = v)) : sub('No one holds the missionary role. Give it to someone in the People tab.'));
+      if (kind === 'mission' && ms.length) {
+        const c = charById(s, draft.charId)!;
+        const rows = s.regions
+          .map((r) => ({ r, path: tradePath(s, c.regionId, r.id) }))
+          .filter((x) => x.path && x.path.length > 0)
+          .sort((a, b) => a.path!.length - b.path!.length);
+        draft.missionRegion = rows.some((x) => x.r.id === draft.missionRegion) ? draft.missionRegion : rows[0]?.r.id ?? '';
+        fields.push(
+          select(rows.map(({ r, path }) => ({ value: r.id, label: `${r.name} (${s.realms.find((x) => x.id === r.realmId)!.name}; ${path!.length} year${path!.length === 1 ? '' : 's'} away; ${Math.round((regionFollowers(s, r.id, faith.id) / Math.max(1, r.pop)) * 100)}% ours)` })), draft.missionRegion, (v) => (draft.missionRegion = v)),
+          sub('A missionary travels one region a year along trade links, then seeds followers in the largest town each year. Resolve, Charisma and Health decide how well. They may be arrested or martyred, foreign rulers resent it, and after years among strangers they may go native.'),
+        );
+      }
     }
     if (kind === 'uplift') {
       const C = loadContent();

@@ -351,7 +351,8 @@
           ]
         }
       ],
-      "nameTemplate": "the {place} Empire"
+      "nameTemplate": "the {place} Empire",
+      "missions": 0.12
     },
     {
       "id": "strand",

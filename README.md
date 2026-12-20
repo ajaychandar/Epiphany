@@ -121,6 +121,10 @@ Members start movements of their own when conditions build up. Each formation (`
 
 The **extremist wing** is a risk, not a tactic: its strength grows from the zealot share, persecution and inequality, and decays slowly. Past 25 it declares itself and a card asks you to contain, concede to, expel or ignore it. Left to grow it strikes (Heat and notoriety), and past 80 it splits away as a hostile faith. Disbanding the guard or suppressing a messiah feeds it. It shows in the Faith ledger under "Forming among us".
 
+## Missionaries
+
+Give someone the missionary role, then post them to a region: they travel one region a year along trade links, then seed followers in its largest town each year (more with Resolve, Charisma and Health). Each year on station the mission is welcomed, rebuffed, or worse: failures raise Heat, may get them arrested, and in a hot realm may kill them. Foreign rulers treat a mission as interference (trust and favour slip), and a missionary who never takes root among strangers may go native. This is the way into a realm where you have no followers. Foreign churches send missionaries too (the Corsin Empire, set by `missions` in `content/realms.json`): they fund alms and schools in the target region, win its elite, report on you and halve the seeding of any mission of yours there.
+
 ## Layout
 
 - `src/engine/`: the simulation (no DOM). `loop.ts` runs one year; systems are in their own files.

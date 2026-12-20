@@ -30,6 +30,7 @@ import { frontsStep } from './fronts';
 import { eventsStep } from './events';
 import { groupsStep } from './groups';
 import { formationsStep } from './formations';
+import { foreignMissionsStep, missionariesStep } from './missionaries';
 import { Rng } from './rng';
 import {
   charById,
@@ -104,6 +105,8 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   // 7. Rival actors.
   actorsStep(ctx);
   rivalAiStep(ctx);
+  foreignMissionsStep(ctx);
+  missionariesStep(ctx);
   kinStep(ctx);
   plantAgents(ctx);
   favourInfluenceStep(ctx);

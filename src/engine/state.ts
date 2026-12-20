@@ -133,6 +133,8 @@ export interface Character {
   agentOf?: string;
   /** Evidence gathered against this character by the player's investigations, 0..100. */
   evidence?: number;
+  /** A missionary's posting: the region they are bound for (or at), and the year they arrived. */
+  mission?: { regionId: string; since: number; arrived?: number };
 }
 
 // ---------------------------------------------------------------- world
@@ -156,6 +158,8 @@ export interface Realm {
   relations: Record<string, Relations>;
   /** Year until which the church is out-giving the movements with charity. */
   churchCharityUntil: number;
+  /** Regions where a foreign church has missionaries at work, and until what year. */
+  foreignMissions?: Record<string, number>;
   stub: boolean;
 }
 
@@ -466,6 +470,7 @@ export type SimEventKind =
   | 'goal'
   | 'group'
   | 'wing'
+  | 'mission'
   | 'formation'
 
 export interface SimEvent {

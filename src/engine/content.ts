@@ -82,6 +82,8 @@ export interface RealmSpec {
   namingStyle: string;
   tolerance: number;
   stub: boolean;
+  /** Yearly chance this realm's church sends missionaries to a neighbour. */
+  missions?: number;
   ruler: string | { title: string; cls: ClassName };
   church: ChurchSpec;
   regions: RegionSpec[];
@@ -342,6 +344,7 @@ export function validateRealms(raw: unknown): RealmSpec[] {
     str(o.namingStyle, `${p}.namingStyle`);
     if (!str(o.nameTemplate, `${p}.nameTemplate`).includes('{place}')) fail(`${p}.nameTemplate`, 'must contain {place}');
     num(o.tolerance, `${p}.tolerance`, 0, 1);
+    if (o.missions !== undefined) num(o.missions, `${p}.missions`, 0, 1);
     if (typeof o.ruler !== 'string') {
       const ru = obj(o.ruler, `${p}.ruler`);
       str(ru.title, `${p}.ruler.title`);

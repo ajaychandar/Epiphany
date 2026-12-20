@@ -1,6 +1,7 @@
 // Player actions (core loop steps 2-3). Each costs one of the year's action
 // slots unless marked free, and resolves with d20 + modifiers vs difficulty.
 
+import { missionError, recall, sendMission } from './missionaries';
 import { uplift, upliftError, woo, wooError, type Offer } from './groups';
 import { answerEvent, choiceError } from './events';
 import { remember } from './characters';
@@ -63,6 +64,8 @@ export type PlayerAction =
   | { type: 'vision'; response: VisionResponse }
   | { type: 'event'; choice: number }
   | { type: 'uplift'; groupId: string }
+  | { type: 'mission'; charId: string; regionId: string }
+  | { type: 'recall'; charId: string }
   | { type: 'woo'; notableId: string; offer: Offer }
   | { type: 'unify'; regionId: string }
   | { type: 'recognise'; regionId: string }
@@ -72,7 +75,7 @@ export type PlayerAction =
   | { type: 'closeFront'; regionId: string };
 
 export function isFree(a: PlayerAction): boolean {
-  return a.type === 'assign' || a.type === 'vision' || a.type === 'event' || a.type === 'closeFront';
+  return a.type === 'assign' || a.type === 'vision' || a.type === 'event' || a.type === 'recall' || a.type === 'closeFront';
 }
 
 /** Why an action can't be taken right now, or null if it can. */
@@ -118,6 +121,10 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return null;
     case 'vision':
       return faith.vision ? null : 'No vision awaits an answer.';
+    case 'mission':
+      return missionError(s, a.charId, a.regionId);
+    case 'recall':
+      return who?.mission ? null : 'They are on no mission.';
     case 'uplift':
       return upliftError(s, loadContent(), a.groupId);
     case 'woo':
@@ -297,6 +304,12 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       return null;
     case 'uplift':
       uplift(ctx, a.groupId);
+      return null;
+    case 'mission':
+      sendMission(ctx, a.charId, a.regionId);
+      return null;
+    case 'recall':
+      recall(ctx, a.charId);
       return null;
     case 'woo':
       woo(ctx, a.notableId, a.offer);

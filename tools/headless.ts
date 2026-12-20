@@ -57,6 +57,8 @@ interface RunReport {
   forms: string[];
   wingPeak: number;
   wingEvents: Record<string, number>;
+  mis: Record<string, number>;
+  regsEnd: number;
   visits: number;
   recognitions: number;
   blessings: number;
@@ -214,6 +216,8 @@ function runOne(seed: string, i: number): RunReport {
     coded: playerFaith(s).groups?.coded ?? 'none',
     forms: Object.entries(playerFaith(s).formations ?? {}).map(([k, v]) => `${k}:${v.state}`),
     wingPeak,
+    regsEnd: s.history.at(-1)?.regionsPresent ?? 0,
+    mis: s.log.filter((e) => e.kind === 'mission').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     wingEvents: s.log.filter((e) => e.kind === 'wing').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     capture: Object.fromEntries(['faction', 'exposed', 'heir', 'seized', 'failed', 'overthrown'].map((k) => [k, s.log.filter((e) => e.kind === 'capture' && e.data.event === k).length])),
     visits: s.log.filter((e) => e.kind === 'action' && e.data.action === 'unify').length,
@@ -336,6 +340,10 @@ console.log(`  councils to restate the creed ${mean(reports.map((r) => r.council
   console.log(`\nFormations (share of runs where it formed): holy guard ${formed('holyGuard')}, monastic ${formed('monastic')}, underground ${formed('underground')}, messianic ${formed('messianic')}`);
   console.log('  answers at the end: ' + (forms.map(([k, n]) => `${k} ${n}`).join(', ') || 'none'));
   console.log(`  extremist wing: peak strength mean ${mean(reports.map((r) => r.wingPeak)).toFixed(0)}, declared (>=25) in ${pct(reports.filter((r) => r.wingPeak >= 25).length / RUNS)}, attacks ${per('attack')}/run, split ${per('splits')}/run, expelled ${per('expelled')}/run`);
+}
+{
+  const m = (k: string) => (reports.reduce((a, r) => a + (r.mis[k] ?? 0), 0) / RUNS).toFixed(2);
+  console.log(`\nMissions per run: sent ${m('sent')}, arrived ${m('arrived')}, welcomed ${m('welcomed')}, rebuffed ${m('rebuffed')}, went native ${m('native')}, recalled ${m('recalled')}; foreign church missions noticed ${m('foreign')}; regions with followers at the end ${mean(reports.map((r) => r.regsEnd)).toFixed(1)}`);
 }
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);
 
