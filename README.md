@@ -132,3 +132,7 @@ Give someone the missionary role, then post them to a region: they travel one re
 - `src/text/`: chronicle templates from `content/text/`.
 - `src/ui/`: Chronicle, Ledger, founding screen, choices.
 - `content/`: every name, number and template a designer should edit. Validated on load.
+
+### The divine king
+
+"Proclaim the ruler divine" (30 coin) is a bid for patronage. It needs 100 followers in the realm and the ruler's favour at 20 or more. A success lifts favour, trust and Heat relief, and tops favour up each year while that ruler lives. The price is lost fervor among the devout, yearly strain, a growing grudge from the established church, and a creed that bends toward the crown. A failure is taken for blasphemy. A new ruler ends the cult and the old devotion sours (favour falls). A missionary on station in a notable's region can now make the approach when courting that notable, using their Charisma and connector score if those beat the leader's.

@@ -4,6 +4,7 @@ import { autoplay } from '../ai/autoplayer';
 import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
 import { INSTITUTION_TYPES, activeMembers, charById, followers, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
 import { loadContent } from '../engine/content';
+import { DIVINE, divineChance, divineError } from '../engine/divine';
 import { almsCost, courtCost, renewalCost } from '../engine/economy';
 import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
 import { KIN, disposition, peaceCost } from '../engine/kin';
@@ -18,7 +19,7 @@ import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -33,6 +34,7 @@ const KIND_LABEL: Record<Kind, string> = {
   listen: 'Hear grievances openly',
   renewal: 'Hold a renewal retreat',
   court: 'Court the ruler',
+  divine: 'Proclaim the ruler divine',
   anoint: 'Anoint an heir',
   restate: 'Call a council to restate the creed',
   embrace: 'Bless the new ways',
@@ -94,6 +96,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
     }
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'divine':
+      return `Proclaim the ruler of ${s.realms.find((r) => r.id === a.realmId)!.name} divine`;
     case 'mission':
       return `Post ${who} to ${regionById(s, a.regionId).name}`;
     case 'recall':
@@ -231,6 +235,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.frontRegion ? { type: 'front', regionId: draft.frontRegion } : null;
       case 'closeFront':
         return draft.frontRegion ? { type: 'closeFront', regionId: draft.frontRegion } : null;
+      case 'divine':
+        return draft.realmId ? { type: 'divine', realmId: draft.realmId } : null;
       case 'mission':
         return draft.charId && draft.missionRegion ? { type: 'mission', charId: draft.charId, regionId: draft.missionRegion } : null;
       case 'recall':
@@ -328,6 +334,28 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
     if (kind === 'court') {
       draft.realmId ??= s.realms[0].id;
       fields.push(select(s.realms.map((r) => ({ value: r.id, label: `${r.name} (favour ${Math.round(r.favour[faith.id] ?? 0)}; ${courtCost(s, r.id)} coin)` })), draft.realmId, (v) => (draft.realmId = v)));
+    }
+    if (kind === 'divine') {
+      const open = s.realms.filter((r) => !divineError(s, faith, r.id));
+      const pool = open.length ? open : s.realms.filter((r) => !r.stub && r.rulerId);
+      draft.realmId = pool.some((r) => r.id === draft.realmId) ? draft.realmId : pool[0]?.id;
+      fields.push(
+        select(
+          pool.map((r) => {
+            const { mod, dc } = divineChance(s, faith, r);
+            return { value: r.id, label: `${r.name} (favour ${Math.round(r.favour[faith.id] ?? 0)}; ${Math.max(5, Math.min(95, Math.round(((21 - (dc - mod)) / 20) * 100)))}% to succeed)` };
+          }),
+          draft.realmId,
+          (v) => (draft.realmId = v),
+        ),
+      );
+      fields.push(
+        sub(
+          `${DIVINE.cost} coin. Needs ${DIVINE.minFollowers} followers in the realm and the ruler's favour at ${DIVINE.minFavour}+. Success lifts favour and trust and the ruler's favour is topped up each year, but the devout lose fervor, strain builds, the old church resents us and the creed bends toward the crown. A new ruler ends it. A failure is taken for blasphemy: favour and trust fall and Heat rises.`,
+        ),
+      );
+      const err = draft.realmId ? divineError(s, faith, draft.realmId) : 'No ruler to proclaim.';
+      if (err) fields.push(sub(err));
     }
     if (kind === 'front') {
       const near = new Set<string>();

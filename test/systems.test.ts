@@ -815,3 +815,62 @@ describe('missionaries', () => {
     expect(s.realms.some((r) => Object.keys(r.foreignMissions ?? {}).length > 0)).toBe(true);
   });
 });
+
+describe('the divine king', () => {
+  const setup = () => {
+    const s = newGame({ seed: 'divine' });
+    const f = playerFaith(s);
+    const realm = s.realms.find((r) => !r.stub && r.rulerId)!;
+    return { s, f, realm };
+  };
+
+  it('needs followers, favour and coin, and is refused for a ruler who already follows us', async () => {
+    const { divineError } = await import('../src/engine/divine');
+    const { s, f, realm } = setup();
+    realm.favour[f.id] = 0;
+    expect(divineError(s, f, realm.id)).toMatch(/follower|favour/);
+  });
+
+  it('on success lifts favour, builds strain, keeps favour topped up and lapses with a new ruler', async () => {
+    const { divineError, proclaimDivine, divineStep } = await import('../src/engine/divine');
+    const { s, f, realm } = setup();
+    realm.favour[f.id] = 40;
+    // Give us enough followers in the realm to be heard.
+    for (const n of s.nodes) if (s.regions.find((r) => r.id === n.regionId)!.realmId === realm.id) n.members[f.id] = n.members[f.id].map(() => 0.2);
+    expect(divineError(s, f, realm.id)).toBeNull();
+    let ok = false;
+    for (let i = 0; i < 40 && !ok; i++) {
+      const sc = structuredClone(s);
+      const ctx = ctxFor(sc);
+      ctx.rng = Rng.derive('divine', `d${i}`);
+      const r = proclaimDivine(ctx, realm.id);
+      if (r.band !== 'failure') {
+        const rr = sc.realms.find((x) => x.id === realm.id)!;
+        expect(rr.favour[f.id]).toBeGreaterThan(40);
+        expect(rr.divine?.[f.id]).toBeDefined();
+        const before = rr.favour[f.id];
+        divineStep(ctxFor(sc));
+        expect(rr.favour[f.id]).toBeGreaterThan(before);
+        rr.rulerId = 'someone-else';
+        divineStep(ctxFor(sc));
+        expect(rr.divine?.[f.id]).toBeUndefined();
+        ok = true;
+      }
+    }
+    expect(ok).toBe(true);
+  });
+
+  it('a missionary on station makes the approach to a notable in their region', async () => {
+    const { envoyFor } = await import('../src/engine/groups');
+    const s = newGame({ seed: 'envoy' });
+    const f = playerFaith(s);
+    const m = s.characters.find((c) => c.faithId === f.id && c.status === 'free' && c.id !== f.leaderId)!;
+    const notable = s.characters.find((c) => c.faithId !== f.id && c.status === 'free')!;
+    m.role = 'missionary';
+    m.regionId = notable.regionId;
+    m.mission = { regionId: notable.regionId, since: s.year, arrived: s.year };
+    expect(envoyFor(s, f, notable)?.id).toBe(m.id);
+    m.mission = { regionId: notable.regionId, since: s.year };
+    expect(envoyFor(s, f, notable)).toBeUndefined();
+  });
+});

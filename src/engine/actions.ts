@@ -36,6 +36,7 @@ import { answerVision } from './visions';
 import { recognise, unify, visitCost } from './variants';
 import { seize, seizeError } from './capture';
 import { makePeace, peaceError } from './kin';
+import { divineError, proclaimDivine } from './divine';
 import { closeFront, foundFront, frontError, hasFront } from './fronts';
 
 export const ACTIONS_PER_YEAR = 2;
@@ -59,6 +60,7 @@ export type PlayerAction =
   | { type: 'renewal' }
   | { type: 'anoint'; charId: string }
   | { type: 'court'; realmId: string }
+  | { type: 'divine'; realmId: string }
   | { type: 'restate' }
   | { type: 'embrace' }
   | { type: 'vision'; response: VisionResponse }
@@ -156,6 +158,8 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       const realm = realmById(s, a.realmId);
       return realm.stub && !s.nodes.some((n) => realmOfNode(s, n) === realm && (n.members[faith.id] ?? []).some((x) => x > 0)) ? 'We have no one in that realm.' : null;
     }
+    case 'divine':
+      return divineError(s, faith, a.realmId);
     case 'investigate':
     case 'accuse': {
       const c = charById(s, a.suspectId);
@@ -291,6 +295,8 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
     }
     case 'court':
       return court(ctx, a.realmId);
+    case 'divine':
+      return proclaimDivine(ctx, a.realmId);
     case 'restate':
       return restate(ctx);
     case 'embrace':

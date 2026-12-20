@@ -160,6 +160,8 @@ export interface Realm {
   churchCharityUntil: number;
   /** Regions where a foreign church has missionaries at work, and until what year. */
   foreignMissions?: Record<string, number>;
+  /** Where we proclaim the ruler divine: which ruler, and since when. */
+  divine?: Record<string, { rulerId: string; since: number }>;
   stub: boolean;
 }
 
@@ -471,6 +473,7 @@ export type SimEventKind =
   | 'group'
   | 'wing'
   | 'mission'
+  | 'divine'
   | 'formation'
 
 export interface SimEvent {

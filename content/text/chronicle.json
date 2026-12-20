@@ -614,6 +614,21 @@
   "formation.forms": [
     "Something is forming among us: a {formation}, under {who}."
   ],
+  "divine.proclaimed": [
+    "The court of {realm} has been told that its ruler is divine, and {by} has accepted the title. The throne is ours to flatter.",
+    "In {realm}, we named {by} a god among men. The court was delighted; the devout were not."
+  ],
+  "divine.grudging": [
+    "{by} of {realm} half-accepted the title we offered, as a ruler accepts a gift they suspect has a price.",
+    "The court of {realm} let the claim of {by}'s divinity stand, without warmth."
+  ],
+  "divine.scorned": [
+    "We called {by} of {realm} divine. The court took it for mockery, or blasphemy, and was angry.",
+    "{by} of {realm} was not flattered. The claim of divinity was laughed out of court, and we with it."
+  ],
+  "divine.lapsed": [
+    "The ruler of {realm} has changed, and no one will call the new one divine. The old cult sours."
+  ],
   "mission.sent": [
     "{who} sets out for {region} by the trade roads.",
     "{who} has taken the road to {region}; it will take a season at each stage."

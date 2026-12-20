@@ -20,6 +20,7 @@ import { disposition, peaceCost, peaceError } from '../engine/kin';
 import { frontCost, frontError, frontUpkeep } from '../engine/fronts';
 import { Rng } from '../engine/rng';
 import { missionError, tradePath } from '../engine/missionaries';
+import { DIVINE, divineChance, divineError } from '../engine/divine';
 import { GROUPS, blockNodes, groupRows, reachableNotables, upliftError, wooChance, wooError, type Offer } from '../engine/groups';
 import { choiceError, roller } from '../engine/events';
 import type { Effects, Outcome } from '../engine/eventDefs';
@@ -368,6 +369,14 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (court && s.coin >= courtCost(s, court.id) + reserve + 30 && members.some((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === court.id))
       options.push({ a: { type: 'court', realmId: court.id }, score: 1.7 + rng.next() });
   }
+  // A divine king: where the court is warm and the creed already leans toward the crown, make the bid.
+  if (cstyle !== 'open' && faith.doctrine.authority >= -2)
+    for (const r of s.realms) {
+      if (divineError(s, faith, r.id) || s.coin < DIVINE.cost + reserve + 20) continue;
+      const fav = r.favour[faith.id] ?? 0;
+      const { mod, dc } = divineChance(s, faith, r);
+      if (fav >= 30 && fav < 75 && dc - mod <= 11 && faith.strain < 50) options.push({ a: { type: 'divine', realmId: r.id }, score: 1.4 + fav / 100 + rng.next() * 0.5 });
+    }
   // Buy goodwill at court when the ruler turns hostile and the treasury allows.
   for (const r of s.realms) {
       if (s.coin < courtCost(s, r.id) + reserve) continue;

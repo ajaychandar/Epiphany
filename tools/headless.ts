@@ -58,6 +58,7 @@ interface RunReport {
   wingPeak: number;
   wingEvents: Record<string, number>;
   mis: Record<string, number>;
+  div: Record<string, number>;
   regsEnd: number;
   visits: number;
   recognitions: number;
@@ -218,6 +219,7 @@ function runOne(seed: string, i: number): RunReport {
     wingPeak,
     regsEnd: s.history.at(-1)?.regionsPresent ?? 0,
     mis: s.log.filter((e) => e.kind === 'mission').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
+    div: s.log.filter((e) => e.kind === 'divine').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     wingEvents: s.log.filter((e) => e.kind === 'wing').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     capture: Object.fromEntries(['faction', 'exposed', 'heir', 'seized', 'failed', 'overthrown'].map((k) => [k, s.log.filter((e) => e.kind === 'capture' && e.data.event === k).length])),
     visits: s.log.filter((e) => e.kind === 'action' && e.data.action === 'unify').length,
@@ -343,6 +345,8 @@ console.log(`  councils to restate the creed ${mean(reports.map((r) => r.council
 }
 {
   const m = (k: string) => (reports.reduce((a, r) => a + (r.mis[k] ?? 0), 0) / RUNS).toFixed(2);
+  const dv = (k: string) => (reports.reduce((a, r) => a + (r.div[k] ?? 0), 0) / RUNS).toFixed(2);
+  console.log(`\nDivine king per run: proclaimed ${dv('proclaimed')}, grudging ${dv('grudging')}, scorned ${dv('scorned')}, lapsed ${dv('lapsed')}`);
   console.log(`\nMissions per run: sent ${m('sent')}, arrived ${m('arrived')}, welcomed ${m('welcomed')}, rebuffed ${m('rebuffed')}, went native ${m('native')}, recalled ${m('recalled')}; foreign church missions noticed ${m('foreign')}; regions with followers at the end ${mean(reports.map((r) => r.regsEnd)).toFixed(1)}`);
 }
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);

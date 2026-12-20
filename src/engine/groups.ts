@@ -23,7 +23,7 @@ import type { Content, GroupSpec } from './content';
 import type { Ctx } from './ctx';
 import { check, statMod } from './dice';
 import { Rng } from './rng';
-import { neighbours } from './network';
+import { connectorScore, neighbours } from './network';
 import {
   CLASSES,
   activeMembers,
@@ -447,9 +447,21 @@ export function wooError(s: GameState, f: Faith, charId: string, offer: Offer): 
   return null;
 }
 
-export function wooChance(s: GameState, f: Faith, c: Character, offer: Offer): number {
+/** A missionary on station in the notable's region can make the approach: they go in person. */
+export function envoyFor(s: GameState, f: Faith, c: Character): Character | undefined {
+  return activeMembers(s, f.id).find((m) => m.status === 'free' && m.role === 'missionary' && m.mission?.arrived !== undefined && m.mission.regionId === c.regionId);
+}
+
+/** The better of the leader and a missionary on the spot: Charisma, plus a talent for knowing people. */
+export function envoyMod(s: GameState, f: Faith, c: Character): number {
   const leader = charById(s, f.leaderId);
-  const mod = statMod(leader?.stats.cha ?? 10) + OFFERS[offer].bonus + (c.persona === 'statusSeeker' && offer !== 'protector' ? 2 : 0) - (c.persona === 'traditionalist' ? 2 : 0);
+  const lead = statMod(leader?.stats.cha ?? 10);
+  const m = envoyFor(s, f, c);
+  return m ? Math.max(lead, statMod(m.stats.cha) + Math.min(2, Math.floor(connectorScore(s, m)))) : lead;
+}
+
+export function wooChance(s: GameState, f: Faith, c: Character, offer: Offer): number {
+  const mod = envoyMod(s, f, c) + OFFERS[offer].bonus + (c.persona === 'statusSeeker' && offer !== 'protector' ? 2 : 0) - (c.persona === 'traditionalist' ? 2 : 0);
   const dc = 13 + Math.max(0, Math.floor((c.stats.dev - 10) / 2)) - (c.dark.narc >= 13 ? 2 : 0);
   return clamp((21 - (dc - mod)) / 20, 0.05, 0.95);
 }
@@ -460,13 +472,14 @@ export function woo(ctx: Ctx, charId: string, offer: Offer) {
   const f = playerFaith(s);
   const c = charById(s, charId)!;
   coinFlow(s, 'court', -GROUPS.wooCost);
-  const leader = charById(s, f.leaderId);
-  const mod = statMod(leader?.stats.cha ?? 10) + OFFERS[offer].bonus + (c.persona === 'statusSeeker' && offer !== 'protector' ? 2 : 0) - (c.persona === 'traditionalist' ? 2 : 0);
+  const envoy = envoyFor(s, f, c);
+  const mod = envoyMod(s, f, c) + OFFERS[offer].bonus + (c.persona === 'statusSeeker' && offer !== 'protector' ? 2 : 0) - (c.persona === 'traditionalist' ? 2 : 0);
   const dc = 13 + Math.max(0, Math.floor((c.stats.dev - 10) / 2)) - (c.dark.narc >= 13 ? 2 : 0);
   const r = check(rng, mod, dc);
   const realm = s.realms.find((x) => x.id === s.regions.find((g) => g.id === c.regionId)!.realmId)!;
-  const refs = { who: c.id, region: c.regionId, realm: realm.id };
+  const refs = { who: c.id, region: c.regionId, realm: realm.id, ...(envoy ? { by: envoy.id } : {}) };
   if (r.band === 'failure') {
+    if (envoy) realm.heat[f.id] = clamp((realm.heat[f.id] ?? 0) + 2, 0, 100); // a missionary's clumsy approach is noticed
     // Offended: they take it to the church.
     realm.heat[f.id] = clamp((realm.heat[f.id] ?? 0) + 3, 0, 100);
     rel(realm, f.id).churchGrudge += 3;
