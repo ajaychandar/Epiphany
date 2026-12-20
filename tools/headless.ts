@@ -48,6 +48,7 @@ interface RunReport {
   variantsFormed: number;
   variantSchisms: number;
   capture: Record<string, number>;
+  kin: Record<string, number>;
   visits: number;
   recognitions: number;
   blessings: number;
@@ -187,6 +188,13 @@ function runOne(seed: string, i: number): RunReport {
     visions: s.log.filter((e) => e.kind === 'vision').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     variantsFormed: s.log.filter((e) => e.kind === 'variant' && e.data.event === 'formed').length,
     variantSchisms: s.log.filter((e) => e.kind === 'schism' && e.data.cause === 'variant').length,
+    kin: {
+      ...Object.fromEntries(['sister', 'rival', 'hostile'].map((k) => [`split-${k}`, s.log.filter((e) => e.kind === 'variant' && e.data.event === `split-${k}`).length])),
+      ...Object.fromEntries(['denounce', 'claim', 'zealots', 'sours', 'warms', 'independent'].map((k) => [k, s.log.filter((e) => e.kind === 'rival' && e.data.move === k).length])),
+      peace: s.log.filter((e) => e.kind === 'action' && e.data.action === 'peace').length,
+      hostileAtEnd: s.faiths.filter((f) => f.parentId === s.playerFaithId && followers(s, f.id) >= 1 && (f.hostility ?? 45) >= 65).length,
+      sisterAtEnd: s.faiths.filter((f) => f.parentId === s.playerFaithId && followers(s, f.id) >= 1 && (f.hostility ?? 45) <= 30).length,
+    },
     capture: Object.fromEntries(['faction', 'exposed', 'heir', 'seized', 'failed', 'overthrown'].map((k) => [k, s.log.filter((e) => e.kind === 'capture' && e.data.event === k).length])),
     visits: s.log.filter((e) => e.kind === 'action' && e.data.action === 'unify').length,
     recognitions: s.log.filter((e) => e.kind === 'action' && e.data.action === 'recognise').length,
@@ -269,6 +277,12 @@ console.log('  axis moved furthest: ' + tally(reports.map((r) => r.topShift)).sl
   const cp = reports.filter((r) => r.path === 'capture');
   console.log(`State capture (all runs): factions ${cap('faction')}/run, exposed ${cap('exposed')}, heirs crowned ${cap('heir')}, seized ${cap('seized')}, failed ${cap('failed')}, overthrown ${cap('overthrown')}`);
   if (cp.length) console.log(`  aiming for it (${cp.length} runs): factions ${cap('faction', cp)}, exposed ${cap('exposed', cp)}, heirs ${cap('heir', cp)}, seized ${cap('seized', cp)}, failed ${cap('failed', cp)}, overthrown ${cap('overthrown', cp)}`);
+}
+{
+  const k = (key: string, rs = reports) => mean(rs.map((r) => r.kin[key] ?? 0)).toFixed(2);
+  console.log(`Kin faiths: regional splits as sister ${k('split-sister')}, rival ${k('split-rival')}, hostile ${k('split-hostile')} per run; at the end sister ${k('sisterAtEnd')}, hostile ${k('hostileAtEnd')}`);
+  console.log(`  hostile moves per run: denounce ${k('denounce')}, claim ${k('claim')}, zealots ${k('zealots')} | soured ${k('sours')}, warmed ${k('warms')}, peace missions ${k('peace')} | became independent religions ${k('independent')}`);
+  for (const st of STYLES) { const rs = reports.filter((r) => r.control === st); if (rs.length) console.log(`  ${st.padEnd(8)} splits sister/rival/hostile ${k('split-sister', rs)}/${k('split-rival', rs)}/${k('split-hostile', rs)}, denounce ${k('denounce', rs)}, zealots ${k('zealots', rs)}, peace ${k('peace', rs)}`); }
 }
 console.log(`Regional variants: formed ${mean(reports.map((r) => r.variantsFormed)).toFixed(2)}/run, regional schisms ${mean(reports.map((r) => r.variantSchisms)).toFixed(2)}/run (in ${pct(reports.filter((r) => r.variantSchisms > 0).length / RUNS)} of runs); visits ${mean(reports.map((r) => r.visits)).toFixed(2)}, recognitions ${mean(reports.map((r) => r.recognitions)).toFixed(2)}`);
 console.log(`  councils to restate the creed ${mean(reports.map((r) => r.councils)).toFixed(2)}/run, blessings of the new ways ${mean(reports.map((r) => r.blessings)).toFixed(2)}/run`);

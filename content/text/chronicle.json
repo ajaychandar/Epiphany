@@ -473,5 +473,59 @@
   "capture.overthrown": [
     "The church will not suffer a heretic on the throne. With its blessing, the nobles of {realm} depose {prev} and crown {who}.",
     "A coup in {realm}: {prev} is driven from the palace and {who}, the church's choice, takes the throne."
+  ],
+  "variant.split-sister": [
+    "{region} goes its own way, without bitterness. {who} leads {name} out with our blessing, and calls us a sister church.",
+    "The faithful of {region} part from us as kin. {name}, under {who}, will keep its own feasts and send greetings at ours."
+  ],
+  "variant.split-rival": [
+    "{region} breaks away. {who} leads {name} out of the faith, taking most of the region's faithful.",
+    "The synod in {region} declares itself free of the leadership. {name} is a faith of its own now, with {who} at its head."
+  ],
+  "variant.split-hostile": [
+    "{region} breaks away in anger. Corrected and ignored for years, its faithful follow {who} out, and {name} calls our leadership a betrayal of the faith.",
+    "{who} tears up our letters before the assembly in {region}. {name} is born in bitterness, and swears that we are the heretics."
+  ],
+  "rival.denounce": [
+    "{rival} sends a list of our names to the authorities of {realm}. The ones who know us best make the best informers.",
+    "Preachers of {rival} tell the magistrates of {realm} what goes on at our meetings, some of it true."
+  ],
+  "rival.claim": [
+    "In {where}, {rival} claims to be the true faith and calls ours a corruption. Some of our people listen.",
+    "{who} preaches in {where} that the faith was stolen from its people. Our faithful there begin to doubt."
+  ],
+  "rival.zealots": [
+    "Zealots of {rival} fall on {who} in the street. The faith has a new martyr, and {rival} has blood on its hands.",
+    "{who} is killed by men who shout the name of {rival}. In {realm}, the authorities turn on the killers' house."
+  ],
+  "rival.sours": [
+    "Relations with {rival} turn bitter. They now speak of us as enemies.",
+    "Competing for the same towns has poisoned old ties: {rival} is hostile now."
+  ],
+  "rival.warms": [
+    "{rival} calls us kin again. Its preachers stop working our towns.",
+    "Old ties hold: {rival} is a sister church now, and the rulers watch two houses instead of one."
+  ],
+  "rival.cools": [
+    "The anger of {rival} has cooled into plain rivalry."
+  ],
+  "rival.drifts": [
+    "{rival} no longer counts itself our sister. It is a rival now, if a polite one."
+  ],
+  "rival.independent": [
+    "{old} no longer calls itself a branch of anything. It has its own saints, its own scripture and a new name: {name}.",
+    "A generation on, {old} has become a religion in its own right. Its people call it {name}, and few remember it came from us."
+  ],
+  "action.peace.triumph": [
+    "{who} brings gifts and old memories to {name}. Old wounds are healed and the two faiths embrace as kin. (Roll {roll}, total {total} against {dc}.)"
+  ],
+  "action.peace.success": [
+    "{who} sits down with the leaders of {name}. Grievances are aired and some are forgiven. (Roll {roll}, total {total} against {dc}.)"
+  ],
+  "action.peace.partial": [
+    "The delegation to {name} is heard out, coldly. A little of the anger goes. (Roll {roll}, total {total} against {dc}.)"
+  ],
+  "action.peace.failure": [
+    "{name} turns our delegation away at the door and makes a show of it. (Roll {roll}, total {total} against {dc}.)"
   ]
 }

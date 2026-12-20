@@ -16,6 +16,7 @@
 // Small, tightly held faiths have few regions and strong hold, so few
 // variants. Sprawling faiths fragment: this is their brake.
 
+import { KIN, addGrievance, disposition, grievanceStep, startingHostility } from './kin';
 import { bandScale, check, statMod, type CheckResult } from './dice';
 import type { Content } from './content';
 import type { Ctx } from './ctx';
@@ -114,6 +115,7 @@ export function variantsStep(ctx: Ctx) {
   const local = (f.local ??= {});
   const tension = (f.variantTension ??= {});
   const noted = (f.variantNoted ??= {});
+  grievanceStep(s, f, VARIANTS.warnAt);
   const hops = hopsFromSeat(s, f);
   const total = followers(s, f.id);
   for (const region of s.regions) {
@@ -168,11 +170,14 @@ export function variantsStep(ctx: Ctx) {
       if (leaderC && rng.chance(0.35)) {
         const name = variantName(s, f, region.id);
         const doctrine = localDoctrine(f, region.id);
+        const hostility = startingHostility(f, 'variant', region.id, leaderC.dark.ruth, !!recognised);
         tension[region.id] = 0;
         delete local[region.id];
         f.recognised = (f.recognised ?? []).filter((r) => r !== region.id);
         noted[region.id] = 0;
-        breakaway(ctx, leaderC, f, clamp(0.45 + statMod(leaderC.stats.cha) * 0.04, 0.3, 0.7), 'variant', { doctrine, regionWide: true, name: name.replace(/^the /, 'The ').replace(/^The /, 'the ') });
+        const kin = breakaway(ctx, leaderC, f, clamp(0.45 + statMod(leaderC.stats.cha) * 0.04, 0.3, 0.7), 'variant', { doctrine, regionWide: true, name: name.replace(/^the /, 'The ').replace(/^The /, 'the '), hostility });
+        delete f.grievance?.[region.id];
+        ctx.emit('variant', { event: `split-${disposition(kin)}`, name: kin.name }, { region: region.id, rival: kin.id, who: leaderC.id });
         return; // one split a year
       }
     }
@@ -203,7 +208,8 @@ export function unify(ctx: Ctx, regionId: string): CheckResult {
   if (off) for (const ax of AXES) off[ax] = (off[ax] ?? 0) * (1 - 0.5 * k);
   const tension = (f.variantTension ??= {});
   tension[regionId] = clamp((tension[regionId] ?? 0) - 45 * k, 0, 120);
-  // Locals resent being corrected.
+  // Locals resent being corrected, and remember it.
+  addGrievance(f, regionId, r.band === 'failure' ? KIN.visitFailed : KIN.visit);
   for (const id of regionById(s, regionId).nodeIds) {
     const n = nodeById(s, id);
     if (n.fervor[f.id]) n.fervor[f.id] = clamp(n.fervor[f.id] - (r.band === 'failure' ? 6 : 3), 0, 100);

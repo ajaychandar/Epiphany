@@ -260,6 +260,14 @@ export interface Faith {
   realmId?: string;
   /** AI personality for AI-run movements, 0..1. */
   ai?: { aggression: number; caution: number };
+  /** A breakaway's hostility toward the player's faith, 0..100: sister church at 30 or less, hostile at 65+. */
+  hostility?: number;
+  /** A breakaway's home region (where it split from). */
+  homeRegionId?: string;
+  /** A breakaway that has drifted into a religion of its own and taken its own name. */
+  independent?: boolean;
+  /** Player faith: grievance each region holds against the leadership (corrected, silenced, unheard). */
+  grievance?: Record<string, number>;
   /** Movements only: adopted practices (ids in content/practices.json). */
   practices: string[];
   /** Hidden cost of control, 0..100: exhaustion, fear and doubt nobody voices. */

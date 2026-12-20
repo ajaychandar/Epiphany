@@ -16,6 +16,7 @@ import { councilCost, strongestPulls } from '../engine/doctrine';
 import { towardFounding } from '../engine/visions';
 import { variantRows, visitCost } from '../engine/variants';
 import { CAPTURE, believerRules, gripTarget } from '../engine/capture';
+import { disposition, peaceCost, peaceError } from '../engine/kin';
 import { Rng } from '../engine/rng';
 import {
   activeMembers,
@@ -194,6 +195,11 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
       if (cstyle === 'open' && s.settings.victory !== 'fidelity') options.push({ a: { type: 'recognise', regionId: r.regionId }, score: 1.5 + r.tension / 60 + rng.next() });
       else if (s.coin >= visitCost(s, r.regionId) + reserve) options.push({ a: { type: 'unify', regionId: r.regionId }, score: 1.4 + r.tension / 50 + rng.next() });
     }
+  // Kin: open and moderate leaderships make peace with a hostile breakaway. A high-control one shuns apostates.
+  if (cstyle !== 'high')
+    for (const kin of s.faiths)
+      if (kin.parentId === faith.id && kin.kind === 'movement' && disposition(kin) === 'hostile' && !peaceError(s, kin.id) && s.coin >= peaceCost(s, kin.id) + reserve)
+        options.push({ a: { type: 'peace', faithId: kin.id }, score: 1.4 + (kin.hostility ?? 65) / 60 + rng.next() });
   // Doctrine: keepers of the creed call a council once drift shows; open leaderships bless the new ways.
   const d = drift(faith.doctrine, faith.founding);
   const limit = s.settings.victory === 'fidelity' ? 10 : cstyle === 'high' ? 15 : cstyle === 'moderate' ? 22 : 99;

@@ -25,6 +25,7 @@ import { doctrineStep } from './doctrine';
 import { visionsStep } from './visions';
 import { variantsStep } from './variants';
 import { captureStep } from './capture';
+import { kinStep } from './kin';
 import { Rng } from './rng';
 import {
   charById,
@@ -93,6 +94,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   // 7. Rival actors.
   actorsStep(ctx);
   rivalAiStep(ctx);
+  kinStep(ctx);
   plantAgents(ctx);
   favourInfluenceStep(ctx);
   captureStep(ctx);

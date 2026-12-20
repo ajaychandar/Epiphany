@@ -516,3 +516,44 @@ describe('cohesion', () => {
     expect(holdsRegion(0.55, 1)).toBe(true);
   });
 });
+
+describe('kin faiths', () => {
+  it('a recognised region leaves as a sister; a corrected and silenced one leaves hostile', async () => {
+    const { startingHostility, disposition, addGrievance, KIN } = await import('../src/engine/kin');
+    const s = newGame({ seed: 'kin' });
+    const f = playerFaith(s);
+    const r = s.regions[0].id;
+    expect(startingHostility(f, 'variant', r, 10, true)).toBeLessThanOrEqual(KIN.sisterAt);
+    addGrievance(f, r, KIN.visitFailed);
+    addGrievance(f, r, KIN.visit * 3);
+    addGrievance(f, r, KIN.silenced * 2);
+    const h = startingHostility(f, 'variant', r, 12, false);
+    expect(h).toBeGreaterThanOrEqual(KIN.hostileAt);
+    expect(disposition({ ...f, hostility: h })).toBe('hostile');
+  });
+
+  it('a hostile breakaway denounces us; peace cools it; old breakaways become their own religion', async () => {
+    const { breakaway } = await import('../src/engine/schism');
+    const { denounce, makePeace, kinStep, KIN } = await import('../src/engine/kin');
+    const s = newGame({ seed: 'kin2' });
+    const f = playerFaith(s);
+    const ctx = ctxFor(s);
+    const leader = s.characters.find((c) => c.faithId === f.id && c.id !== f.leaderId && c.status === 'free')!;
+    const kin = breakaway(ctx, leader, f, 0.5, 'heresy', { hostility: 80 });
+    const realm = s.realms.find((r) => r.id === 'vael')!;
+    const heat = realm.heat[f.id] ?? 0;
+    denounce(ctx, kin, 'vael');
+    expect(realm.heat[f.id]).toBeGreaterThan(heat);
+    s.coin = 500;
+    const pctx = ctxFor(s);
+    for (let i = 0; i < 6; i++) makePeace(pctx, kin.id);
+    expect(kin.hostility!).toBeLessThan(80);
+    // Decades on, with its people pulling it away from us, it takes its own name.
+    const old = kin.name;
+    kin.foundedYear = s.year - KIN.independentAfter - 1;
+    for (const ax of ['cosmology', 'presence', 'afterlife', 'ethics'] as const) kin.doctrine[ax] = -f.doctrine[ax] || 8;
+    kinStep(ctxFor(s));
+    expect(kin.independent).toBe(true);
+    expect(kin.name).not.toBe(old);
+  });
+});

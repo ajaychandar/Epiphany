@@ -2,16 +2,17 @@
 
 import { autoplay } from '../ai/autoplayer';
 import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
-import { INSTITUTION_TYPES, activeMembers, charById, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
+import { INSTITUTION_TYPES, activeMembers, charById, followers, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
 import { loadContent } from '../engine/content';
 import { almsCost, courtCost, renewalCost } from '../engine/economy';
 import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
+import { KIN, disposition, peaceCost } from '../engine/kin';
 import { councilCost } from '../engine/doctrine';
 import { VISIONS, towardFounding } from '../engine/visions';
 import { variantName, variantRows, visitCost } from '../engine/variants';
 import { h, select } from './dom';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -32,6 +33,7 @@ const KIND_LABEL: Record<Kind, string> = {
   unify: 'Bring a region back into line',
   recognise: 'Recognise a regional variant',
   seize: 'Seize the throne',
+  peace: 'Make peace with a breakaway',
 };
 
 export function describeAction(s: GameState, a: PlayerAction): string {
@@ -75,6 +77,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `Recognise ${variantName(s, playerFaith(s), a.regionId)}`;
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'peace':
+      return `A delegation to make peace with ${s.faiths.find((x) => x.id === a.faithId)?.name ?? 'the breakaway'}`;
     case 'seize':
       return `Put ${claimant(s, playerFaith(s), s.realms.find((r) => r.id === a.realmId)!)?.name ?? 'our claimant'} on the throne of ${s.realms.find((r) => r.id === a.realmId)!.name}`;
     case 'court':
@@ -163,6 +167,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.realmId ? { type: 'court', realmId: draft.realmId } : null;
       case 'seize':
         return draft.realmId ? { type: 'seize', realmId: draft.realmId } : null;
+      case 'peace':
+        return draft.faithId ? { type: 'peace', faithId: draft.faithId } : null;
     }
   };
 
@@ -250,6 +256,16 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
     if (kind === 'court') {
       draft.realmId ??= s.realms[0].id;
       fields.push(select(s.realms.map((r) => ({ value: r.id, label: `${r.name} (favour ${Math.round(r.favour[faith.id] ?? 0)}; ${courtCost(s, r.id)} coin)` })), draft.realmId, (v) => (draft.realmId = v)));
+    }
+    if (kind === 'peace') {
+      const kin = s.faiths.filter((x) => x.kind === 'movement' && x.parentId === faith.id && followers(s, x.id) >= 1 && (x.hostility ?? KIN.defaultStart) > KIN.sisterAt);
+      draft.faithId ??= kin.sort((a, b) => (b.hostility ?? 0) - (a.hostility ?? 0))[0]?.id ?? '';
+      fields.push(
+        kin.length
+          ? select(kin.map((x) => ({ value: x.id, label: `${x.name} (${disposition(x)}, hostility ${Math.round(x.hostility ?? KIN.defaultStart)}; ${peaceCost(s, x.id)} coin)` })), draft.faithId, (v) => (draft.faithId = v))
+          : h('div', { class: 'sub' }, 'No breakaway holds a grudge against us.'),
+        h('div', { class: 'sub' }, 'Our most charming envoy brings gifts and old ties. Success cools hostility; enough of it makes them a sister church that stops poaching and draws off the ruler\'s attention.'),
+      );
     }
     if (kind === 'seize') {
       const rows = s.realms.filter((r) => !believerRules(s, faith, r));

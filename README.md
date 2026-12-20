@@ -55,6 +55,20 @@ In each region the faith is practised a little differently. Each year the local 
 
 Two answers: *send a visitor to bring a region back into line* (coin; pulls the practice back, eases tension, locals resent it) or *recognise a regional variant* (tension eases and builds at half rate, but each recognised variant loosens the hold on the creed and pulls the whole faith's doctrine toward it). Locals judge the faith, and members their loyalty, by the practice where they live. Sprawling faiths fragment; small, tightly held ones barely vary.
 
+### Sister and hostile breakaways
+
+How a region was treated decides what it becomes when it leaves. Each region holds a **grievance** against the leadership:
+- it rises when a visitor comes to correct it (more if the visit fails), when a seer there is silenced, and each year its warning signs go unheard;
+- it fades with time, and faster if the region was recognised.
+
+At the split, a recognised region with little grievance leaves as a **sister church**; one corrected, silenced and ignored leaves **hostile**. Other breakaways start from why they left: heresy 60, revelation 55, succession 50.
+
+Hostility (0–100) then moves. Faiths competing for the same towns sour, sisters only slowly. Otherwise relations cool over time, and **Make peace with a breakaway** sends gifts and a delegation to cool them faster.
+- **A sister church** (30 or less) stops poaching and courting our people. Where it is strong, it draws off some of the ruler's attention.
+- **A hostile faith** (65 or more) denounces us to the authorities, claims to be the true faith in our towns (stealing converts and draining fervor), and at 75+ may send zealots. Zealots make martyrs of our people and bring Heat on their own house.
+
+After 25 years, any breakaway drifts toward what its own people want. Once it is 20% from our doctrine it takes a new name: an independent religion. Model: `src/engine/kin.ts`.
+
 ## Long-game victory paths
 
 The 200-year chronicle's paths are meant to be earned, not waited out:

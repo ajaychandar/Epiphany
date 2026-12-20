@@ -14,6 +14,7 @@
 //
 // AI-run movements answer their own visions at once.
 
+import { KIN, addGrievance } from './kin';
 import { remember } from './characters';
 import type { Ctx } from './ctx';
 import { MAX_PRACTICES, controlProfile } from './control';
@@ -182,6 +183,7 @@ export function applyVision(ctx: Ctx, f: Faith, response: VisionResponse | null)
       // A closed canon makes silence expected; an open one makes it a wound.
       remember(seer, { year: s.year, kind: 'slighted', about: f.leaderId ?? undefined, weight: f.doctrine.revelation < 0 ? 6 : 10 });
       if (!seer.tags.includes('suppressed')) seer.tags.push('suppressed');
+      if (f.isPlayer) addGrievance(f, seer.regionId, KIN.silenced); // the seer's region remembers
     } else remember(seer, { year: s.year, kind: 'slighted', about: f.leaderId ?? undefined, weight: 4 });
   }
   // Purists: a tenet that leads away from the founding offends them; one that leads back pleases them.

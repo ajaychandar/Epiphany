@@ -5,6 +5,7 @@
 // schism system.
 
 import type { Ctx } from './ctx';
+import { startingHostility } from './kin';
 import { neighbours } from './network';
 import {
   newRelations,
@@ -36,6 +37,8 @@ export interface BreakawayOpts {
   /** Take `share` from every node of the leader's region, not just home and neighbours. */
   regionWide?: boolean;
   name?: string;
+  /** Hostility toward the player's faith; by default set from the cause. */
+  hostility?: number;
 }
 
 export function breakaway(ctx: Ctx, leader: Character, origin: Faith, share: number, cause: string, opts: BreakawayOpts = {}): Faith {
@@ -70,7 +73,9 @@ export function breakaway(ctx: Ctx, leader: Character, origin: Faith, share: num
     notoriety: origin.notoriety * 0.5,
     apostates: 0,
     ai: { aggression: clamp(leader.dark.ruth / 20 + leader.dark.narc / 40, 0, 1), caution: clamp(leader.stats.cun / 20, 0, 1) },
+    homeRegionId: leader.regionId,
   };
+  if (origin.isPlayer) faith.hostility = opts.hostility ?? startingHostility(origin, cause, leader.regionId, leader.dark.ruth, false);
   s.faiths.push(faith);
   for (const r of s.realms) {
     r.heat[id] = (r.heat[origin.id] ?? 0) * 0.5;

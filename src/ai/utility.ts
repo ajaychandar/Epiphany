@@ -14,6 +14,7 @@ import { controlProfile } from '../engine/control';
 import type { Ctx } from '../engine/ctx';
 import { exposure } from '../engine/growth';
 import { appealDelta } from '../engine/personas';
+import { KIN, claimTrueFaith, denounce, disposition, zealots } from '../engine/kin';
 import {
   CLASSES,
   PERSONAS,
@@ -42,7 +43,10 @@ type Move =
   | { kind: 'expand'; node: NetNode }
   | { kind: 'poach'; node: NetNode }
   | { kind: 'court'; target: string }
-  | { kind: 'lieLow'; realmId: string };
+  | { kind: 'lieLow'; realmId: string }
+  | { kind: 'denounce'; realmId: string }
+  | { kind: 'claim'; node: NetNode }
+  | { kind: 'zealots' };
 
 export function rivalAiStep(ctx: Ctx) {
   const { s } = ctx;
@@ -114,6 +118,19 @@ function chooseMove(ctx: Ctx, faith: Faith): Move | null {
     const t = marks.sort((a, b) => loyaltyOf(a) - loyaltyOf(b))[0];
     options.push({ move: { kind: 'court', target: t.id }, u: 0.5 + ai.aggression + (12 - loyaltyOf(t)) / 30 });
   }
+  // Kin faiths: a sister church does not poach from or court its parent; a hostile one turns on it.
+  const disp = faith.parentId === pid ? disposition(faith) : 'rival';
+  if (disp === 'sister') for (const o of options) if (o.move.kind === 'poach' || o.move.kind === 'court') o.u -= 9;
+  if (disp === 'hostile') {
+    const h = faith.hostility ?? KIN.hostileAt;
+    // Denounce us where both faiths live and the authorities can still be stirred.
+    const shared = s.realms
+      .filter((r) => s.nodes.some((n) => realmOfNode(s, n) === r && nodeShare(n, faith.id) > 0.005 && nodeShare(n, pid) > 0.005))
+      .sort((a, b) => (a.heat[pid] ?? 0) - (b.heat[pid] ?? 0))[0];
+    if (shared && (shared.heat[pid] ?? 0) < 90) options.push({ move: { kind: 'denounce', realmId: shared.id }, u: 0.5 + ai.aggression + h / 60 });
+    if (bestPoach) options.push({ move: { kind: 'claim', node: bestPoach.node }, u: 0.7 + h / 50 + bestPoach.v * 20 - (heatAt(bestPoach.node) / 100) * ai.caution });
+    if (h >= 75) options.push({ move: { kind: 'zealots' }, u: (h - 70) / 10 + ai.aggression - ai.caution });
+  }
   // Lie low where the heat is on.
   const realm = realmOfNode(s, nodeById(s, leader.nodeId));
   const h = heatOf(s, realm.id, faith.id);
@@ -147,6 +164,15 @@ function play(ctx: Ctx, faith: Faith, move: Move) {
       ctx.emit('rival', { move: 'court' }, { rival: faith.id, who: t.id, by: leader.id });
       break;
     }
+    case 'denounce':
+      denounce(ctx, faith, move.realmId);
+      break;
+    case 'claim':
+      claimTrueFaith(ctx, faith, move.node.id, 0.08 + leader.stats.cha * 0.004);
+      break;
+    case 'zealots':
+      zealots(ctx, faith);
+      break;
     case 'lieLow': {
       const realm = s.realms.find((r) => r.id === move.realmId)!;
       realm.lowProfileUntil[faith.id] = s.year + 1;

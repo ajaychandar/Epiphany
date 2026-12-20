@@ -27,6 +27,7 @@ import { lineage } from '../engine/schism';
 import { rulerView } from '../ai/utility';
 import { favourCeiling, victoryProgress } from '../engine/victory';
 import { believerRules, envoysAt } from '../engine/capture';
+import { KIN, disposition } from '../engine/kin';
 import { h, select } from './dom';
 
 export type LedgerTab = 'faith' | 'people' | 'realms' | 'rivals';
@@ -50,12 +51,12 @@ function renderVariants(s: GameState): HTMLElement {
               h('td', {}, r.gap >= VARIANTS.variantAt ? r.name : s.regions.find((x) => x.id === r.regionId)!.name),
               h('td', {}, `${r.gap.toFixed(0)}%`),
               h('td', {}, `${Math.round(r.tension)}${r.tension >= VARIANTS.warnAt ? ' (warning signs)' : ''}`),
-              h('td', { class: 'sub' }, [r.recognised ? 'recognised' : '', r.shift ? `leans toward ${r.shift}` : ''].filter(Boolean).join('; ')),
+              h('td', { class: 'sub' }, [r.recognised ? 'recognised' : '', r.shift ? `leans toward ${r.shift}` : '', (f.grievance?.[r.regionId] ?? 0) >= 10 ? `grievance ${Math.round(f.grievance![r.regionId])}` : ''].filter(Boolean).join('; ')),
             ),
           ),
         )
       : h('p', { class: 'note' }, 'Too few followers anywhere to keep the faith their own way.'),
-    h('p', { class: 'note' }, `A region far from the leader's seat drifts toward what its members want and the customs of its church. Past ${VARIANTS.variantAt}% apart it is a variant; at tension ${VARIANTS.splitAt}, with a local leader, it may break away.`),
+    h('p', { class: 'note' }, `A region far from the leader's seat drifts toward what its members want and the customs of its church. Past ${VARIANTS.variantAt}% apart it is a variant; at tension ${VARIANTS.splitAt}, with a local leader, it may break away. How it leaves depends on how it was treated: a recognised region leaves as a sister church; one corrected, silenced and unheard (grievance) leaves hostile.`),
   );
 }
 
@@ -252,7 +253,7 @@ export function renderRivals(s: GameState): HTMLElement {
       h('td', {}, h('span', { style: `color:${x.colour}` }, '◉ '), h('strong', {}, x.name), x.parentId ? h('div', { class: 'sub' }, `broke from ${s.faiths.find((p) => p.id === x.parentId)?.name} in year ${x.foundedYear}`) : null),
       h('td', {}, leader ? `${leader.name}${leader.status === 'dead' ? ' (dead)' : ''}` : '-'),
       h('td', {}, x.kind === 'movement' ? fol.toLocaleString() : 'established'),
-      h('td', { class: 'sub' }, x.ai ? `${x.ai.aggression > 0.6 ? 'aggressive' : x.ai.aggression < 0.35 ? 'peaceable' : 'ambitious'}, ${x.ai.caution > 0.6 ? 'cautious' : 'bold'}; drift from us ${drift(x.doctrine, f.doctrine).toFixed(0)}%` : `doctrine ${drift(x.doctrine, f.doctrine).toFixed(0)}% from ours`),
+      h('td', { class: 'sub' }, x.parentId === f.id ? `${disposition(x) === 'sister' ? 'a sister church' : disposition(x) === 'hostile' ? 'hostile to us' : 'a rival'} (hostility ${Math.round(x.hostility ?? KIN.defaultStart)})${x.independent ? '; now a religion of its own' : ''}; ` : '', x.ai ? `${x.ai.aggression > 0.6 ? 'aggressive' : x.ai.aggression < 0.35 ? 'peaceable' : 'ambitious'}, ${x.ai.caution > 0.6 ? 'cautious' : 'bold'}; drift from us ${drift(x.doctrine, f.doctrine).toFixed(0)}%` : `doctrine ${drift(x.doctrine, f.doctrine).toFixed(0)}% from ours`),
     );
   };
   return h(
