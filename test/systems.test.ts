@@ -913,3 +913,55 @@ describe('the schism choice', () => {
     expect(s.year).toBeGreaterThan(1);
   });
 });
+
+describe('denounce and slander', () => {
+  const setup = () => {
+    const s = newGame({ seed: 'smear' });
+    const me = playerFaith(s);
+    const target = s.faiths.find((f) => f.kind === 'movement' && !f.isPlayer)!;
+    const realm = s.realms.find((r) => !r.stub && r.rulerId)!;
+    for (const n of s.nodes) if (s.regions.find((r) => r.id === n.regionId)!.realmId === realm.id) n.members[target.id] = (n.members[target.id] ?? n.personaMix.map(() => 0)).map(() => 0.15);
+    s.coin = 100;
+    return { s, me, target, realm };
+  };
+
+  it('a denunciation needs something true to report; a slander does not', async () => {
+    const { smearError } = await import('../src/engine/smear');
+    const { s, target, realm } = setup();
+    target.notoriety = 0;
+    realm.heat[target.id] = 0;
+    target.strain = 0;
+    expect(smearError(s, 'denounce', target.id, realm.id)).toMatch(/true/);
+    expect(smearError(s, 'slander', target.id, realm.id)).toBeNull();
+    realm.heat[target.id] = 50;
+    expect(smearError(s, 'denounce', target.id, realm.id)).toBeNull();
+  });
+
+  it('success raises the target\'s Heat; an exposed slander costs us', async () => {
+    const { smear } = await import('../src/engine/smear');
+    const { s, me, target, realm } = setup();
+    let landed = false;
+    let exposed = false;
+    for (let i = 0; i < 60 && !(landed && exposed); i++) {
+      const sc = structuredClone(s);
+      const ctx = ctxFor(sc);
+      ctx.rng = Rng.derive('smear', `r${i}`);
+      const rr = sc.realms.find((r) => r.id === realm.id)!;
+      const t0 = rr.heat[target.id] ?? 0;
+      const m0 = rr.heat[me.id] ?? 0;
+      smear(ctx, 'slander', target.id, realm.id);
+      const ev = sc.log.filter((e) => e.kind === 'smear').at(-1)!.data.event as string;
+      if (ev === 'slander-landed') {
+        landed = true;
+        expect(rr.heat[target.id]).toBeGreaterThan(t0);
+        expect(rr.heat[me.id] ?? 0).toBe(m0);
+      }
+      if (ev === 'slander-exposed') {
+        exposed = true;
+        expect(rr.heat[me.id]).toBeGreaterThan(m0);
+      }
+    }
+    expect(landed).toBe(true);
+    expect(exposed).toBe(true);
+  });
+});

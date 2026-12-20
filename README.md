@@ -140,3 +140,7 @@ Give someone the missionary role, then post them to a region: they travel one re
 ### The schism choice
 
 When a breakaway (from a contested succession, a heresy, a revelation or a regional variant) takes at least 8% of the faith, the leadership is asked once, as a free answer: **stay** with the old faith (the breakaway becomes a rival, or a sister if peace is made), or **follow** the breakaway. Following hands control to the breakaway under its leader, with its doctrine and only the members who go along; the old church becomes an AI-run rival that remembers. Left alone for two years, the choice settles as "stay". Not yet built: the tension meter that builds before a schism.
+
+### Denounce and slander
+
+Two actions against a rival faith at a court where it has a foothold (10 coin each). **Denounce** reports what is true (the rival's Heat, notoriety or strain) and needs something real to report. **Slander** invents or inflates a charge: it works against anyone and bites harder, but may be traced home, which costs Heat, notoriety, strain, honest members' faith, the target's goodwill and perhaps the envoy's freedom. The odds shown in the builder come from the envoy's cunning and the ruler's trust in the target.

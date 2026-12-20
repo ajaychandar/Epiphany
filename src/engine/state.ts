@@ -477,6 +477,7 @@ export type SimEventKind =
   | 'mission'
   | 'divine'
   | 'split'
+  | 'smear'
   | 'formation'
 
 export interface SimEvent {

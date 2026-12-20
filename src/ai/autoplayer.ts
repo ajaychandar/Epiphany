@@ -20,6 +20,7 @@ import { disposition, peaceCost, peaceError } from '../engine/kin';
 import { frontCost, frontError, frontUpkeep } from '../engine/fronts';
 import { Rng } from '../engine/rng';
 import { missionError, tradePath } from '../engine/missionaries';
+import { SMEAR, smearError, smearOdds } from '../engine/smear';
 import { DIVINE, divineChance, divineError } from '../engine/divine';
 import { GROUPS, blockNodes, groupRows, reachableNotables, upliftError, wooChance, wooError, type Offer } from '../engine/groups';
 import { choiceError, roller } from '../engine/events';
@@ -375,6 +376,20 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (court && s.coin >= courtCost(s, court.id) + reserve + 30 && members.some((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === court.id))
       options.push({ a: { type: 'court', realmId: court.id }, score: 1.7 + rng.next() });
   }
+  // Turn a ruler against a rival that is hurting us: report what is true; slander only when pressed and bold.
+  if (s.coin >= SMEAR.cost + reserve + 15)
+    for (const o of s.faiths) {
+      if (o.kind !== 'movement' || o.isPlayer || (o.hostility ?? 0) < 50 && followers(s, o.id) < followers(s, faith.id) * 0.5) continue;
+      for (const r of s.realms) {
+        for (const mode of ['denounce', 'slander'] as const) {
+          if (smearError(s, mode, o.id, r.id)) continue;
+          if (mode === 'slander' && (style.boldness < 0.6 || (o.hostility ?? 0) < 65)) continue;
+          const odds = smearOdds(s, mode, o, r);
+          if (odds.chance < (mode === 'slander' ? 0.55 : 0.45)) continue;
+          options.push({ a: { type: 'smear', mode, faithId: o.id, realmId: r.id }, score: 1 + (o.hostility ?? 40) / 100 + odds.chance * 0.5 - (mode === 'slander' ? 0.4 : 0) + rng.next() * 0.4 });
+        }
+      }
+    }
   // A divine king: where the court is warm and the creed already leans toward the crown, make the bid.
   if (cstyle !== 'open' && faith.doctrine.authority >= -2)
     for (const r of s.realms) {

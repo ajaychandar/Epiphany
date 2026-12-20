@@ -2,12 +2,14 @@
 
 import { autoplay } from '../ai/autoplayer';
 import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
-import { INSTITUTION_TYPES, activeMembers, charById, followers, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
+import { INSTITUTION_TYPES, rel, activeMembers, charById, followers, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
 import { loadContent } from '../engine/content';
 import { SPLIT } from '../engine/split';
 import { DIVINE, divineChance, divineError } from '../engine/divine';
 import { almsCost, courtCost, renewalCost } from '../engine/economy';
 import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
+import { SMEAR, smearError, smearOdds, type SmearMode } from '../engine/smear';
+import { realmFollowersPop } from '../engine/actors';
 import { KIN, disposition, peaceCost } from '../engine/kin';
 import { FRONTS, frontCost, frontUpkeep, hasFront } from '../engine/fronts';
 import { councilCost } from '../engine/doctrine';
@@ -20,7 +22,7 @@ import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -49,6 +51,8 @@ const KIND_LABEL: Record<Kind, string> = {
   woo: 'Court a chief, headman or steward',
   mission: 'Post a missionary',
   recall: 'Recall a missionary (free)',
+  denounce: 'Denounce a rival faith to a ruler',
+  slander: 'Spread a slander against a rival faith',
 };
 
 export function describeAction(s: GameState, a: PlayerAction): string {
@@ -97,6 +101,11 @@ export function describeAction(s: GameState, a: PlayerAction): string {
     }
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'smear': {
+      const t = s.faiths.find((x) => x.id === a.faithId)?.name ?? 'a rival';
+      const r = s.realms.find((x) => x.id === a.realmId)!.name;
+      return a.mode === 'denounce' ? `Report ${t} to the court of ${r}` : `Spread a slander about ${t} in ${r}`;
+    }
     case 'split':
       return a.choice === 'follow' ? 'Follow the breakaway' : 'Stay with the old faith';
     case 'divine':
@@ -269,6 +278,9 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.groupId ? { type: 'uplift', groupId: draft.groupId } : null;
       case 'woo':
         return draft.notableId ? { type: 'woo', notableId: draft.notableId, offer: (draft.offer || 'title') as Offer } : null;
+      case 'denounce':
+      case 'slander':
+        return draft.faithId && draft.smearRealm ? { type: 'smear', mode: kind, faithId: draft.faithId, realmId: draft.smearRealm } : null;
       case 'peace':
         return draft.faithId ? { type: 'peace', faithId: draft.faithId } : null;
     }
@@ -395,6 +407,38 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       const rows = s.regions.filter((r) => hasFront(faith, r.id));
       draft.frontRegion ??= rows[0]?.id ?? '';
       fields.push(rows.length ? select(rows.map((r) => ({ value: r.id, label: `${r.name} (${faith.frontKinds?.[r.id] ?? 'a front'}; ${frontUpkeep(s, r.id)} a year)` })), draft.frontRegion, (v) => (draft.frontRegion = v)) : sub('We run no fronts.'));
+    }
+    if (kind === 'denounce' || kind === 'slander') {
+      const mode: SmearMode = kind;
+      const rivals = s.faiths.filter((x) => x.kind === 'movement' && !x.isPlayer && s.realms.some((r) => !r.stub && realmFollowersPop(s, r, x.id).followers >= SMEAR.minPresence));
+      draft.faithId = rivals.some((x) => x.id === draft.faithId) ? draft.faithId : rivals[0]?.id ?? '';
+      const target = s.faiths.find((x) => x.id === draft.faithId);
+      const there = target ? s.realms.filter((r) => !r.stub && realmFollowersPop(s, r, target.id).followers >= SMEAR.minPresence) : [];
+      draft.smearRealm = there.some((r) => r.id === draft.smearRealm) ? draft.smearRealm : there[0]?.id ?? '';
+      if (!rivals.length) fields.push(sub('No rival faith has a foothold at a court we can reach.'));
+      else {
+        fields.push(select(rivals.map((x) => ({ value: x.id, label: x.name })), draft.faithId, (v) => ((draft.faithId = v), redraw())));
+        fields.push(
+          select(
+            there.map((r) => {
+              const o = smearOdds(s, mode, target!, r);
+              const err = smearError(s, mode, target!.id, r.id);
+              return { value: r.id, label: `${r.name} (${err ? 'not possible' : `${Math.round(o.chance * 100)}% to succeed`}; ruler's trust in them ${Math.round(rel(r, target!.id).trust)})` };
+            }),
+            draft.smearRealm,
+            (v) => ((draft.smearRealm = v), redraw()),
+          ),
+        );
+        const err = smearError(s, mode, draft.faithId, draft.smearRealm);
+        fields.push(
+          sub(
+            mode === 'denounce'
+              ? `${SMEAR.cost} coin. We report what is true about them: their Heat, notoriety and strain. It needs something real to report, and is safe for us. Success raises their Heat, cuts the ruler's trust and favour, and sours them toward us.`
+              : `${SMEAR.cost} coin. We invent or inflate a charge. It works against anyone and bites harder, but may be traced home: then our own Heat, notoriety and strain rise, honest members lose heart, the target turns on us, and the envoy may be arrested.`,
+          ),
+        );
+        if (err) fields.push(sub(err));
+      }
     }
     if (kind === 'peace') {
       const kin = s.faiths.filter((x) => x.kind === 'movement' && x.parentId === faith.id && followers(s, x.id) >= 1 && (x.hostility ?? KIN.defaultStart) > KIN.sisterAt);

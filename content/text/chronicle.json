@@ -614,6 +614,26 @@
   "formation.forms": [
     "Something is forming among us: a {formation}, under {who}."
   ],
+  "smear.denounce-landed": [
+    "{who} laid what is known of {rival} before the court of {realm}. The court listened, and the watch took note.",
+    "A true account of {rival}'s doings reached the magistrates of {realm}, carried by {who}."
+  ],
+  "smear.denounce-failed": [
+    "{who} brought a complaint against {rival} to the court of {realm}. It was heard and set aside.",
+    "The court of {realm} had heard the charges against {rival} before and was not moved."
+  ],
+  "smear.slander-landed": [
+    "A story went round {realm} that {rival} poisons wells and keeps secret rites. Few asked where it began.",
+    "The court of {realm} now believes the worst of {rival}. The tale has grown in the telling."
+  ],
+  "smear.slander-failed": [
+    "The tale against {rival} fell flat in {realm}: no one believed it, and some wondered who was telling it.",
+    "{who}'s story about {rival} found no ear at the court of {realm}."
+  ],
+  "smear.slander-exposed": [
+    "The slander against {rival} in {realm} was traced to us. The court is offended, and our own people are ashamed.",
+    "It came out in {realm} that the charges against {rival} were our invention. Heat rises, and honest members look away."
+  ],
   "split.stayed": [
     "The leadership stays with the faith. The breakaway is a rival now, or a sister, as time and temper decide.",
     "We held to the old name. Those who left are on their own road."

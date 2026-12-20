@@ -36,6 +36,7 @@ import { answerVision } from './visions';
 import { recognise, unify, visitCost } from './variants';
 import { seize, seizeError } from './capture';
 import { makePeace, peaceError } from './kin';
+import { smear, smearError, type SmearMode } from './smear';
 import { answerSplit, splitError } from './split';
 import { divineError, proclaimDivine } from './divine';
 import { closeFront, foundFront, frontError, hasFront } from './fronts';
@@ -62,6 +63,7 @@ export type PlayerAction =
   | { type: 'anoint'; charId: string }
   | { type: 'court'; realmId: string }
   | { type: 'divine'; realmId: string }
+  | { type: 'smear'; mode: SmearMode; faithId: string; realmId: string }
   | { type: 'split'; choice: 'stay' | 'follow' }
   | { type: 'restate' }
   | { type: 'embrace' }
@@ -160,6 +162,8 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       const realm = realmById(s, a.realmId);
       return realm.stub && !s.nodes.some((n) => realmOfNode(s, n) === realm && (n.members[faith.id] ?? []).some((x) => x > 0)) ? 'We have no one in that realm.' : null;
     }
+    case 'smear':
+      return smearError(s, a.mode, a.faithId, a.realmId);
     case 'split':
       return splitError(s, faith);
     case 'divine':
@@ -299,6 +303,9 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
     }
     case 'court':
       return court(ctx, a.realmId);
+    case 'smear':
+      smear(ctx, a.mode, a.faithId, a.realmId);
+      return null;
     case 'split':
       answerSplit(ctx, a.choice);
       return null;

@@ -60,6 +60,7 @@ interface RunReport {
   mis: Record<string, number>;
   div: Record<string, number>;
   spl: Record<string, number>;
+  smr: Record<string, number>;
   regsEnd: number;
   visits: number;
   recognitions: number;
@@ -220,6 +221,7 @@ function runOne(seed: string, i: number): RunReport {
     wingPeak,
     regsEnd: s.history.at(-1)?.regionsPresent ?? 0,
     mis: s.log.filter((e) => e.kind === 'mission').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
+    smr: s.log.filter((e) => e.kind === 'smear').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     spl: s.log.filter((e) => e.kind === 'split').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     div: s.log.filter((e) => e.kind === 'divine').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     wingEvents: s.log.filter((e) => e.kind === 'wing').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
@@ -351,6 +353,8 @@ console.log(`  councils to restate the creed ${mean(reports.map((r) => r.council
   console.log(`\nDivine king per run: proclaimed ${dv('proclaimed')}, grudging ${dv('grudging')}, scorned ${dv('scorned')}, lapsed ${dv('lapsed')}`);
   const sp = (k: string) => (reports.reduce((a, r) => a + (r.spl[k] ?? 0), 0) / RUNS).toFixed(2);
   console.log(`\nSchism choices per run: stayed ${sp('stayed')}, followed ${sp('followed')}`);
+  const sm = (k: string) => (reports.reduce((a, r) => a + (r.smr[k] ?? 0), 0) / RUNS).toFixed(2);
+  console.log(`\nDenounce/slander per run: denounced ${sm('denounce-landed')} (failed ${sm('denounce-failed')}); slandered ${sm('slander-landed')} (failed ${sm('slander-failed')}, exposed ${sm('slander-exposed')})`);
   console.log(`\nMissions per run: sent ${m('sent')}, arrived ${m('arrived')}, welcomed ${m('welcomed')}, rebuffed ${m('rebuffed')}, went native ${m('native')}, recalled ${m('recalled')}; foreign church missions noticed ${m('foreign')}; regions with followers at the end ${mean(reports.map((r) => r.regsEnd)).toFixed(1)}`);
 }
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);
