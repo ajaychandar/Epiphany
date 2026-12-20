@@ -20,6 +20,7 @@ import { disposition, peaceCost, peaceError } from '../engine/kin';
 import { frontCost, frontError, frontUpkeep } from '../engine/fronts';
 import { Rng } from '../engine/rng';
 import { missionError, tradePath } from '../engine/missionaries';
+import { degreeCost, degreeError, feeOf } from '../engine/rites';
 import { HOUSE, belongingRows, festivalError } from '../engine/households';
 import { COLLECTION, collectionYield } from '../engine/economy';
 import { SMEAR, smearError, smearOdds } from '../engine/smear';
@@ -377,6 +378,18 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     const court = [...s.realms].sort((a, b) => (b.favour[faith.id] ?? 0) - (a.favour[faith.id] ?? 0))[0];
     if (court && s.coin >= courtCost(s, court.id) + reserve + 30 && members.some((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === court.id))
       options.push({ a: { type: 'court', realmId: court.id }, score: 1.7 + rng.next() });
+  }
+  // Rites: raise the great ceremonies to a fixed fee when coin is short and strain allows; ease off when the flock is strained.
+  {
+    const order = ['free', 'offering', 'fixed', 'premium'] as const;
+    if (s.coin < reserve + 30 && faith.strain < 45)
+      for (const c of ['marriage', 'naming', 'funeral'] as const) {
+        if (order.indexOf(feeOf(faith, c)) < 2) options.push({ a: { type: 'fees', ceremony: c, level: 'fixed' }, score: 1.1 + rng.next() * 0.3 });
+      }
+    if (faith.strain >= 60)
+      for (const c of ['marriage', 'naming', 'funeral', 'blessing'] as const) if (order.indexOf(feeOf(faith, c)) >= 3) options.push({ a: { type: 'fees', ceremony: c, level: 'fixed' }, score: 1.2 });
+    if (!degreeError(s, faith) && s.coin >= degreeCost(faith) + reserve + 20 && faith.strain < 50) options.push({ a: { type: 'degree' }, score: 1 + rng.next() * 0.3 });
+    // (Household decrees are left to the player: the autoplayer never uses them.)
   }
   // Short of coin: pass the plate, unless we did so lately.
   if (s.coin < reserve + 25 && (faith.collectedYear ?? -99) <= s.year - COLLECTION.cooldown)

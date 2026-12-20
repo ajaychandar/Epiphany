@@ -62,6 +62,7 @@ interface RunReport {
   spl: Record<string, number>;
   smr: Record<string, number>;
   hse: Record<string, number>;
+  rt: Record<string, number>;
   regsEnd: number;
   visits: number;
   recognitions: number;
@@ -222,6 +223,7 @@ function runOne(seed: string, i: number): RunReport {
     wingPeak,
     regsEnd: s.history.at(-1)?.regionsPresent ?? 0,
     mis: s.log.filter((e) => e.kind === 'mission').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
+    rt: { rites: s.history.reduce((a, h) => a + (h.accounts?.rites ?? 0), 0), degrees: s.history.reduce((a, h) => a + (h.accounts?.degrees ?? 0), 0), tithes: s.history.reduce((a, h) => a + (h.accounts?.tithes ?? 0), 0), offerings: s.history.reduce((a, h) => a + (h.accounts?.offerings ?? 0), 0), degreesOpen: playerFaith(s).degrees ?? 0 },
     hse: s.log.filter((e) => e.kind === 'household').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     smr: s.log.filter((e) => e.kind === 'smear').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     spl: s.log.filter((e) => e.kind === 'split').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
@@ -359,6 +361,8 @@ console.log(`  councils to restate the creed ${mean(reports.map((r) => r.council
   console.log(`\nDenounce/slander per run: denounced ${sm('denounce-landed')} (failed ${sm('denounce-failed')}); slandered ${sm('slander-landed')} (failed ${sm('slander-failed')}, exposed ${sm('slander-exposed')})`);
   const hs = (k: string) => (reports.reduce((a, r) => a + (r.hse[k] ?? 0), 0) / RUNS).toFixed(2);
   console.log(`\nHouseholds per run: weddings ${hs('wed')} (out ${hs('wedOut')}), births ${hs('birth')} (+${hs('birthLeader')} leader's), came of age ${hs('grown')} (to the church ${hs('grownAway')}), festivals ${hs('festival')}`);
+  const rr = (k: string) => (reports.reduce((a, r) => a + (r.rt[k] ?? 0), 0) / RUNS).toFixed(0);
+  console.log(`\nCoin raised per run over the game: tithes ${rr('tithes')}, offerings ${rr('offerings')}, rites ${rr('rites')}, degrees ${rr('degrees')}; degrees open at end ${(reports.reduce((a, r) => a + (r.rt.degreesOpen ?? 0), 0) / RUNS).toFixed(1)}`);
   console.log(`\nMissions per run: sent ${m('sent')}, arrived ${m('arrived')}, welcomed ${m('welcomed')}, rebuffed ${m('rebuffed')}, went native ${m('native')}, recalled ${m('recalled')}; foreign church missions noticed ${m('foreign')}; regions with followers at the end ${mean(reports.map((r) => r.regsEnd)).toFixed(1)}`);
 }
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);

@@ -1,3 +1,4 @@
+import { CEREMONIES, CEREMONY_LABEL, DECREES, DECREE_LABEL, DEGREES, LEVEL_LABEL, decreeOn, feeOf, riteCounts } from '../engine/rites';
 import { belongingOf, spouseNote } from '../engine/households';
 // The Ledger: Faith, People, Realms tabs.
 
@@ -224,6 +225,7 @@ export function renderFaith(s: GameState): HTMLElement {
         )
       : h('p', { class: 'note' }, 'None yet.'),
     renderAccounts(s),
+    renderRites(s),
     renderControl(s),
   );
 }
@@ -246,6 +248,8 @@ const ACCOUNT_LABEL: Record<string, string> = {
   retreats: 'Retreats',
   offerings: 'Freewill offerings',
   collection: 'Collections',
+  rites: 'Weddings, namings, funerals',
+  degrees: 'Initiation degrees',
 };
 
 /** Last year's coin in and out, and what limits collection. */
@@ -646,5 +650,27 @@ function lineageTree(s: GameState, rootId: string, depth = 0): HTMLElement {
     { class: 'lineage', style: `margin-left:${depth ? 1.2 : 0}em` },
     h('div', {}, symbolEl(x, 16), ' ', x.isPlayer ? h('strong', {}, x.name) : x.name, h('span', { class: 'sub' }, ` (founded year ${x.foundedYear})`)),
     ...kids.map((k) => lineageTree(s, k.id, depth + 1)),
+  );
+}
+
+/** Prices of ceremonies, household decrees and degrees of initiation, and what they bring in. */
+function renderRites(s: GameState): HTMLElement {
+  const f = playerFaith(s);
+  const last = s.history.at(-1)?.accounts ?? {};
+  const counts = riteCounts(s, f);
+  const on = DECREES.filter((d) => decreeOn(f, d));
+  return h(
+    'div',
+    { class: 'rites' },
+    h('h3', {}, 'Rites, fees and degrees'),
+    sub('Weddings, namings, funerals and blessings are paid for as the leadership sets. Decrees shape households. Degrees of initiation are paid for by those who climb them. Set them with the actions on the Chronicle tab.'),
+    h(
+      'table',
+      {},
+      ...CEREMONIES.map((c) => h('tr', {}, h('td', {}, CEREMONY_LABEL[c][0]), h('td', {}, LEVEL_LABEL[feeOf(f, c)]), h('td', { class: 'sub' }, `about ${Math.round(counts[c])} a year`))),
+      h('tr', {}, h('td', {}, 'Degrees of initiation'), h('td', {}, `${f.degrees ?? 0} of ${DEGREES.max} open`), h('td', { class: 'sub' }, f.practices.includes('initiation') ? '' : 'needs the Initiation grades practice')),
+    ),
+    h('p', { class: 'note' }, on.length ? `Decrees in force: ${on.map((d) => DECREE_LABEL[d][0].toLowerCase()).join('; ')}.` : 'No household decrees in force.'),
+    h('p', { class: 'note' }, `Last year: ${Math.round((last.rites ?? 0) * 10) / 10} coin from rites and ${Math.round((last.degrees ?? 0) * 10) / 10} from degrees.`),
   );
 }

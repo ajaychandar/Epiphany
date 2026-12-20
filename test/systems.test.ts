@@ -1121,3 +1121,55 @@ describe('households', () => {
     void f;
   });
 });
+
+describe('rites, decrees and degrees', () => {
+  it('ceremonies pay more at higher price levels and from the better off, and fixed fees weigh on the poor', async () => {
+    const { ritesGross, feeOf, setFee, ritesStep } = await import('../src/engine/rites');
+    const s = newGame({ seed: 'rites' });
+    const f = playerFaith(s);
+    for (const n of s.nodes) if (n.members[f.id]) n.members[f.id] = n.members[f.id].map(() => 0.3);
+    const sum = () => Object.values(ritesGross(s, f)).reduce((a, b) => a + b, 0);
+    const base = sum();
+    expect(feeOf(f, 'marriage')).toBe('offering');
+    for (const c of ['marriage', 'naming', 'funeral', 'blessing'] as const) setFee(ctxFor(s), c, 'premium');
+    expect(sum()).toBeGreaterThan(base * 2);
+    for (const c of ['marriage', 'naming', 'funeral', 'blessing'] as const) setFee(ctxFor(s), c, 'free');
+    expect(sum()).toBe(0);
+    const coin = s.coin;
+    ritesStep(ctxFor(s));
+    expect(s.coin).toBe(coin);
+  });
+
+  it('decrees change the numbers: early marriage means more weddings and births, and strain', async () => {
+    const { riteCounts, setDecree, ritesStep } = await import('../src/engine/rites');
+    const s = newGame({ seed: 'decree' });
+    const f = playerFaith(s);
+    const before = riteCounts(s, f);
+    setDecree(ctxFor(s), 'earlyMarriage', true);
+    expect(riteCounts(s, f).marriage).toBeGreaterThan(before.marriage);
+    expect(riteCounts(s, f).naming).toBeGreaterThan(before.naming);
+    const strain = f.strain;
+    ritesStep(ctxFor(s));
+    expect(f.strain).toBeGreaterThan(strain);
+  });
+
+  it('degrees need the Initiation practice, followers and coin, and bring in coin from the devout and the rich', async () => {
+    const { degreeError, openDegree, degreeGross } = await import('../src/engine/rites');
+    const s = newGame({ seed: 'degree' });
+    const f = playerFaith(s);
+    f.practices = [];
+    expect(degreeError(s, f)).toMatch(/Initiation/);
+    f.practices = ['initiation'];
+    s.coin = 100;
+    for (const n of s.nodes) if (n.members[f.id]) { n.members[f.id] = n.members[f.id].map(() => 0.4); n.fervor[f.id] = 80; }
+    expect(degreeError(s, f)).toBeNull();
+    expect(degreeGross(s, f)).toBe(0);
+    openDegree(ctxFor(s));
+    expect(f.degrees).toBe(1);
+    const one = degreeGross(s, f);
+    expect(one).toBeGreaterThan(0);
+    openDegree(ctxFor(s));
+    expect(degreeGross(s, f)).toBeGreaterThan(one);
+    expect(degreeGross(s, f)).toBeLessThan(one * 2);
+  });
+});

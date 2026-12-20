@@ -18,6 +18,7 @@
 
 import { loyaltyOf, makeCharacter, nameGenFor, remember } from './characters';
 import type { Ctx } from './ctx';
+import { decreeOn } from './rites';
 import { Rng } from './rng';
 import {
   activeMembers,
@@ -124,8 +125,9 @@ export function festival(ctx: Ctx, regionId: string) {
 
 export const families = (s: GameState): Family[] => (s.families ??= []);
 
-function eligible(_s: GameState, c: Character): boolean {
-  return c.status === 'free' && !c.spouseId && c.age >= HOUSE.marryMin && c.age <= HOUSE.marryMax && !c.tags.includes('ruler') && !c.tags.includes('church-leader') && !c.agentOf;
+function eligible(s: GameState, c: Character): boolean {
+  const early = c.faithId === s.playerFaithId && decreeOn(playerFaith(s), 'earlyMarriage');
+  return c.status === 'free' && !c.spouseId && c.age >= (early ? 15 : HOUSE.marryMin) && c.age <= HOUSE.marryMax && !c.tags.includes('ruler') && !c.tags.includes('church-leader') && !c.agentOf;
 }
 
 export function marry(ctx: Ctx, a: Character, b: Character) {
@@ -146,18 +148,24 @@ function marriages(ctx: Ctx, rng: Rng) {
   const f = playerFaith(s);
   const ours = activeMembers(s, f.id).filter((c) => eligible(s, c));
   for (const c of ours) {
-    if (c.spouseId || !rng.chance(HOUSE.marryChance * (c.age < 30 ? 1.3 : 0.8))) continue;
+    if (c.spouseId || !rng.chance(HOUSE.marryChance * (c.age < 30 ? 1.3 : 0.8) * (decreeOn(f, 'earlyMarriage') ? 1.6 : 1) * (decreeOn(f, 'arranged') ? 1.2 : 1))) continue;
     const mates = ours.filter((o) => o.id !== c.id && !o.spouseId && o.regionId === c.regionId && !c.kin.includes(o.id) && Math.abs(o.age - c.age) <= 14);
-    if (mates.length && rng.chance(HOUSE.within)) {
+    if (mates.length && rng.chance(decreeOn(f, 'arranged') || decreeOn(f, 'faithOnly') ? 0.97 : HOUSE.within)) {
       marry(ctx, c, rng.pick(mates));
       continue;
     }
+    if (decreeOn(f, 'faithOnly') && !mates.length && rng.chance(0.6)) continue; // no partner to be had within the faith, and none allowed outside
     // Outside the faith: someone of the town, of the church's flock.
     const realm = s.realms.find((r) => r.id === s.regions.find((x) => x.id === c.regionId)!.realmId)!;
     const spouse = makeCharacter(s, rng, nameGenFor(s, rng), content, { regionId: c.regionId, nodeId: c.nodeId, cls: c.cls, persona: rng.pick(['pragmatist', 'traditionalist', 'seeker', 'struggler'] as const), faithId: realm.churchId, age: clamp(c.age + rng.int(-6, 6), 18, 46) });
     s.characters.push(spouse);
-    const win = clamp(HOUSE.convertBase + c.loyalty.belief / 40 + (c.rank >= 2 ? 0.1 : 0), 0.05, 0.85);
-    if (rng.chance(win)) {
+    const win = decreeOn(f, 'faithOnly') ? 0.9 : clamp(HOUSE.convertBase + c.loyalty.belief / 40 + (c.rank >= 2 ? 0.1 : 0), 0.05, 0.85);
+    const converts = rng.chance(win);
+    if (!converts && decreeOn(f, 'faithOnly')) {
+      s.characters.pop(); // the match is called off: they would not convert
+      continue;
+    }
+    if (converts) {
       spouse.faithId = f.id;
       spouse.joinedYear = s.year;
       c.loyalty.belief += 1;
@@ -184,9 +192,14 @@ function couples(ctx: Ctx, rng: Rng) {
     // A spouse of another faith tugs at a member's belief; a shared faith holds them.
     for (const [x, y] of [[a, b], [b, a]] as const)
       if (x.faithId === f.id && y.faithId !== f.id) x.loyalty.belief -= HOUSE.mixedPull * 0.1;
+    // Decrees weigh on the young.
+    for (const x of [a, b]) if (x.faithId === f.id) {
+      if (x.age < 22 && decreeOn(f, 'earlyMarriage')) x.loyalty.belief -= 0.15;
+      if (x.age < 30 && decreeOn(f, 'arranged')) x.loyalty.belief += 0.1 - (x.persona === 'skeptic' ? 0.4 : 0);
+    }
     // Children.
     const young = Math.min(a.age, b.age);
-    if (fam.kids.length < HOUSE.maxKids && young <= HOUSE.womanLimit && (a.status === 'free' || b.status === 'free') && rng.chance(HOUSE.birthChance * (1 - fam.kids.length * 0.2))) {
+    if (fam.kids.length < HOUSE.maxKids && young <= HOUSE.womanLimit && (a.status === 'free' || b.status === 'free') && rng.chance(HOUSE.birthChance * (1 - fam.kids.length * 0.2) * (decreeOn(f, 'earlyMarriage') ? 1.25 : 1))) {
       fam.kids.push(s.year);
       if (a.faithId === f.id || b.faithId === f.id) ctx.emit('household', { event: a.id === f.leaderId || b.id === f.leaderId ? 'birthLeader' : 'birth' }, { who: a.id, by: b.id, region: a.regionId });
     }
@@ -202,7 +215,7 @@ function couples(ctx: Ctx, rng: Rng) {
       const node = s.nodes.find((n) => n.id === a.nodeId);
       const fv = node?.fervor[f.id] ?? 40;
       const school = s.institutions.some((i) => i.faithId === f.id && i.regionId === a.regionId && i.type === 'school' && i.stability > 0) ? HOUSE.keepSchool : 0;
-      const keep = clamp(HOUSE.keepBase + belief / 60 + fv / 250 + school, 0.1, 0.95);
+      const keep = clamp(HOUSE.keepBase + belief / 60 + fv / 250 + school + (decreeOn(f, 'dedication') ? 0.07 : 0), 0.1, 0.95);
       const realm = s.realms.find((r) => r.id === s.regions.find((x) => x.id === a.regionId)!.realmId)!;
       const stays = rng.chance(keep);
       const child = makeCharacter(s, rng, nameGenFor(s, rng), content, { regionId: a.regionId, nodeId: a.nodeId, cls: a.cls, persona: a.persona, faithId: stays ? f.id : realm.churchId, age: HOUSE.comingOfAge });
@@ -224,7 +237,7 @@ function generations(s: GameState, f: Faith) {
     if (!m) continue;
     const fv = n.fervor[f.id] ?? 0;
     const school = s.institutions.some((i) => i.faithId === f.id && i.regionId === n.regionId && i.type === 'school' && i.stability > 0) ? HOUSE.keepSchool : 0;
-    const keep = clamp(HOUSE.keepBase + fv / HOUSE.keepFervor + school, 0.3, 0.97);
+    const keep = clamp(HOUSE.keepBase + fv / HOUSE.keepFervor + school + (f.isPlayer && decreeOn(f, 'dedication') ? 0.07 : 0), 0.3, 0.97);
     const lose = HOUSE.turnover * (1 - keep);
     for (let i = 0; i < m.length; i++) m[i] *= 1 - lose;
   }

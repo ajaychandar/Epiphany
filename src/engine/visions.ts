@@ -194,7 +194,7 @@ export function applyVision(ctx: Ctx, f: Faith, response: VisionResponse | null)
         else remember(c, { year: s.year, kind: 'slighted', about: f.leaderId ?? undefined, weight: 2 * k });
       }
   if (f.isPlayer)
-    ctx.emit('vision', { event: response ?? 'ignored', ...(v.kind === 'tenet' ? { tenet: v.tenet! } : { practice: content.practices[v.practice!].label }) }, alive ? { who: v.seerId } : {});
+    ctx.emit('vision', { event: response ?? 'ignored', ...(v.kind === 'tenet' ? { tenet: v.tenet! } : { practice: content.practices[v.practice!].label }) }, { who: v.seerId });
 }
 
 /** Player action: answer the pending vision. */

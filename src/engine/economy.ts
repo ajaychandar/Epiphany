@@ -51,7 +51,7 @@ export const ECONOMY = {
 };
 
 /** Relative giving capacity per class. */
-const CLASS_WEALTH = [0.1, 0.3, 1, 3, 8];
+export const CLASS_WEALTH = [0.1, 0.3, 1, 3, 8];
 
 /** How many followers the faith's organisation can collect from. */
 export function reach(s: GameState): number {

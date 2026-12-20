@@ -8,6 +8,8 @@ import { SPLIT } from '../engine/split';
 import { DIVINE, divineChance, divineError } from '../engine/divine';
 import { COLLECTION, collectionYield, almsCost, courtCost, renewalCost } from '../engine/economy';
 import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
+import { CEREMONIES, CEREMONY_LABEL, DECREES, DECREE_LABEL, DEGREES, FEE_LEVELS, LEVEL_LABEL, decreeOn, degreeCost, degreeError, degreeGross, feeOf, riteCounts, ritesGross, type Ceremony, type Decree, type FeeLevel } from '../engine/rites';
+import { collection } from '../engine/economy';
 import { HOUSE, belongingRows, festivalError } from '../engine/households';
 import { STRIKE, exposureBand, strikeError, strikeOdds, type StrikeAim } from '../engine/strike';
 import { SMEAR, smearError, smearOdds, type SmearMode } from '../engine/smear';
@@ -24,7 +26,7 @@ import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -55,6 +57,9 @@ const KIND_LABEL: Record<Kind, string> = {
   recall: 'Recall a missionary (free)',
   collection: 'Take up a collection',
   festival: 'Hold a feast and matchmaking',
+  fees: 'Set the price of a ceremony',
+  decree: 'Decree on marriage and children',
+  degree: 'Open the next degree of initiation',
   strike: 'Send the hard men against a rival',
   disown: 'Publicly disown the extremist wing (free)',
   denounce: 'Denounce a rival faith to a ruler',
@@ -107,6 +112,12 @@ export function describeAction(s: GameState, a: PlayerAction): string {
     }
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'fees':
+      return `${CEREMONY_LABEL[a.ceremony][0]}: ${LEVEL_LABEL[a.level]}`;
+    case 'decree':
+      return `${a.on ? 'Decree' : 'Lift'}: ${DECREE_LABEL[a.decree][0].toLowerCase()}`;
+    case 'degree':
+      return 'Open the next degree of initiation';
     case 'festival':
       return `Hold a feast in ${regionById(s, a.regionId).name}`;
     case 'disown':
@@ -298,6 +309,12 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return { type: 'collection' };
       case 'disown':
         return { type: 'disown' };
+      case 'fees':
+        return draft.ceremony && draft.level ? { type: 'fees', ceremony: draft.ceremony as Ceremony, level: draft.level as FeeLevel } : null;
+      case 'decree':
+        return draft.decree ? { type: 'decree', decree: draft.decree as Decree, on: draft.decreeOn !== 'off' } : null;
+      case 'degree':
+        return { type: 'degree' };
       case 'festival':
         return draft.regionId ? { type: 'festival', regionId: draft.regionId } : null;
       case 'strike':
@@ -438,6 +455,28 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
           `Pass the plate at the gatherings: about ${Math.round(collectionYield(s))} coin now, more with higher fervor and a bigger flock. It costs goodwill (fervor falls a little), and a second collection within ${COLLECTION.cooldown} years yields about a third as much and costs more. Your leader's Charisma decides how well it goes.`,
         ),
       );
+    }
+    if (kind === 'fees') {
+      draft.ceremony ||= 'marriage';
+      draft.level ||= feeOf(faith, draft.ceremony as Ceremony);
+      fields.push(select(CEREMONIES.map((c) => ({ value: c, label: `${CEREMONY_LABEL[c][0]} (now ${LEVEL_LABEL[feeOf(faith, c)]})` })), draft.ceremony, (v) => ((draft.ceremony = v), (draft.level = feeOf(faith, v as Ceremony)), redraw())));
+      fields.push(select(FEE_LEVELS.map((l) => ({ value: l, label: LEVEL_LABEL[l] })), draft.level, (v) => (draft.level = v)));
+      const gross = ritesGross(s, faith);
+      fields.push(
+        sub(`${CEREMONY_LABEL[draft.ceremony as Ceremony][0]}: ${CEREMONY_LABEL[draft.ceremony as Ceremony][1]}. Members hold about ${Math.round(riteCounts(s, faith)[draft.ceremony as Ceremony])} a year. A fee is paid by those who use the faith's rites, more by the better off, and it is limited by how many organisers and halls can collect it. A fixed or premium fee is felt by the poor: fervor falls where they live, strain and notoriety rise, and at premium prices the poorest drift to the old church. Free rites earn goodwill. Rites bring in about ${Math.round(Object.values(gross).reduce((a, b) => a + b, 0) * collection(s))} coin a year now.`),
+      );
+    }
+    if (kind === 'decree') {
+      draft.decree ||= 'earlyMarriage';
+      fields.push(select(DECREES.map((d) => ({ value: d, label: `${DECREE_LABEL[d][0]} (${decreeOn(faith, d) ? 'in force' : 'not in force'})` })), draft.decree, (v) => ((draft.decree = v), (draft.decreeOn = decreeOn(faith, v as Decree) ? 'off' : 'on'), redraw())));
+      draft.decreeOn ||= decreeOn(faith, draft.decree as Decree) ? 'off' : 'on';
+      fields.push(sub(`${decreeOn(faith, draft.decree as Decree) ? 'Lift this decree.' : 'Make this a decree.'} ${DECREE_LABEL[draft.decree as Decree][1]}`));
+    }
+    if (kind === 'degree') {
+      const n = faith.degrees ?? 0;
+      fields.push(sub(`${degreeCost(faith)} coin. Needs the Initiation grades practice and ${DEGREES.perDegreeFollowers * (n + 1)} followers. Members who pay climb the ladder: the devout and the well-off ascend (each later degree brings less), and they feel chosen. The poor are left outside and resent it, and every degree is another secret to keep (strain). We have ${n} of ${DEGREES.max} degrees open and members pay about ${Math.round(degreeGross(s, faith) * collection(s))} coin a year for them.`));
+      const err = degreeError(s, faith);
+      if (err) fields.push(sub(err));
     }
     if (kind === 'festival') {
       const here = s.regions.filter((r) => s.nodes.some((n) => n.regionId === r.id && (n.members[faith.id] ?? []).some((x) => x > 0)));

@@ -300,6 +300,12 @@ export interface Faith {
   collectedYear?: number;
   /** Player faith: regions where a festival (fellowship and matchmaking) is under way, until the year. */
   festivals?: Record<string, number>;
+  /** Player faith: price level of each ceremony (see rites.ts). */
+  fees?: Partial<Record<'marriage' | 'naming' | 'funeral' | 'blessing', 'free' | 'offering' | 'fixed' | 'premium'>>;
+  /** Player faith: household decrees in force. */
+  decrees?: Partial<Record<'earlyMarriage' | 'arranged' | 'dedication' | 'faithOnly', boolean>>;
+  /** Player faith: grades of initiation opened (0..4). */
+  degrees?: number;
   /** Player faith: per axis, how far drift has been chronicled (1: noticeable, 2: far). */
   driftNoted?: Partial<Record<Axis, number>>;
   /** Player faith: drift band chronicled so far (1: 15%, 2: 30%). */
@@ -491,6 +497,7 @@ export type SimEventKind =
   | 'smear'
   | 'strike'
   | 'household'
+  | 'rites'
   | 'formation'
 
 export interface SimEvent {
@@ -683,7 +690,7 @@ export function drift(a: Doctrine, b: Doctrine): number {
 
 export type CoinCategory =
   | 'tithes' | 'organisers' | 'patrons' | 'giving' | 'sponsor'
-  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits' | 'fronts' | 'events' | 'uplift' | 'offerings' | 'collection';
+  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits' | 'fronts' | 'events' | 'uplift' | 'offerings' | 'collection' | 'rites' | 'degrees';
 
 /** Every change to the treasury goes through here, so the year's accounts add up. Never takes coin below 0. */
 export function coinFlow(s: GameState, cat: CoinCategory, amount: number): number {

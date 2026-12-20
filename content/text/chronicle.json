@@ -624,6 +624,19 @@
   "formation.forms": [
     "Something is forming among us: a {formation}, under {who}."
   ],
+  "rites.degree": [
+    "A new degree of initiation has been opened to the {members}. Those who can pay for it will be taught what the others are not.",
+    "The {members} now have another grade to climb. The ones at the top have learned to keep their own counsel."
+  ],
+  "rites.fee": [
+    "The price of {ceremony} among the {members} has been set: {level}."
+  ],
+  "rites.decreed": [
+    "A decree has gone out to the {members}: {decree}."
+  ],
+  "rites.lifted": [
+    "The decree has been lifted: {decree}."
+  ],
   "household.wed": [
     "{who} and {by} have married, and the {members} of {region} had a feast.",
     "A wedding in {region}: {who} and {by}, both of the faith."
