@@ -33,6 +33,13 @@ Practices (`content/practices.json`) add points to the four dimensions Lalich us
 
 High control is a strategy, not only a trap. Outsiders react to what is *known* (notoriety), not to the real grip, so a quiet cult recruits freely. Fervent members of a total cause recruit on their own, hold through purges, resist poaching and talk less under arrest. Renewal retreats let strain out without opening the door, courting the ruler turns coin into protection, and anointing an heir carries the charisma across a succession. Against an open faith it grows somewhat smaller, with the highest fervor and fewest schisms and betrayals. It is the riskiest path: notoriety, rulers' hostility and exodus when strain finds a crack. Model: `src/engine/control.ts`; yearly step and actions: `src/engine/practices.ts`.
 
+**Cohesion.** A faith that meets, votes, works and gives as one is weighed as if it were larger. Cohesion is about ×1 for an open faith and ×2 or more under heavy control. It rises with Control past 20 and is scaled by fervor, since control over the half-hearted holds nothing together. It works in five places:
+- **Patronage:** the share a ruler sees is share × cohesion.
+- **Influence:** elite members count × cohesion.
+- **Dominance:** a region is held with a majority, or with a disciplined bloc of at least 30% whose share × cohesion passes 50%.
+- **Becoming the custom:** a disciplined bloc tips a town as if it were that much larger.
+- **Succession:** fewer close rivals contest, and the movement falls in line behind an anointed heir. An unplanned death is still a crisis.
+
 ## Doctrine drift
 
 The faith changes under you. Every year each movement's doctrine moves toward what its members want: each persona pulls the axes it cares about (`content/personas.json` weights), committed members count more, and so does anyone given *a voice in doctrine*. The members who join pull the doctrine, which changes who joins next. A faith that softens its demands draws lukewarm converts and can fade into folk custom.

@@ -5,7 +5,7 @@
 
 import type { Content, PersonaSpec } from './content';
 import { regionEffects } from './institutions';
-import { controlProfile } from './control';
+import { cohesion, controlProfile } from './control';
 import { localDoctrine } from './variants';
 import {
   AXES,
@@ -108,7 +108,8 @@ export function appealDelta(s: GameState, content: Content, node: NetNode, movem
   const c = appealVector(s, content, node, church);
   // Becoming the custom: once a movement holds a large part of a place, joining
   // it is what respectable people do, and the church's home advantage passes to it.
-  const tip = customTip(nodeShare(node, movement.id));
+  // Where a disciplined bloc runs the town, people go along with it as if it were the majority.
+  const tip = customTip(nodeShare(node, movement.id) * cohesion(s, content, movement));
   return m.map((x, i) => x - c[i] + (tip ? content.personas[PERSONAS[i]].establishment * tip * CUSTOM.swing : 0));
 }
 

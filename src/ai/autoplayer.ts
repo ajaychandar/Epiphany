@@ -118,8 +118,9 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     const nodes = reg.nodeIds.map((id) => nodeById(s, id));
     const share = nodes.reduce((a, n) => a + nodeShare(n, faith.id) * n.pop, 0);
     if (share < 20 || s.coin < almsCost(s, reg.id) + reserve) continue;
+    const rich = s.coin > reserve + 150; // surplus coin turns into charity even where hunger is mild
     const hunger = nodes.reduce((a, n) => a + n.needs.hunger, 0) / nodes.length;
-    options.push({ a: { type: 'alms', regionId: reg.id }, score: hunger * 2 + rng.next() });
+    options.push({ a: { type: 'alms', regionId: reg.id }, score: hunger * 2 + (rich ? 1.2 : 0) + rng.next() });
   }
   // Preach: each speaker picks the reachable node closest to tipping.
   const speakers = members.filter((c) => c.stats.cha >= 11).sort((a, b) => b.stats.cha - a.stats.cha).slice(0, 3);
@@ -149,13 +150,17 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
 
   // Build: a meeting house, then a granary or school, in the strongest region when coin allows.
   const C = loadContent();
-  const strongest = [...s.regions].sort((a, b) => regionFollowers(s, b.id, faith.id) - regionFollowers(s, a.id, faith.id))[0];
-  for (const t of ['meetingHouse', 'granary', 'school', 'seminary', 'temple'] as const) {
-    if (s.coin < C.institutions[t].cost + reserve + C.institutions[t].upkeep * 2) continue;
-    if (buildError(s, C, faith.id, t, strongest.id)) continue;
-    options.push({ a: { type: 'build', institution: t, regionId: strongest.id }, score: 2.1 + rng.next() });
-    break;
-  }
+  // With coin to spare, a leadership builds beyond its strongest region (a well-funded faith spreads its houses).
+  const ranked = [...s.regions].sort((a, b) => regionFollowers(s, b.id, faith.id) - regionFollowers(s, a.id, faith.id));
+  const flush = s.coin > reserve + 120;
+  const order = s.settings.victory === 'influence' ? (['school', 'meetingHouse', 'granary', 'seminary', 'temple'] as const) : (['meetingHouse', 'granary', 'school', 'seminary', 'temple'] as const);
+  build: for (const reg of ranked.slice(0, flush ? 4 : 1))
+    for (const t of order) {
+      if (s.coin < C.institutions[t].cost + reserve + C.institutions[t].upkeep * 2) continue;
+      if (buildError(s, C, faith.id, t, reg.id)) continue;
+      options.push({ a: { type: 'build', institution: t, regionId: reg.id }, score: 2.1 + (flush ? 0.4 : 0) + rng.next() });
+      break build;
+    }
   // Counter-intelligence: after clues, investigate the newest unproven convert; accuse at high suspicion.
   const clues = s.log.filter((e) => e.kind === 'clue' && e.year >= s.year - 2).length;
   if (clues) {
@@ -205,7 +210,12 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
   // A high-control leadership lets pressure out with retreats, and listens only when the dam is about to go.
   if (cstyle === 'high') {
     const due = (faith.renewedYear ?? -99) < s.year - 1;
-    if (band !== 'little' && due && s.coin >= renewalCost(s) + reserve)
+    // Flush, or with an old leader (a succession shock on top of strain breaks the dam), retreats come early and often.
+    const flushNow = s.coin > reserve + renewalCost(s) * 4 + 100;
+    const ageing = (members.find((c) => c.id === faith.leaderId)?.age ?? 0) >= 58;
+    if ((flushNow || ageing) && faith.strain >= 30 && s.coin >= renewalCost(s) + reserve)
+      options.push({ a: { type: 'renewal' }, score: 2 + faith.strain / 40 + rng.next() });
+    else if (band !== 'little' && due && s.coin >= renewalCost(s) + reserve)
       options.push({ a: { type: 'renewal' }, score: (band === 'breaking' ? 3 : band === 'heavy' ? 2.4 : 1.7) + rng.next() });
     if (band === 'breaking' && (faith.renewedYear ?? -99) >= s.year - 1) options.push({ a: { type: 'listen' }, score: 2.5 + rng.next() });
   }
@@ -217,6 +227,12 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
       .filter((c) => c.id !== faith.leaderId && c.age < leaderC.age && seenLoyalty(s, c) >= 10)
       .sort((a, b) => claimOf(b) - claimOf(a))[0];
     if (pick) options.push({ a: { type: 'anoint', charId: pick.id }, score: 1.8 + (leaderC.age >= 60 ? 1 : 0) + rng.next() });
+  }
+  // Patronage: with coin to spare, keep gifts flowing to the most promising court.
+  if (s.settings.victory === 'patronage') {
+    const court = [...s.realms].sort((a, b) => (b.favour[faith.id] ?? 0) - (a.favour[faith.id] ?? 0))[0];
+    if (court && s.coin >= courtCost(s, court.id) + reserve + 30 && members.some((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === court.id))
+      options.push({ a: { type: 'court', realmId: court.id }, score: 1.7 + rng.next() });
   }
   // Buy goodwill at court when the ruler turns hostile and the treasury allows.
   for (const r of s.realms) {

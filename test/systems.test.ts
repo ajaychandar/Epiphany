@@ -497,3 +497,22 @@ describe('state capture', () => {
     expect(checkOutcome(s)?.kind).toBe('capture');
   });
 });
+
+describe('cohesion', () => {
+  it('a controlling, fervent faith counts for more; an open one barely', async () => {
+    const { cohesion } = await import('../src/engine/control');
+    const { holdsRegion } = await import('../src/engine/victory');
+    const s = newGame({ seed: 'coh' });
+    const f = playerFaith(s);
+    const open = cohesion(s, loadContent(), f);
+    expect(open).toBeLessThan(1.2);
+    f.practices = ['initiation', 'confession', 'giveAll', 'leaderWord', 'shunning', 'severTies'];
+    s.year += 1; // cohesion is settled once a year
+    expect(cohesion(s, loadContent(), f)).toBeGreaterThan(open + 0.5);
+    // A disciplined third can hold a region; an undisciplined third cannot.
+    expect(holdsRegion(0.35, 2)).toBe(true);
+    expect(holdsRegion(0.35, 1)).toBe(false);
+    expect(holdsRegion(0.25, 2.5)).toBe(false);
+    expect(holdsRegion(0.55, 1)).toBe(true);
+  });
+});

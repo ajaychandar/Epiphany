@@ -25,7 +25,7 @@
 // This file holds the pure profile; the yearly step and actions are in practices.ts.
 
 import { CONTROL_DIMS, type Content, type ControlDim, type PracticeSpec } from './content';
-import { PERSONAS, charById, clamp, type Faith, type GameState } from './state';
+import { PERSONAS, charById, clamp, fervor, type Faith, type GameState } from './state';
 
 export const MAX_PRACTICES = 6;
 
@@ -138,3 +138,21 @@ export function strainBand(strain: number): 'little' | 'some' | 'heavy' | 'break
   return strain < 20 ? 'little' : strain < 45 ? 'some' : strain < 70 ? 'heavy' : 'breaking';
 }
 
+
+/**
+ * Cohesion: how much a disciplined bloc counts for beyond its numbers. A faith
+ * that meets, votes, works and gives as one is weighed by rulers, councils and
+ * towns as if it were larger. ~1 for an open faith, ~2 under heavy control.
+ * Fervor matters too: control over the half-hearted holds nothing together.
+ */
+export const COHESION = { from: 20, per: 30, max: 2.5 };
+const cohesionMemo = new WeakMap<Faith, { year: number; v: number }>();
+export function cohesion(s: GameState, content: Content, f: Faith): number {
+  const hit = cohesionMemo.get(f);
+  if (hit && hit.year === s.year) return hit.v; // settled once a year: it is read for every node
+  const ctl = controlProfile(s, content, f);
+  const fv = fervor(s, f.id);
+  const v = clamp(1 + (Math.max(0, ctl.total - COHESION.from) / COHESION.per) * clamp(fv / 60, 0.5, 1.2), 1, COHESION.max);
+  cohesionMemo.set(f, { year: s.year, v });
+  return v;
+}

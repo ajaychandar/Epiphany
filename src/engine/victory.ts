@@ -31,6 +31,7 @@ import {
   type VictoryPath,
 } from './state';
 import { loadContent } from './content';
+import { cohesion } from './control';
 import { CAPTURE, believerRules, captureYearsNeeded } from './capture';
 
 export const LOSS = { dissolvedYears: 8, dissolvedFervor: 20 };
@@ -62,9 +63,12 @@ export const INFLUENCE = { elite: 160, school: 4, tenet: 2, tenetCap: 10, presen
 export function favourInfluenceStep(ctx: Ctx) {
   const { s, content } = ctx;
   const f = playerFaith(s);
+  // A disciplined bloc is weighed as if it were larger (see cohesion in control.ts).
+  const coh = cohesion(s, content, f);
   for (const realm of s.realms) {
     const { followers: fol, pop } = realmFollowersPop(s, realm, f.id);
     const share = fol / Math.max(1, pop);
+    const bloc = share * coh;
     const heat = realm.heat[f.id] ?? 0;
     // Favour: a big, quiet, throne-friendly faith with envoys at court wins the ruler over.
     const envoys = activeMembers(s, f.id).filter((c) => c.role === 'envoy' && realmOfNode(s, nodeById(s, c.nodeId)).id === realm.id);
@@ -73,12 +77,12 @@ export function favourInfluenceStep(ctx: Ctx) {
     // The church lobbies against a rival at court once it has a grudge, hardest while a courtship is under way.
     const grudge = realm.relations[f.id]?.churchGrudge ?? 0;
     const courting = (f.patronYears?.[realm.id] ?? 0) > 0;
-    const dFav = (share * 100 - 8) * 0.25 + f.doctrine.state * 0.3 + envoyPull - Math.max(0, heat - 30) / 6 - (courting ? grudge / 8 : 0);
+    const dFav = (bloc * 100 - 8) * 0.25 + f.doctrine.state * 0.3 + envoyPull - Math.max(0, heat - 30) / 6 - (courting ? grudge / 8 : 0);
     realm.favour[f.id] = clamp(before + dFav, 0, favourCeiling(s, realm));
     if (before < 50 && realm.favour[f.id] >= 50) ctx.emit('favour', { level: 50 }, { realm: realm.id });
     // Courtship: a ruler adopts a faith only after staying won over for years, while the church fights it.
     const py = (f.patronYears ??= {});
-    const won = realm.favour[f.id] >= 95 && share >= content.campaign.victoryPaths.patronageShare;
+    const won = realm.favour[f.id] >= 95 && bloc >= content.campaign.victoryPaths.patronageShare;
     const was = py[realm.id] ?? 0;
     py[realm.id] = won ? was + 1 : realm.favour[f.id] < 80 ? 0 : Math.max(0, was - 1);
     if (won && was === 0) ctx.emit('favour', { level: 95 }, { realm: realm.id });
@@ -95,7 +99,7 @@ export function favourInfluenceStep(ctx: Ctx) {
           const n = nodeById(s, id);
           const top = n.classMix[CLASSES.indexOf('wealthy')] + n.classMix[CLASSES.indexOf('elite')];
           rich += top * n.pop;
-          richMembers += top * n.pop * nodeShare(n, f.id) * 1.3; // elites who join are vocal
+          richMembers += top * n.pop * nodeShare(n, f.id) * 1.3 * coh; // elites who join are vocal, and a disciplined elite votes as one
         }
     let schools = 0;
     for (const r of s.regions) if (r.realmId === realm.id) schools += regionEffects(s, content, r.id, f.id).influence;
@@ -118,9 +122,17 @@ export interface PathProgress {
   detail: string;
 }
 
+/** A region is held with a majority, or with a disciplined bloc of at least this share that runs it. */
+export const HOLD = { majority: 0.5, blocFloor: 0.3 };
+export function holdsRegion(share: number, coh: number): boolean {
+  return share > HOLD.majority || (share >= HOLD.blocFloor && share * coh > HOLD.majority);
+}
+
 export function victoryProgress(s: GameState): PathProgress[] {
-  const vp = loadContent().campaign.victoryPaths;
+  const content = loadContent();
+  const vp = content.campaign.victoryPaths;
   const f = playerFaith(s);
+  const coh = cohesion(s, content, f);
   let majority = 0;
   for (const r of s.regions) {
     let fol = 0;
@@ -130,7 +142,7 @@ export function victoryProgress(s: GameState): PathProgress[] {
       fol += nodeShare(n, f.id) * n.pop;
       pop += n.pop;
     }
-    if (fol / pop > 0.5) majority++;
+    if (holdsRegion(fol / pop, coh)) majority++;
   }
   const needRegions = Math.ceil(vp.dominance * s.regions.length);
   const worldPop = s.nodes.reduce((a, n) => a + n.pop, 0);
@@ -144,7 +156,7 @@ export function victoryProgress(s: GameState): PathProgress[] {
     ...s.realms.map((r) => {
       const { followers: fol, pop } = realmFollowersPop(s, r, f.id);
       const years = f.patronYears?.[r.id] ?? 0;
-      const p = years > 0 ? 0.5 + 0.5 * (years / need) : 0.5 * Math.min((r.favour[f.id] ?? 0) / 95, fol / pop / vp.patronageShare, 1) * (favourCeiling(s, r) >= 95 ? 1 : 0.6);
+      const p = years > 0 ? 0.5 + 0.5 * (years / need) : 0.5 * Math.min((r.favour[f.id] ?? 0) / 95, (fol / pop) * coh / vp.patronageShare, 1) * (favourCeiling(s, r) >= 95 ? 1 : 0.6);
       if (years > bestYears) ((bestYears = years), (bestRealm = r.name));
       return p;
     }),
@@ -167,12 +179,12 @@ export function victoryProgress(s: GameState): PathProgress[] {
     }
   }
   return [
-    { path: 'dominance', label: 'Dominance', progress: majority / needRegions, detail: `Majority in ${majority} of ${needRegions} regions needed` },
+    { path: 'dominance', label: 'Dominance', progress: majority / needRegions, detail: `Holding ${majority} of ${needRegions} regions needed (a majority${coh > 1.05 ? `, or ${Math.round(HOLD.blocFloor * 100)}%+ as a disciplined bloc: cohesion ×${coh.toFixed(1)}` : ''})` },
     {
       path: 'patronage',
       label: 'Patronage',
       progress: bestPatron,
-      detail: bestYears ? `The ruler of ${bestRealm} has stayed won over for ${bestYears} of ${need} years` : `Win a ruler's favour with ${Math.round(vp.patronageShare * 100)}% of the realm, then keep it for ${need} years`,
+      detail: bestYears ? `The ruler of ${bestRealm} has stayed won over for ${bestYears} of ${need} years` : `Win a ruler's favour with ${Math.round(vp.patronageShare * 100)}% of the realm${coh > 1.05 ? ` (a disciplined bloc counts ×${coh.toFixed(1)})` : ''}, then keep it for ${need} years`,
     },
     {
       path: 'endurance',

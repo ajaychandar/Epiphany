@@ -7,7 +7,7 @@ import { check, contest, statMod } from './dice';
 import { breakaway } from './schism';
 import { capturedHeirFaith } from './capture';
 import type { Ctx } from './ctx';
-import { charismaticDependence } from './control';
+import { charismaticDependence, cohesion } from './control';
 import {
   CLASSES,
   PERSONAS,
@@ -77,6 +77,7 @@ export function successionStep(ctx: Ctx): boolean {
   const anointed = candidates.find((c) => c.id === faith.heirId);
   // Charismatic authority: the more the faith ran on one person, the harder anyone can replace them.
   const dependence = charismaticDependence(s, ctx.content, faith);
+  // A disciplined movement falls in line behind the one the leader named: the chain of command holds (cohesion, below).
   const softened = anointed ? 1 - clamp(0.3 + anointed.stats.cha / 40, 0, 0.8) : 1;
   if (leader?.status === 'dead' && leader.deathYear === s.year) faith.strain = clamp(faith.strain + dependence * 15 * softened, 0, 100);
   if (candidates.length === 0) {
@@ -89,7 +90,9 @@ export function successionStep(ctx: Ctx): boolean {
   const heir = field[0];
   const rivals = field.slice(1).filter((x) => x.claim >= heir.claim - 5);
   // Acceptance: the heir's standing against a divided field and a demoralised flock.
-  const acceptance = check(rng, statMod(heir.c.stats.cha) + statMod(heir.c.stats.res) + heir.c.rank + Math.round(loyaltyOf(heir.c) / 20), 10 + rivals.length * 2 + s.counters.interregnum + Math.round(dependence * 3 * softened) - (heir.c === anointed ? 3 : 0));
+  // A disciplined movement splits into fewer factions: its rank and file do not contest.
+  const coh = cohesion(s, ctx.content, faith);
+  const acceptance = check(rng, statMod(heir.c.stats.cha) + statMod(heir.c.stats.res) + heir.c.rank + Math.round(loyaltyOf(heir.c) / 20), 10 + Math.round((rivals.length * 2) / coh) + s.counters.interregnum + Math.round(dependence * 3 * softened) - (heir.c === anointed ? 3 + Math.round((coh - 1) * 4) : 0));
   const prev = leader?.id ?? faith.leaderId ?? undefined;
   if (acceptance.band === 'failure') {
     faith.leaderId = null;
