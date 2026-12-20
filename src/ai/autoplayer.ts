@@ -20,6 +20,7 @@ import { disposition, peaceCost, peaceError } from '../engine/kin';
 import { frontCost, frontError, frontUpkeep } from '../engine/fronts';
 import { Rng } from '../engine/rng';
 import { missionError, tradePath } from '../engine/missionaries';
+import { COLLECTION, collectionYield } from '../engine/economy';
 import { SMEAR, smearError, smearOdds } from '../engine/smear';
 import { DIVINE, divineChance, divineError } from '../engine/divine';
 import { GROUPS, blockNodes, groupRows, reachableNotables, upliftError, wooChance, wooError, type Offer } from '../engine/groups';
@@ -376,6 +377,9 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     if (court && s.coin >= courtCost(s, court.id) + reserve + 30 && members.some((c) => realmOfNode(s, nodeById(s, c.nodeId)).id === court.id))
       options.push({ a: { type: 'court', realmId: court.id }, score: 1.7 + rng.next() });
   }
+  // Short of coin: pass the plate, unless we did so lately.
+  if (s.coin < reserve + 25 && (faith.collectedYear ?? -99) <= s.year - COLLECTION.cooldown)
+    options.push({ a: { type: 'collection' }, score: 1.2 + Math.min(1.5, collectionYield(s) / 30) + rng.next() * 0.3 });
   // Turn a ruler against a rival that is hurting us: report what is true; slander only when pressed and bold.
   if (s.coin >= SMEAR.cost + reserve + 15)
     for (const o of s.faiths) {

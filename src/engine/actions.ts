@@ -30,7 +30,7 @@ import { build, buildError } from './institutions';
 import { accuse, investigate } from './agents';
 import { loadContent } from './content';
 import { COIN_GIFT, PROTECTION_COST, almsCost, courtCost, renewalCost } from './economy';
-import { abandon, adopt, adoptError, court, listen, renewal } from './practices';
+import { abandon, adopt, adoptError, court, takeCollection, listen, renewal } from './practices';
 import { councilCost, embrace, restate } from './doctrine';
 import { answerVision } from './visions';
 import { recognise, unify, visitCost } from './variants';
@@ -63,6 +63,7 @@ export type PlayerAction =
   | { type: 'anoint'; charId: string }
   | { type: 'court'; realmId: string }
   | { type: 'divine'; realmId: string }
+  | { type: 'collection' }
   | { type: 'smear'; mode: SmearMode; faithId: string; realmId: string }
   | { type: 'split'; choice: 'stay' | 'follow' }
   | { type: 'restate' }
@@ -308,6 +309,9 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       return null;
     case 'split':
       answerSplit(ctx, a.choice);
+      return null;
+    case 'collection':
+      takeCollection(ctx);
       return null;
     case 'divine':
       return proclaimDivine(ctx, a.realmId);

@@ -965,3 +965,28 @@ describe('denounce and slander', () => {
     expect(exposed).toBe(true);
   });
 });
+
+describe('earning coin', () => {
+  it('a collection raises coin now, costs fervor, and yields little if repeated soon', async () => {
+    const { takeCollection } = await import('../src/engine/practices');
+    const { collectionYield } = await import('../src/engine/economy');
+    const s = newGame({ seed: 'collect' });
+    const f = playerFaith(s);
+    const fresh = collectionYield(s);
+    expect(fresh).toBeGreaterThan(0);
+    const coin = s.coin;
+    takeCollection(ctxFor(s));
+    expect(s.coin).toBeGreaterThan(coin);
+    expect(f.collectedYear).toBe(s.year);
+    expect(collectionYield(s)).toBeLessThan(fresh * 0.5);
+  });
+
+  it('small congregations pass the plate: offerings are paid with no organisers', async () => {
+    const { offerings } = await import('../src/engine/economy');
+    const s = newGame({ seed: 'offer' });
+    expect(offerings(s)).toBeGreaterThanOrEqual(0);
+    for (const n of s.nodes) n.members[s.playerFaithId] = n.members[s.playerFaithId]?.map(() => 0.2) ?? [];
+    for (const n of s.nodes) n.fervor[s.playerFaithId] = 60;
+    expect(offerings(s)).toBeGreaterThan(1);
+  });
+});

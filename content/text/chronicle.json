@@ -330,6 +330,16 @@
     "{who} sits with the {members} and hears what they have not been saying.",
     "{who} holds open meetings where doubts may be spoken without penalty."
   ],
+  "action.collection.triumph": [
+    "A collection among the {members} raised {coin} coin. People gave more than they could afford, and were glad to."
+  ],
+  "action.collection.failure": [
+    "We passed the plate and the {members} gave little and grumbled: {coin} coin, and some goodwill spent."
+  ],
+  "action.collection": [
+    "The {members} gave what they could: a collection raised {coin} coin.",
+    "A collection was taken at the gatherings. It raised {coin} coin."
+  ],
   "action.renewal.partial": [
     "Another retreat. The {members} go through the motions; it is not the same as last time."
   ],

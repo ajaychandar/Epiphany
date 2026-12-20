@@ -6,7 +6,7 @@ import { INSTITUTION_TYPES, rel, activeMembers, charById, followers, nodeById, p
 import { loadContent } from '../engine/content';
 import { SPLIT } from '../engine/split';
 import { DIVINE, divineChance, divineError } from '../engine/divine';
-import { almsCost, courtCost, renewalCost } from '../engine/economy';
+import { COLLECTION, collectionYield, almsCost, courtCost, renewalCost } from '../engine/economy';
 import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
 import { SMEAR, smearError, smearOdds, type SmearMode } from '../engine/smear';
 import { realmFollowersPop } from '../engine/actors';
@@ -22,7 +22,7 @@ import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -51,6 +51,7 @@ const KIND_LABEL: Record<Kind, string> = {
   woo: 'Court a chief, headman or steward',
   mission: 'Post a missionary',
   recall: 'Recall a missionary (free)',
+  collection: 'Take up a collection',
   denounce: 'Denounce a rival faith to a ruler',
   slander: 'Spread a slander against a rival faith',
 };
@@ -101,6 +102,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
     }
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'collection':
+      return 'Take up a collection among the members';
     case 'smear': {
       const t = s.faiths.find((x) => x.id === a.faithId)?.name ?? 'a rival';
       const r = s.realms.find((x) => x.id === a.realmId)!.name;
@@ -278,6 +281,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.groupId ? { type: 'uplift', groupId: draft.groupId } : null;
       case 'woo':
         return draft.notableId ? { type: 'woo', notableId: draft.notableId, offer: (draft.offer || 'title') as Offer } : null;
+      case 'collection':
+        return { type: 'collection' };
       case 'denounce':
       case 'slander':
         return draft.faithId && draft.smearRealm ? { type: 'smear', mode: kind, faithId: draft.faithId, realmId: draft.smearRealm } : null;
@@ -407,6 +412,13 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       const rows = s.regions.filter((r) => hasFront(faith, r.id));
       draft.frontRegion ??= rows[0]?.id ?? '';
       fields.push(rows.length ? select(rows.map((r) => ({ value: r.id, label: `${r.name} (${faith.frontKinds?.[r.id] ?? 'a front'}; ${frontUpkeep(s, r.id)} a year)` })), draft.frontRegion, (v) => (draft.frontRegion = v)) : sub('We run no fronts.'));
+    }
+    if (kind === 'collection') {
+      fields.push(
+        sub(
+          `Pass the plate at the gatherings: about ${Math.round(collectionYield(s))} coin now, more with higher fervor and a bigger flock. It costs goodwill (fervor falls a little), and a second collection within ${COLLECTION.cooldown} years yields about a third as much and costs more. Your leader's Charisma decides how well it goes.`,
+        ),
+      );
     }
     if (kind === 'denounce' || kind === 'slander') {
       const mode: SmearMode = kind;

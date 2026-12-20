@@ -291,6 +291,8 @@ export interface Faith {
   heirId?: string;
   /** Year of the last renewal retreat (they lose force if repeated too often). */
   renewedYear?: number;
+  /** Year of the last collection (a second one soon after yields little). */
+  collectedYear?: number;
   /** Player faith: per axis, how far drift has been chronicled (1: noticeable, 2: far). */
   driftNoted?: Partial<Record<Axis, number>>;
   /** Player faith: drift band chronicled so far (1: 15%, 2: 30%). */
@@ -658,7 +660,7 @@ export function drift(a: Doctrine, b: Doctrine): number {
 
 export type CoinCategory =
   | 'tithes' | 'organisers' | 'patrons' | 'giving' | 'sponsor'
-  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits' | 'fronts' | 'events' | 'uplift';
+  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits' | 'fronts' | 'events' | 'uplift' | 'offerings' | 'collection';
 
 /** Every change to the treasury goes through here, so the year's accounts add up. Never takes coin below 0. */
 export function coinFlow(s: GameState, cat: CoinCategory, amount: number): number {

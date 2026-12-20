@@ -144,3 +144,7 @@ When a breakaway (from a contested succession, a heresy, a revelation or a regio
 ### Denounce and slander
 
 Two actions against a rival faith at a court where it has a foothold (10 coin each). **Denounce** reports what is true (the rival's Heat, notoriety or strain) and needs something real to report. **Slander** invents or inflates a charge: it works against anyone and bites harder, but may be traced home, which costs Heat, notoriety, strain, honest members' faith, the target's goodwill and perhaps the envoy's freedom. The odds shown in the builder come from the envoy's cunning and the ruler's trust in the target.
+
+### Earning coin
+
+Coin comes from tithes (members' means, fervor and strictness, limited by how many organisers and institutions can collect), organisers, patrons, **freewill offerings** (every town with a congregation of 30+ passes the plate, a small steady income that keeps a young faith alive), and **"Take up a collection"**: a one-action burst of coin that grows with flock size and fervor, costs a little fervor, and yields about a third as much if repeated within three years.

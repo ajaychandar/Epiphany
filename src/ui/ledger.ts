@@ -243,6 +243,8 @@ const ACCOUNT_LABEL: Record<string, string> = {
   theft: 'Theft and embezzlement',
   court: 'Gifts at court',
   retreats: 'Retreats',
+  offerings: 'Freewill offerings',
+  collection: 'Collections',
 };
 
 /** Last year's coin in and out, and what limits collection. */

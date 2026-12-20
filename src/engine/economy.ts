@@ -30,7 +30,11 @@ import {
 
 export const ECONOMY = {
   /** Tithe per follower-unit of means (see tithes()). */
-  titheRate: 0.006,
+  titheRate: 0.01,
+  /** Freewill offerings: coin a year from each town with a congregation, at full fervor. */
+  offeringPerRegion: 0.7,
+  offeringMinFollowers: 30,
+  offeringRegionCap: 10,
   /** Followers the faith can collect from with no organisation at all. */
   reachBase: 2500,
   /** Added reach per organiser and per standing institution. */
@@ -76,6 +80,44 @@ export function grossTithes(s: GameState): number {
     t += f * wealth * (0.5 + faith.doctrine.strictness / 20) * (0.4 + (n.fervor[faith.id] ?? 0) / 100) * ECONOMY.titheRate;
   }
   return t;
+}
+
+/** Small congregations pass the plate however few they are: it keeps a young faith alive. */
+export function offerings(s: GameState): number {
+  const f = playerFaith(s);
+  let sum = 0;
+  let n = 0;
+  for (const r of s.regions) {
+    let fol = 0;
+    let fv = 0;
+    for (const node of s.nodes) {
+      if (node.regionId !== r.id) continue;
+      const x = nodeFollowers(node, f.id);
+      fol += x;
+      fv += x * (node.fervor[f.id] ?? 0);
+    }
+    if (fol < ECONOMY.offeringMinFollowers) continue;
+    sum += ECONOMY.offeringPerRegion * (0.3 + fv / fol / 100);
+    if (++n >= ECONOMY.offeringRegionCap) break;
+  }
+  return sum;
+}
+
+export const COLLECTION = { cooldown: 3, base: 5, perRoot: 0.35, cap: 70 };
+
+/** What a collection would raise now, before the roll. */
+export function collectionYield(s: GameState): number {
+  const f = playerFaith(s);
+  const fol = followers(s, f.id);
+  let fv = 0;
+  let w = 0;
+  for (const n of s.nodes) {
+    const x = nodeFollowers(n, f.id);
+    fv += x * (n.fervor[f.id] ?? 0);
+    w += x;
+  }
+  const fresh = (f.collectedYear ?? -99) <= s.year - COLLECTION.cooldown ? 1 : 0.35;
+  return Math.min(COLLECTION.cap, (COLLECTION.base + Math.sqrt(fol) * COLLECTION.perRoot) * (0.4 + fv / Math.max(1, w) / 100)) * fresh;
 }
 
 export function careCost(s: GameState): number {
@@ -124,6 +166,7 @@ export function treasuryStep(ctx: Ctx): number {
     }
   }
   coinFlow(s, 'tithes', tithes);
+  coinFlow(s, 'offerings', offerings(s) * giving);
   coinFlow(s, 'organisers', organisers);
   coinFlow(s, 'patrons', patrons);
 

@@ -2,7 +2,7 @@
 // See control.ts for the model (after Janja Lalich's bounded choice).
 
 import { loadContent, type Content } from './content';
-import { courtCost, renewalCost } from './economy';
+import { collectionYield, courtCost, renewalCost } from './economy';
 import { controlProfile, practiceSpecs, MAX_PRACTICES, type ControlProfile } from './control';
 import type { Ctx } from './ctx';
 import { check, statMod, type CheckResult } from './dice';
@@ -270,6 +270,23 @@ export function renewal(ctx: Ctx): number {
   for (const n of s.nodes) if (n.fervor[f.id]) n.fervor[f.id] = clamp(n.fervor[f.id] + 4 * fresh, 0, 100);
   ctx.emit('action', { action: 'renewal', band: fresh < 1 ? 'partial' : 'success', drop: Math.round(drop) }, {});
   return drop;
+}
+
+/** Pass the plate: a gathering's worth of coin now, at some cost in goodwill. Repeated soon, it yields little. */
+export function takeCollection(ctx: Ctx): CheckResult {
+  const { s, rng } = ctx;
+  const f = playerFaith(s);
+  const leader = activeMembers(s, f.id).find((c) => c.id === f.leaderId);
+  const r = check(rng, statMod(leader?.stats.cha ?? 10), 10);
+  const k = r.band === 'triumph' ? 1.5 : r.band === 'success' ? 1 : r.band === 'partial' ? 0.6 : 0.25;
+  const got = Math.round(collectionYield(s) * k * 10) / 10;
+  coinFlow(s, 'collection', got);
+  const hard = (f.collectedYear ?? -99) > s.year - 3;
+  f.collectedYear = s.year;
+  const sour = (hard ? 3 : 1.5) + (r.band === 'failure' ? 1.5 : 0);
+  for (const n of s.nodes) if (n.fervor[f.id]) n.fervor[f.id] = clamp(n.fervor[f.id] - sour, 0, 100);
+  ctx.emit('action', { action: 'collection', band: r.band, roll: r.roll, total: r.total, dc: r.difficulty, coin: Math.round(got) }, {});
+  return r;
 }
 
 /** Gifts and envoys at court: coin turns into favour, trust and a lighter hand. */
