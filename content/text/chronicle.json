@@ -137,6 +137,10 @@
   "gameOver": [
     "The chronicle ends. {reason}"
   ],
+  "rival.revival": [
+    "The {rival} were thought gone, but a few gather again in {where}, under a new voice.",
+    "In {where} an old name is spoken once more: the {rival} are back."
+  ],
   "rival.expand": [
     "{rival} preach openly in {where}.",
     "The {rival} gather a crowd in {where}."

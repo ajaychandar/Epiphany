@@ -42,6 +42,7 @@ export function merge(ctx: Ctx, faithId: string) {
   // The joined church's emphases pull our teaching a little toward theirs.
   for (const a of AXES) p.doctrine[a] += (k.doctrine[a] - p.doctrine[a]) * MERGER.blend;
   p.strain = clamp(p.strain + MERGER.strain, 0, 100);
+  k.mergedInto = p.id;
   k.leaderId = null;
   k.hostility = undefined;
   k.ai = undefined;

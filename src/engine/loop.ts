@@ -7,6 +7,7 @@
 //  7. Rival actors respond
 //  8. Succession, new characters, control and strain, win and loss
 
+import { revivalStep } from './revival';
 import { secularStep } from './secular';
 import { allianceStep } from './alliance';
 import { actorsStep } from './actors';
@@ -112,6 +113,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   // 7. Rival actors.
   actorsStep(ctx);
   secularStep(ctx);
+  revivalStep(ctx);
   allianceStep(ctx);
   rivalAiStep(ctx);
   foreignMissionsStep(ctx);

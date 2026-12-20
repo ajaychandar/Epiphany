@@ -1297,3 +1297,27 @@ describe('secularisation', () => {
     expect(n.personaMix.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
   });
 });
+
+describe('revival', () => {
+  it('a dead rival can return after years; a merged one cannot', async () => {
+    const { revivalStep, REVIVAL } = await import('../src/engine/revival');
+    const s = newGame({ seed: 'revive' });
+    const rival = s.faiths.find((f) => f.kind === 'movement' && !f.isPlayer);
+    if (!rival) return;
+    for (const n of s.nodes) if (n.members[rival.id]) n.members[rival.id] = n.members[rival.id].map(() => 0);
+    expect(followers(s, rival.id)).toBeLessThan(1);
+    const ctx = ctxFor(s);
+    for (let i = 0; i < REVIVAL.after + 300 && followers(s, rival.id) < 1; i++) {
+      s.year++;
+      revivalStep(ctx);
+    }
+    expect(followers(s, rival.id)).toBeGreaterThan(0);
+    for (const n of s.nodes) if (n.members[rival.id]) n.members[rival.id] = n.members[rival.id].map(() => 0);
+    rival.mergedInto = playerFaith(s).id;
+    for (let i = 0; i < 200; i++) {
+      s.year++;
+      revivalStep(ctx);
+    }
+    expect(followers(s, rival.id)).toBeLessThan(1);
+  });
+});

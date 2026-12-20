@@ -275,6 +275,10 @@ export interface Faith {
   hostility?: number;
   /** Rival movements bound in a pact against the leader: faith id to the year it was sworn. */
   allies?: Record<string, number>;
+  /** Set when this faith was folded into another; it never returns. */
+  mergedInto?: string;
+  /** The year a rival's last follower was lost, until it re-emerges. */
+  collapsedYear?: number;
   /** A breakaway's home region (where it split from). */
   homeRegionId?: string;
   /** A breakaway that has drifted into a religion of its own and taken its own name. */
