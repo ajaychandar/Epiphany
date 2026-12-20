@@ -9,6 +9,7 @@
 
 import { revivalStep } from './revival';
 import { ordinationStep } from './ordination';
+import { tractsStep } from './tracts';
 import { secularStep } from './secular';
 import { allianceStep } from './alliance';
 import { actorsStep } from './actors';
@@ -137,6 +138,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   treasuryStep(ctx);
   institutionsStep(ctx);
   ordinationStep(ctx);
+  tractsStep(ctx);
   recordStats(s);
   const outcome = hasLeader ? checkOutcome(s) : { kind: 'crushed' as const, reason: 'The leadership was wiped out with no one to succeed.' };
   if (outcome) {

@@ -215,7 +215,8 @@ export function renderFaith(s: GameState): HTMLElement {
     ),
     h('h3', {}, 'How the chronicle can end badly'),
     h('table', {}, ...dangers(s).map((d) => h('tr', { class: `danger-${d.level}` }, h('td', {}, d.level === 'danger' ? 'DANGER' : d.level === 'watch' ? 'watch' : 'safe'), h('td', {}, d.label), h('td', { class: 'sub' }, d.detail)))),
-    h('h3', {}, 'Institutions'),
+    h('h3', {}, `Institutions${f.tracts && f.tracts >= 1 ? ` (${Math.round(f.tracts)} tracts in hand)` : ''}`),
+    sub('Each needs a free member in its region to run it; appoint one with the free action "Appoint who runs an institution". Seminaries and schools also write tracts, which preachers, missionaries and recruiters carry into the towns where they work.'),
     s.institutions.filter((i) => i.faithId === f.id).length
       ? h(
           'table',

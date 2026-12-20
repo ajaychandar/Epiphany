@@ -1,5 +1,6 @@
 // The year's decision block: choose up to two actions, then end the year.
 
+import { staffError } from '../engine/tracts';
 import { TRAINS } from '../engine/ordination';
 import { MIN_FOLLOWERS_TO_BUILD, MISSION_HOUSE_FOLLOWERS, buildError } from '../engine/institutions';
 import { ENVOY, courtRegion } from '../engine/missionaries';
@@ -38,7 +39,7 @@ const INSTITUTION_HELP: Record<InstitutionType, string> = {
   granary: 'Stores and gives out grain: eases hunger around it and trains healers.',
   school: 'Teaches children: more of them keep the faith, adds influence among the educated, and trains scholars.',
 };
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'envoy' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree' | 'path' | 'merge';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'envoy' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree' | 'path' | 'merge' | 'staff';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -75,6 +76,7 @@ const KIND_LABEL: Record<Kind, string> = {
   degree: 'Open the next degree of initiation',
   path: 'Change the faith\'s aim (once only)',
   merge: 'Merge a sister church back into ours',
+  staff: 'Appoint who runs an institution (free)',
   strike: 'Send the hard men against a rival',
   disown: 'Publicly disown the extremist wing (free)',
   denounce: 'Denounce a rival faith to a ruler',
@@ -170,6 +172,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `Found a front in ${regionById(s, a.regionId).name}`;
     case 'closeFront':
       return `Close our front in ${regionById(s, a.regionId).name}`;
+    case 'staff':
+      return `${who} takes charge of the ${loadContent().institutions[s.institutions.find((i) => i.id === a.institutionId)!.type].label.toLowerCase()} in ${regionById(s, s.institutions.find((i) => i.id === a.institutionId)!.regionId).name}`;
     case 'merge':
       return `Join ${s.faiths.find((x) => x.id === a.faithId)?.name ?? 'the sister church'} to ours`;
     case 'peace':
@@ -347,6 +351,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       case 'denounce':
       case 'slander':
         return draft.faithId && draft.smearRealm ? { type: 'smear', mode: kind, faithId: draft.faithId, realmId: draft.smearRealm } : null;
+      case 'staff':
+        return draft.instId && draft.charId ? { type: 'staff', institutionId: draft.instId, charId: draft.charId } : null;
       case 'merge':
         return draft.faithId ? { type: 'merge', faithId: draft.faithId } : null;
       case 'peace':
@@ -589,6 +595,22 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
               : `${SMEAR.cost} coin. We invent or inflate a charge. It works against anyone and bites harder, but may be traced home: then our own Heat, notoriety and strain rise, honest members lose heart, the target turns on us, and the envoy may be arrested.`,
           ),
         );
+        if (err) fields.push(sub(err));
+      }
+    }
+    if (kind === 'staff') {
+      const mine = s.institutions.filter((i) => i.faithId === faith.id);
+      draft.instId = mine.some((i) => i.id === draft.instId) ? draft.instId : mine[0]?.id ?? '';
+      const C = loadContent();
+      fields.push(mine.length ? select(mine.map((i) => ({ value: i.id, label: `${C.institutions[i.type].label} in ${regionById(s, i.regionId).name} (run by ${charById(s, i.staffId)?.name ?? 'no one'}, stability ${Math.round(i.stability)})` })), draft.instId, (v) => ((draft.instId = v), redraw())) : sub('No institutions yet.'));
+      const inst = mine.find((i) => i.id === draft.instId);
+      if (inst) {
+        const spec = C.institutions[inst.type];
+        const pool = members.filter((c) => c.status === 'free' && c.regionId === inst.regionId);
+        draft.charId = pool.some((c) => c.id === draft.charId) ? draft.charId : pool[0]?.id ?? '';
+        fields.push(pool.length ? select(pool.map((c) => ({ value: c.id, label: `${c.name}${c.role === spec.staffRole ? ' (' + spec.staffRole + ': ideal)' : c.role ? ' (' + c.role + ')' : ''}, Intellect ${c.stats.int}` })), draft.charId, (v) => (draft.charId = v)) : sub('No free member lives in that region.'));
+        fields.push(sub(`Needs a free member living in the region. The best choice is a ${spec.staffRole}. Without staff the building decays and loses its use. A seminary or school with staff also writes tracts, more with a theologian of high Intellect.`));
+        const err = draft.charId ? staffError(s, inst.id, draft.charId) : null;
         if (err) fields.push(sub(err));
       }
     }

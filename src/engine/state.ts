@@ -277,6 +277,8 @@ export interface Faith {
   allies?: Record<string, number>;
   /** Set when this faith was folded into another; it never returns. */
   mergedInto?: string;
+  /** Printed teachings in hand, carried into towns by preachers, missionaries and recruiters. */
+  tracts?: number;
   /** The year a rival's last follower was lost, until it re-emerges. */
   collapsedYear?: number;
   /** A breakaway's home region (where it split from). */

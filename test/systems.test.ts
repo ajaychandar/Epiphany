@@ -1415,3 +1415,27 @@ describe('ordination and mission houses', () => {
     expect(buildError(s, content, f.id, 'temple', far.id)).toMatch(/followers/);
   });
 });
+
+describe('tracts and staffing', () => {
+  it('a staffed seminary writes tracts that preachers use; staff can be appointed', async () => {
+    const { tractsStep, tractYield, staffError, assignStaff } = await import('../src/engine/tracts');
+    const s = newGame({ seed: 'tracts' });
+    const f = playerFaith(s);
+    const staff = s.characters.find((c) => c.faithId === f.id && c.status === 'free' && c.id !== f.leaderId)!;
+    s.institutions.push({ id: 'iS', type: 'seminary', regionId: staff.regionId, faithId: f.id, staffId: null, stability: 80, builtYear: s.year });
+    expect(tractYield(s, s.institutions.at(-1)!)).toBe(0);
+    expect(staffError(s, 'iS', staff.id)).toBeNull();
+    assignStaff(ctxFor(s), 'iS', staff.id);
+    expect(tractYield(s, s.institutions.at(-1)!)).toBeGreaterThan(2);
+    staff.role = 'theologian';
+    const withRole = tractYield(s, s.institutions.at(-1)!);
+    expect(withRole).toBeGreaterThan(3);
+    const preacher = s.characters.find((c) => c.faithId === f.id && c.status === 'free' && c.id !== staff.id && c.id !== f.leaderId)!;
+    preacher.role = 'preacher';
+    const n = s.nodes.find((x) => x.id === preacher.nodeId)!;
+    const before = n.preach[f.id] ?? 0;
+    tractsStep(ctxFor(s));
+    expect(n.preach[f.id] ?? 0).toBeGreaterThan(before);
+    expect(staffError(s, 'iS', 'nobody')).toMatch(/free/);
+  });
+});
