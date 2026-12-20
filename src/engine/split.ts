@@ -73,7 +73,7 @@ export function answerSplit(ctx: Ctx, choice: 'stay' | 'follow') {
     c.faithId = kin.id;
   }
   // Carry the player's own record to the new faith: what people feel, and the standing it earned.
-  if (old.groups) kin.groups = structuredClone(old.groups);
+  if (old.groups) kin.groups = JSON.parse(JSON.stringify(old.groups)) as typeof old.groups;
   kin.isPlayer = true;
   kin.kind = 'movement';
   delete kin.hostility;
