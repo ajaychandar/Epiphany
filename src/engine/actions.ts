@@ -1,6 +1,7 @@
 // Player actions (core loop steps 2-3). Each costs one of the year's action
 // slots unless marked free, and resolves with d20 + modifiers vs difficulty.
 
+import { answerEvent, choiceError } from './events';
 import { remember } from './characters';
 import type { Ctx } from './ctx';
 import { bandScale, check, statMod, type CheckResult } from './dice';
@@ -59,6 +60,7 @@ export type PlayerAction =
   | { type: 'restate' }
   | { type: 'embrace' }
   | { type: 'vision'; response: VisionResponse }
+  | { type: 'event'; choice: number }
   | { type: 'unify'; regionId: string }
   | { type: 'recognise'; regionId: string }
   | { type: 'seize'; realmId: string }
@@ -67,7 +69,7 @@ export type PlayerAction =
   | { type: 'closeFront'; regionId: string };
 
 export function isFree(a: PlayerAction): boolean {
-  return a.type === 'assign' || a.type === 'vision' || a.type === 'closeFront';
+  return a.type === 'assign' || a.type === 'vision' || a.type === 'event' || a.type === 'closeFront';
 }
 
 /** Why an action can't be taken right now, or null if it can. */
@@ -113,6 +115,12 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return null;
     case 'vision':
       return faith.vision ? null : 'No vision awaits an answer.';
+    case 'event': {
+      const def = faith.event && loadContent().events[faith.event.id];
+      if (!def) return 'Nothing awaits an answer.';
+      const ch = def.choices[a.choice];
+      return ch ? choiceError(s, ch) : 'No such answer.';
+    }
     case 'unify':
       if (!faith.local?.[a.regionId]) return 'The faith has no local version there.';
       return s.coin < visitCost(s, a.regionId) ? `A visit costs ${visitCost(s, a.regionId)} coin.` : null;
@@ -276,6 +284,9 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       return null;
     case 'vision':
       answerVision(ctx, a.response);
+      return null;
+    case 'event':
+      answerEvent(ctx, a.choice);
       return null;
     case 'unify':
       return unify(ctx, a.regionId);

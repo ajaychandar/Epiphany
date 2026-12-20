@@ -100,3 +100,6 @@ details.towns, details.advice { margin-top: 4px; }
 details.towns summary, details.advice summary { cursor: pointer; color: var(--faith); font-size: 13px; }
 .town { margin: 6px 0 8px; padding-left: 8px; border-left: 2px solid rgba(0,0,0,0.12); }
 details.advice ul { margin: 4px 0 8px 18px; padding: 0; font-size: 13px; }
+.event-choice { margin: 0.35rem 0; }
+.event-choice button { margin-right: 0.25rem; }
+.entry.kind-event, .entry.kind-goal { font-style: italic; }

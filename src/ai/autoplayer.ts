@@ -19,8 +19,12 @@ import { CAPTURE, believerRules, gripTarget } from '../engine/capture';
 import { disposition, peaceCost, peaceError } from '../engine/kin';
 import { frontCost, frontError, frontUpkeep } from '../engine/fronts';
 import { Rng } from '../engine/rng';
+import { choiceError, roller } from '../engine/events';
+import type { Effects, Outcome } from '../engine/eventDefs';
+import type { Band } from '../engine/dice';
 import {
   activeMembers,
+  clamp,
   drift,
   fervor,
   heatOf,
@@ -34,6 +38,71 @@ import {
   type GameState,
   type Role,
 } from '../engine/state';
+
+/** Probability of each result band for a roll of d20 + mod against dc. */
+function bandOdds(mod: number, dc: number): Record<Band, number> {
+  const p = (minMargin: number) => clamp((21 - (dc + minMargin - mod)) / 20, 0, 1);
+  const t = p(10), su = p(0), pa = p(-5);
+  return { triumph: t, success: su - t, partial: pa - su, failure: 1 - pa };
+}
+
+/** A rough worth of an event outcome's effects, by control style. */
+function effectWorth(s: GameState, e: Effects, cstyle: string): number {
+  const heatW = cstyle === 'high' ? 0.25 : 0.4;
+  let v = 0;
+  v += (e.coin ?? 0) * (s.coin < 60 ? 0.12 : 0.05);
+  v -= (e.heat ?? 0) * heatW;
+  v += (e.fervor ?? 0) * 0.6 + (e.localFervor ?? 0) * 0.2;
+  v -= (e.strain ?? 0) * (cstyle === 'high' ? 0.15 : 0.3);
+  v -= (e.notoriety ?? 0) * 0.3;
+  v += (e.favour ?? 0) * (s.settings.victory === 'patronage' || s.settings.victory === 'capture' ? 0.4 : 0.15);
+  v += (e.trust ?? 0) * 0.2;
+  v += (e.growth ?? 0) * 60;
+  v += (e.relief ?? 0) * 4 - (e.hunger ?? 0) * 6;
+  v -= (e.grievance ?? 0) * 0.2;
+  v += (e.loyalty ?? 0) * 0.2 + (e.allLoyalty ?? 0) * 1;
+  v -= (e.hostility ?? 0) * 0.1;
+  v -= (e.apostates ?? 0) * 0.05;
+  if (e.depart) v -= 3;
+  if (e.arrest) v -= 2 + e.arrest;
+  if (e.martyr) v -= 4;
+  if (e.reveal) v += 1;
+  if (e.anoint) v += 3;
+  if (e.doctrine) {
+    // Keepers of the creed dislike every turn of doctrine.
+    const shift = Object.values(e.doctrine).reduce((a, b) => a + Math.abs(b ?? 0), 0);
+    if (s.settings.victory === 'fidelity' || cstyle === 'high') v -= shift * 3;
+  }
+  return v;
+}
+
+export function bestEventChoice(s: GameState, cstyle: string): number | null {
+  const f = playerFaith(s);
+  const e = f.event;
+  const def = e && loadContent().events[e.id];
+  if (!def || !e) return null;
+  let best = def.ignore;
+  let bestV = -Infinity;
+  def.choices.forEach((ch, i) => {
+    if (choiceError(s, ch)) return;
+    let v = -(ch.cost ?? 0) * (s.coin < 60 ? 0.12 : 0.05);
+    const goalBonus = (o: Outcome | undefined) => (o?.goal ? 4 : 0) + (o?.followUp ? -1 : 0);
+    if (!ch.check) v += effectWorth(s, ch.outcomes.success!.effects ?? {}, cstyle) + goalBonus(ch.outcomes.success);
+    else {
+      const { mod } = roller(s, f, e.refs, ch);
+      const odds = bandOdds(mod, ch.check.dc);
+      for (const b of ['triumph', 'success', 'partial', 'failure'] as Band[]) {
+        const o = ch.outcomes[b] ?? (b === 'triumph' ? ch.outcomes.success : b === 'partial' ? ch.outcomes.failure ?? ch.outcomes.success : ch.outcomes.partial ?? ch.outcomes.success);
+        v += odds[b] * (effectWorth(s, o?.effects ?? {}, cstyle) + goalBonus(o));
+      }
+    }
+    if (v > bestV) {
+      bestV = v;
+      best = i;
+    }
+  });
+  return best;
+}
 
 function bestRole(c: Character): Role {
   if (c.stats.cha >= 13) return 'preacher';
@@ -186,6 +255,11 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
               ? 'optional'
               : 'suppress';
     free.push({ type: 'vision', response });
+  }
+  // Authored events: pick the answer with the best expected outcome for this style.
+  if (faith.event) {
+    const choice = bestEventChoice(s, cstyle);
+    if (choice !== null) free.push({ type: 'event', choice });
   }
   // A silenced prophet holding separate gatherings: open and moderate leaderships give them a voice.
   if (cstyle !== 'high')

@@ -1,5 +1,7 @@
 // The Ledger: Faith, People, Realms tabs.
 
+import { activeGoals } from '../engine/events';
+import { fillSlots, plain } from '../text/templates';
 import { traitHint } from '../engine/characters';
 import {
   AXES,
@@ -97,6 +99,18 @@ function renderDoctrine(s: GameState): HTMLElement {
   );
 }
 
+/** Scenario aims set by events: what we promised and how long is left. */
+function renderGoals(s: GameState): HTMLElement | null {
+  const goals = activeGoals(s, loadContent());
+  if (!goals.length) return null;
+  return h(
+    'div',
+    {},
+    h('h3', {}, 'Aims'),
+    h('ul', {}, ...goals.map((g) => h('li', {}, plain(fillSlots(s, g.text, g.refs)), h('span', { class: 'sub' }, ` (${g.left} year${g.left === 1 ? '' : 's'} left)`)))),
+  );
+}
+
 export function renderFaith(s: GameState): HTMLElement {
   const f = playerFaith(s);
   return h(
@@ -119,6 +133,7 @@ export function renderFaith(s: GameState): HTMLElement {
       h('dt', {}, 'Anointed heir'),
       h('dd', {}, s.characters.find((c) => c.id === f.heirId && c.status !== 'dead' && c.status !== 'departed')?.name ?? 'none'),
     ),
+    renderGoals(s),
     renderDoctrine(s),
     renderVariants(s),
     h('h3', {}, 'Tenets'),

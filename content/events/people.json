@@ -1,0 +1,213 @@
+{
+  "_note": "Scandals, defections and the people of the faith.",
+  "events": [
+    {
+      "id": "scandal",
+      "family": "scandals",
+      "title": "Talk in the taverns",
+      "text": "Stories are going round {region} about {who}: lovers, debts, a temper. Some of it may even be true.",
+      "weight": 2,
+      "focus": "member",
+      "cooldown": 8,
+      "when": { "minRank": 1, "dark": { "narc": 13 } },
+      "choices": [
+        {
+          "label": "Stand by them publicly",
+          "hint": "Loyalty bought with our reputation.",
+          "outcomes": {
+            "success": { "text": "We stood by {who}. They will not forget it; neither will the town.", "effects": { "loyalty": 12, "notoriety": 5 } }
+          }
+        },
+        {
+          "label": "Send them away to a quiet post",
+          "hint": "Their charisma against their pride.",
+          "check": { "stat": "cha", "who": "leader", "dc": 12 },
+          "outcomes": {
+            "success": { "text": "{who} took a quiet post far from {region} with good grace, and the talk died down.", "effects": { "loyalty": -2, "notoriety": -3 } },
+            "failure": { "text": "{who} took the quiet post as an insult, and said so loudly.", "effects": { "loyalty": -12, "reveal": true } }
+          }
+        },
+        {
+          "label": "Cast them out",
+          "outcomes": {
+            "success": { "text": "{who} was cast out. The faith looks cleaner; the members look nervous.", "effects": { "depart": true, "strain": 4, "notoriety": -4, "apostates": 1 } }
+          }
+        }
+      ],
+      "ignore": 0
+    },
+    {
+      "id": "purseLight",
+      "family": "scandals",
+      "title": "The purse is light",
+      "text": "The accounts {who} keeps do not add up. It may be carelessness.",
+      "weight": 1.5,
+      "focus": "member",
+      "cooldown": 8,
+      "when": { "dark": { "mach": 12 }, "minCoin": 20 },
+      "choices": [
+        {
+          "label": "Audit the books",
+          "hint": "An organiser's head for figures.",
+          "check": { "stat": "int", "who": "organiser", "dc": 12 },
+          "outcomes": {
+            "triumph": { "text": "{by} went through the books and found where every coin had gone, and who took it. {who} paid it back.", "effects": { "coin": 20, "reveal": true, "loyalty": -6 } },
+            "success": { "text": "{by} found the leak. {who} swore it was a mistake.", "effects": { "reveal": true, "loyalty": -3 } },
+            "failure": { "text": "The audit found nothing but resentment.", "effects": { "loyalty": -6 } }
+          }
+        },
+        {
+          "label": "Say nothing, watch them",
+          "outcomes": {
+            "success": { "text": "We watched {who} and said nothing. More coin went missing.", "effects": { "coin": -10 } }
+          }
+        }
+      ],
+      "ignore": 1
+    },
+    {
+      "id": "poachOffer",
+      "family": "defections",
+      "title": "A better offer",
+      "text": "{who} has been seen drinking with recruiters from another movement. They say they were offered a place, and pay.",
+      "weight": 1.5,
+      "focus": "member",
+      "cooldown": 8,
+      "when": { "maxLoyalty": 8, "minRank": 1 },
+      "choices": [
+        {
+          "label": "Match the offer",
+          "hint": "Costs 15 coin.",
+          "cost": 15,
+          "outcomes": {
+            "success": { "text": "We matched what {who} was offered. For now, they stay.", "effects": { "loyalty": 10 } }
+          }
+        },
+        {
+          "label": "Remind them what they believe",
+          "hint": "The leader's charisma against old doubts.",
+          "check": { "stat": "cha", "who": "leader", "dc": 13 },
+          "outcomes": {
+            "triumph": { "text": "{by} sat with {who} through a long night. They came out of it more ours than ever.", "effects": { "loyalty": 15 } },
+            "success": { "text": "{by} reminded {who} why they joined. It seemed to land.", "effects": { "loyalty": 7 } },
+            "failure": { "text": "{who} listened politely and left the next week.", "effects": { "depart": true, "apostates": 1 } }
+          }
+        },
+        {
+          "label": "Let them go if they want",
+          "outcomes": {
+            "success": { "text": "We told {who} the door was open. They stayed, a little ashamed.", "effects": { "loyalty": 3 } },
+            "partial": { "text": "We told {who} the door was open. They walked through it.", "effects": { "depart": true, "apostates": 1 } }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "notableConvert",
+      "family": "patron offers",
+      "title": "A merchant knocks",
+      "text": "A wealthy merchant of {region} has been coming to our meetings, sitting at the back. Today they asked to speak to the leader.",
+      "weight": 1.5,
+      "focus": "region",
+      "cooldown": 10,
+      "when": { "minShare": 0.03, "minYear": 3 },
+      "choices": [
+        {
+          "label": "Welcome them into the circle",
+          "hint": "Coin and standing; the poor members may resent it.",
+          "outcomes": {
+            "success": { "text": "The merchant joined us in {region} and opened their purse. Some of the old members muttered about rich men's seats.", "effects": { "coin": 35, "localFervor": -2, "doctrine": { "wealth": 0.5 } } }
+          }
+        },
+        {
+          "label": "Ask them to give it all away first",
+          "hint": "The leader's devotion. Purifying, if they accept.",
+          "check": { "stat": "dev", "who": "leader", "dc": 14 },
+          "outcomes": {
+            "triumph": { "text": "The merchant of {region} gave away everything in the market square and joined us barefoot. The town talks of nothing else.", "effects": { "growth": 0.1, "localFervor": 10, "doctrine": { "wealth": -0.5 } } },
+            "success": { "text": "The merchant gave generously to the poor of {region} and joined us humbled.", "effects": { "coin": 10, "localFervor": 5 } },
+            "failure": { "text": "The merchant laughed and went back to the church.", "effects": {} }
+          }
+        },
+        {
+          "label": "Keep them at arm's length",
+          "outcomes": {
+            "success": { "text": "We kept the merchant of {region} at a polite distance. They gave a small gift anyway.", "effects": { "coin": 8 } }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "brawl",
+      "family": "scandals",
+      "title": "Blood in the market",
+      "text": "Our people and the church's came to blows in {region}. A boy was badly hurt. Each side says the other struck first.",
+      "weight": 1.5,
+      "focus": "region",
+      "cooldown": 8,
+      "when": { "minShare": 0.08, "minHeat": 20 },
+      "choices": [
+        {
+          "label": "Pay for the boy's care and apologise",
+          "hint": "Costs 10 coin. Humbling; calms the town.",
+          "cost": 10,
+          "outcomes": {
+            "success": { "text": "We paid for the boy's care and apologised in {region}. Our hotheads called it weakness.", "effects": { "heat": -8, "localFervor": -3, "trust": 3 } }
+          }
+        },
+        {
+          "label": "Defend our people",
+          "outcomes": {
+            "success": { "text": "We defended our own in {region}. The faithful cheered; the court took note.", "effects": { "heat": 8, "localFervor": 5 } }
+          }
+        },
+        {
+          "label": "Preach peace in the square",
+          "hint": "A preacher's charisma against an angry crowd.",
+          "check": { "stat": "cha", "who": "preacher", "dc": 14 },
+          "outcomes": {
+            "triumph": { "text": "{by} stood between the two crowds of {region} and talked them into going home. People from both sides came to hear more.", "effects": { "heat": -6, "growth": 0.06 } },
+            "success": { "text": "{by} calmed {region} before it got worse.", "effects": { "heat": -4 } },
+            "failure": { "text": "{by} was shouted down and pelted with fruit.", "effects": { "heat": 4, "localFervor": -2 } }
+          }
+        }
+      ],
+      "ignore": 1
+    },
+    {
+      "id": "youngVoice",
+      "family": "succession crises",
+      "title": "A voice the young follow",
+      "text": "The young members flock to {who}. They say the faith's future is with them, and some say it should be soon.",
+      "weight": 1.2,
+      "focus": "member",
+      "cooldown": 15,
+      "when": { "minYear": 10, "minRank": 1, "noHeir": true },
+      "choices": [
+        {
+          "label": "Anoint them heir",
+          "hint": "Settles the question; the old guard may grumble.",
+          "outcomes": {
+            "success": { "text": "{who} was named heir before the whole faith. The young cheered.", "effects": { "anoint": true, "loyalty": 15, "fervor": 2 } }
+          }
+        },
+        {
+          "label": "Give them a mission far away",
+          "hint": "Keeps them busy and out of the capital's politics.",
+          "outcomes": {
+            "success": { "text": "{who} was sent on a long mission. They went, with a look back.", "effects": { "loyalty": -3 } }
+          }
+        },
+        {
+          "label": "Rebuke their followers",
+          "outcomes": {
+            "success": { "text": "We rebuked {who}'s young followers for impatience. They have not forgotten.", "effects": { "loyalty": -10, "strain": 3 } }
+          }
+        }
+      ],
+      "ignore": 1
+    }
+  ]
+}

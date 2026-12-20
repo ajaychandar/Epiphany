@@ -15,6 +15,12 @@ import corsinNames from '../../content/names/corsin.json';
 import strandNames from '../../content/names/strand.json';
 import highlandNames from '../../content/names/highland.json';
 import saltNames from '../../content/names/salt.json';
+import eventsCrisis from '../../content/events/crisis.json';
+import eventsPeople from '../../content/events/people.json';
+import eventsPower from '../../content/events/power.json';
+import eventsFaith from '../../content/events/faith.json';
+import eventsScenario from '../../content/events/scenario.json';
+import { validateEvents, type EventDef } from './eventDefs';
 import {
   AXES,
   CLASSES,
@@ -215,6 +221,7 @@ export interface Content {
   drift: Record<Axis, { up: string; down: string }>;
   visions: VisionSpec;
   cultures: Record<string, CultureSpec>;
+  events: Record<string, EventDef>;
 }
 export interface VisionSpec {
   mystical: string[];
@@ -533,6 +540,7 @@ export function loadContent(): Content {
     if (!practices[pid]) fail('campaign', `unknown practice ${pid}`);
   if (campaign.faith.tenets !== undefined) arr(campaign.faith.tenets, 'campaign.faith.tenets').forEach((t, i) => str(t, `campaign.faith.tenets[${i}]`));
   const cultures = validateCultures(culturesJson, names);
-  cached = { cultures, practices, drift: validateDrift(doctrineJson), visions: validateVisions(visionsJson, practices), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
+  const events = validateEvents([eventsCrisis, eventsPeople, eventsPower, eventsFaith, eventsScenario], practices);
+  cached = { events, cultures, practices, drift: validateDrift(doctrineJson), visions: validateVisions(visionsJson, practices), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
   return cached;
 }

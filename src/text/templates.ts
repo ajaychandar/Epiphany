@@ -87,8 +87,21 @@ function slotValue(s: GameState, ev: SimEvent, slot: string): string | undefined
   return v === undefined ? undefined : String(v);
 }
 
+function goalLead(ev: SimEvent): string {
+  if (ev.data.event === 'set') return `New aim (${ev.data.years} years): `;
+  if (ev.data.event === 'met') return 'Aim achieved: ';
+  if (ev.data.event === 'failed') return 'Aim failed: ';
+  return '';
+}
+
 export function renderEvent(s: GameState, ev: SimEvent, rng?: Rng): string {
   const r = rng ?? new Rng(s.textRng);
+  if ((ev.kind === 'event' || ev.kind === 'goal') && typeof ev.data.text === 'string') {
+    // Authored event text is its own template.
+    const out = ev.data.text.replace(/\{(\w+)\}/g, (m, slot: string) => slotValue(s, ev, slot) ?? m);
+    const lead = ev.kind === 'goal' ? goalLead(ev) : '';
+    return lead + out.charAt(0).toUpperCase() + out.slice(1);
+  }
   for (const key of keysFor(ev)) {
     const variants = TEMPLATES[key];
     if (!variants?.length) continue;
@@ -105,4 +118,10 @@ export function renderEvent(s: GameState, ev: SimEvent, rng?: Rng): string {
 /** Strip link tokens for plain-text export. */
 export function plain(text: string): string {
   return text.replace(/\[\[[^|\]]*\|([^\]]*)\]\]/g, '$1');
+}
+
+/** Fill an authored string's slots against the given refs (event cards, choice labels). */
+export function fillSlots(s: GameState, text: string, refs: Record<string, string>, data: SimEvent['data'] = {}): string {
+  const ev: SimEvent = { year: s.year, kind: 'event', data, refs };
+  return text.replace(/\{(\w+)\}/g, (m, slot: string) => slotValue(s, ev, slot) ?? m);
 }

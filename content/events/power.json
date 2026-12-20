@@ -1,0 +1,217 @@
+{
+  "_note": "Patrons, courts, churches and rivals.",
+  "events": [
+    {
+      "id": "patronOffer",
+      "family": "patron offers",
+      "title": "The court's favour",
+      "text": "The ruler of {realm} sends word: they would be pleased to see our faith at court, and to see it grow, if we preach obedience to the crown.",
+      "weight": 2,
+      "focus": "realm",
+      "cooldown": 12,
+      "when": { "minFavour": 35 },
+      "choices": [
+        {
+          "label": "Accept and preach obedience",
+          "hint": "Favour and safety; the teaching bends toward the throne.",
+          "outcomes": {
+            "success": { "text": "We accepted the court of {realm}'s favour and taught that the crown is God's will. Doors opened.", "effects": { "favour": 12, "heat": -10, "doctrine": { "state": 1, "authority": 0.5 }, "coin": 15 } }
+          }
+        },
+        {
+          "label": "Accept the favour, not the terms",
+          "hint": "An envoy's charm: take the gift, dodge the price.",
+          "check": { "stat": "cha", "who": "envoy", "dc": 14 },
+          "outcomes": {
+            "triumph": { "text": "{by} charmed the court of {realm} into favour without a single promise.", "effects": { "favour": 10, "heat": -6 } },
+            "success": { "text": "{by} won the court of {realm}'s goodwill with vague promises.", "effects": { "favour": 5, "heat": -3 } },
+            "failure": { "text": "The court of {realm} saw through {by}'s evasions and was offended.", "effects": { "favour": -8, "heat": 6 } }
+          }
+        },
+        {
+          "label": "Decline: we answer to God alone",
+          "outcomes": {
+            "success": { "text": "We declined the court of {realm}. The faithful were proud; the court was cold.", "effects": { "favour": -10, "fervor": 4, "doctrine": { "state": -0.5 } } }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "patronDemand",
+      "family": "patron offers",
+      "title": "A patron's price",
+      "text": "The court of {realm} has been generous. Now it asks for something back: our members to stop preaching against the lord's taxes.",
+      "weight": 1.5,
+      "focus": "realm",
+      "cooldown": 12,
+      "when": { "minFavour": 50, "minYear": 6 },
+      "choices": [
+        {
+          "label": "Comply",
+          "hint": "The court stays sweet; the poor members feel sold.",
+          "outcomes": {
+            "success": { "text": "We stopped preaching against the taxes in {realm}. The court smiled; the poor members went quiet in a different way.", "effects": { "favour": 8, "fervor": -3, "doctrine": { "wealth": 0.5, "state": 0.5 } } }
+          }
+        },
+        {
+          "label": "Refuse",
+          "outcomes": {
+            "success": { "text": "We refused the court of {realm}. Its favour cooled, and the poor loved us for it.", "effects": { "favour": -15, "fervor": 4, "growth": 0.03 } }
+          }
+        },
+        {
+          "label": "Negotiate a softer word",
+          "hint": "The leader's cunning.",
+          "check": { "stat": "cun", "who": "leader", "dc": 13 },
+          "outcomes": {
+            "success": { "text": "{by} found words that pleased the court of {realm} and said nothing much.", "effects": { "favour": 4 } },
+            "failure": { "text": "{by}'s careful words pleased no one.", "effects": { "favour": -6, "fervor": -2 } }
+          }
+        }
+      ],
+      "ignore": 1
+    },
+    {
+      "id": "disputation",
+      "family": "rival moves",
+      "title": "A challenge to debate",
+      "text": "The church of {realm} challenges us to a public disputation. Refuse, and we look afraid. Lose, and we look foolish.",
+      "weight": 1.5,
+      "focus": "realm",
+      "cooldown": 10,
+      "when": { "minYear": 5, "minHeat": 15 },
+      "choices": [
+        {
+          "label": "Send our best theologian",
+          "hint": "Intellect against the church's doctors.",
+          "check": { "stat": "int", "who": "theologian", "dc": 14 },
+          "outcomes": {
+            "triumph": { "text": "{by} took the church's doctors apart before half of {realm}. Converts came that week.", "effects": { "growth": 0.08, "fervor": 4, "heat": 5 } },
+            "success": { "text": "{by} held their ground against the church of {realm}. Both sides claimed victory.", "effects": { "fervor": 2, "growth": 0.03 } },
+            "failure": { "text": "{by} stumbled before the church's doctors. The crowd jeered.", "effects": { "fervor": -4, "growth": -0.03 } }
+          }
+        },
+        {
+          "label": "The leader goes in person",
+          "hint": "Charisma over argument.",
+          "check": { "stat": "cha", "who": "leader", "dc": 15 },
+          "outcomes": {
+            "triumph": { "text": "{by} did not argue; they spoke, and the hall of {realm} went silent. People wept.", "effects": { "growth": 0.12, "fervor": 6, "heat": 8 } },
+            "success": { "text": "{by} spoke well in {realm}. The church's doctors looked dull beside them.", "effects": { "growth": 0.05, "heat": 4 } },
+            "failure": { "text": "{by} was out-argued and lost their temper. It will be told for years.", "effects": { "fervor": -5, "notoriety": 3 } }
+          }
+        },
+        {
+          "label": "Decline",
+          "outcomes": {
+            "success": { "text": "We declined the church of {realm}'s challenge. They called it cowardice from every pulpit.", "effects": { "fervor": -2, "heat": -2 } }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "kinRaid",
+      "family": "rival moves",
+      "title": "Our breakaway comes calling",
+      "text": "{rival} has been sending its people to our meetings to argue, and to lure our members away.",
+      "weight": 2,
+      "focus": "rival",
+      "cooldown": 8,
+      "when": { "hostile": true },
+      "choices": [
+        {
+          "label": "Answer them point by point",
+          "hint": "A theologian's learning.",
+          "check": { "stat": "int", "who": "theologian", "dc": 13 },
+          "outcomes": {
+            "success": { "text": "{by} answered {rival}'s arguments one by one. Our members stopped listening to them.", "effects": { "fervor": 4, "hostility": 5 } },
+            "failure": { "text": "{by}'s answers to {rival} sounded weak. A few of ours went over.", "effects": { "growth": -0.03 } }
+          }
+        },
+        {
+          "label": "Offer an olive branch",
+          "hint": "The leader's empathy toward old friends.",
+          "check": { "stat": "emp", "who": "leader", "dc": 13 },
+          "outcomes": {
+            "triumph": { "text": "{by} met {rival}'s leaders and remembered old friendships. The raids stopped.", "effects": { "hostility": -20 } },
+            "success": { "text": "{by}'s olive branch softened {rival} a little.", "effects": { "hostility": -10 } },
+            "failure": { "text": "{rival} took our olive branch as weakness.", "effects": { "hostility": 5, "fervor": -2 } }
+          }
+        },
+        {
+          "label": "Bar their people from our meetings",
+          "outcomes": {
+            "success": { "text": "We barred {rival}'s people from our doors. Our members are safer, and more closed.", "effects": { "hostility": 8, "doctrine": { "exclusivity": 0.5 } } }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "sisterPlea",
+      "family": "rival moves",
+      "title": "Our sister church in need",
+      "text": "{rival}, our sister church, is in trouble with the authorities and asks us for help.",
+      "weight": 1.5,
+      "focus": "rival",
+      "cooldown": 12,
+      "when": { "sister": true, "minCoin": 15 },
+      "choices": [
+        {
+          "label": "Send coin",
+          "hint": "Costs 15 coin. Kin remember kindness.",
+          "cost": 15,
+          "outcomes": {
+            "success": { "text": "We sent coin to {rival}. Their leaders wrote back warmly.", "effects": { "hostility": -12 } }
+          }
+        },
+        {
+          "label": "Speak for them at court",
+          "hint": "Risky: we share their heat.",
+          "outcomes": {
+            "success": { "text": "We spoke for {rival} at court. They are grateful; the court is suspicious of us both.", "effects": { "hostility": -15, "heat": 5 } }
+          }
+        },
+        {
+          "label": "Keep our distance",
+          "outcomes": {
+            "success": { "text": "We kept our distance from {rival}'s trouble. They noticed.", "effects": { "hostility": 8 } }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "taxman",
+      "family": "crackdowns",
+      "title": "The tax collector",
+      "text": "The tax collector of {realm} has come for the faith's purse: a levy on every gathering.",
+      "weight": 1.5,
+      "focus": "realm",
+      "cooldown": 8,
+      "when": { "stance": ["tax", "watch"], "minCoin": 20 },
+      "choices": [
+        {
+          "label": "Pay in full",
+          "hint": "Costs 20 coin. Trust grows.",
+          "cost": 20,
+          "outcomes": {
+            "success": { "text": "We paid the levy in {realm} to the last coin. The court marked us as reliable.", "effects": { "trust": 8, "heat": -4 } }
+          }
+        },
+        {
+          "label": "Hide the purse",
+          "hint": "An organiser's cunning.",
+          "check": { "stat": "cun", "who": "organiser", "dc": 13 },
+          "outcomes": {
+            "success": { "text": "The tax collector of {realm} found an empty purse and went away grumbling.", "effects": {} },
+            "failure": { "text": "The hidden purse in {realm} was found. We paid double, and the court remembers.", "effects": { "coin": -25, "trust": -8, "heat": 6 } }
+          }
+        }
+      ],
+      "ignore": 0
+    }
+  ]
+}

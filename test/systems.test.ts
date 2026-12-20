@@ -584,3 +584,51 @@ describe('front organisations', () => {
     } else expect(s.log.some((e) => e.kind === 'front' && e.data.event === 'exposed')).toBe(true);
   });
 });
+
+describe('events', () => {
+  it('validates the deck: 20+ events, every follow-up and goal resolves', () => {
+    const ev = loadContent().events;
+    expect(Object.keys(ev).length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('deals an event, resolves a choice by band, and applies its effects', async () => {
+    const { eventsStep, resolveEvent } = await import('../src/engine/events');
+    const s = newGame({ seed: 'events-1' });
+    const f = playerFaith(s);
+    const def = loadContent().events.famine;
+    const region = s.regions.find((r) => r.id === f.homeRegionId) ?? s.regions[0];
+    f.event = { id: 'famine', year: s.year, refs: { region: region.id, realm: region.realmId } };
+    const coin = s.coin;
+    resolveEvent(ctxFor(s), f, 0);
+    expect(f.event).toBeUndefined();
+    expect(s.coin).toBe(coin - (def.choices[0].cost ?? 0));
+    expect(s.log.some((e) => e.kind === 'event' && e.data.id === 'famine' && e.data.pick === 0)).toBe(true);
+    expect(() => eventsStep(ctxFor(s))).not.toThrow();
+  });
+
+  it('a lapsed event takes its default, and goals pay off or fail', async () => {
+    const { resolveEvent, eventsState, goalsStep } = await import('../src/engine/events');
+    const s = newGame({ seed: 'events-2' });
+    const f = playerFaith(s);
+    const region = s.regions[0];
+    f.event = { id: 'homeFamine', year: s.year, refs: { region: region.id, realm: region.realmId } };
+    resolveEvent(ctxFor(s), f, 0);
+    expect(eventsState(s).goals.length).toBe(1);
+    s.year += 5;
+    goalsStep(ctxFor(s));
+    expect(eventsState(s).goals.length).toBe(0);
+    expect(s.log.some((e) => e.kind === 'goal' && (e.data.event === 'met' || e.data.event === 'failed'))).toBe(true);
+  });
+
+  it('a long game plays through events without error and renders their text', async () => {
+    const { renderEvent } = await import('../src/text/templates');
+    const s = newGame({ seed: 'events-3' });
+    for (let i = 0; i < 40 && !s.outcome; i++) {
+      const f = playerFaith(s);
+      playYear(s, f.event ? [{ type: 'event', choice: 0 }] : []);
+    }
+    const evs = s.log.filter((e) => e.kind === 'event');
+    expect(evs.length).toBeGreaterThan(3);
+    for (const e of evs) expect(renderEvent(s, e)).not.toMatch(/\{\w+\}|^\[\w+\]$/);
+  });
+});

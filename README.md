@@ -101,6 +101,10 @@ A believing ruler sponsors the faith, but the church plots against them every ye
 
 Parameters live in `content/campaign1.json` under `victoryPaths`.
 
+## Events and aims
+
+Each year the deck may deal an authored event (about 30 in `content/events/*.json`: famine, plague, fire, warrants, raids, informers, scandals, defections, patron offers and demands, disputations, kin raids, prophecies and failed prophecies, miracles, relics, succession and schism warnings, strain). A record holds trigger conditions, a weight that rises with how well the state matches, slotted text, and 2 to 4 choices. A choice can cost coin and roll d20 + the stat of a named role (the best-fitting preacher, healer, organiser...) against a difficulty; the result band (triumph, success, partial, failure) picks the outcome, which nudges the simulation and may queue a follow-up or set a scenario aim ("feed the home region through the famine", "survive the warrant"). Answering is free; an event left alone takes its default after two years. Events report and nudge; they never override the simulation. Add events by adding records; the loader validates them.
+
 ## Layout
 
 - `src/engine/`: the simulation (no DOM). `loop.ts` runs one year; systems are in their own files.

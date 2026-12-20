@@ -1,0 +1,245 @@
+{
+  "_note": "Prophecies, miracles, succession and schism.",
+  "events": [
+    {
+      "id": "prophecyDate",
+      "family": "visions and prophecies",
+      "title": "A date is named",
+      "text": "{who} has prophesied that the world will be remade before the next harvest. The faithful are selling their tools.",
+      "weight": 2,
+      "focus": "member",
+      "cooldown": 25,
+      "when": { "minDevotion": 13, "axis": { "revelation": [2, 10] } },
+      "choices": [
+        {
+          "label": "Endorse the prophecy",
+          "hint": "Fervor now; a reckoning when the harvest comes.",
+          "outcomes": {
+            "success": { "text": "We endorsed {who}'s prophecy. The faithful burn with expectation.", "effects": { "fervor": 10, "growth": 0.05, "loyalty": 10 }, "followUp": { "event": "prophecyFailed", "in": 1 } }
+          }
+        },
+        {
+          "label": "Call it a private vision",
+          "hint": "Defuses it; the seer feels unheard.",
+          "outcomes": {
+            "success": { "text": "We called {who}'s prophecy a private vision. The faithful went back to work, a little disappointed.", "effects": { "loyalty": -6, "fervor": -1 } }
+          }
+        },
+        {
+          "label": "Denounce it as false",
+          "outcomes": {
+            "success": { "text": "We denounced {who}'s prophecy before the faith. The canon closes a little; the seer will not forgive it.", "effects": { "loyalty": -14, "doctrine": { "revelation": -1 } } }
+          }
+        }
+      ],
+      "ignore": 1
+    },
+    {
+      "id": "prophecyFailed",
+      "family": "visions and prophecies",
+      "title": "The harvest came",
+      "text": "The harvest came and the world was not remade. The faithful who sold their tools are looking at us.",
+      "weight": 1,
+      "focus": "member",
+      "cooldown": 0,
+      "followUpOnly": true,
+      "when": {},
+      "choices": [
+        {
+          "label": "It happened, in the spirit",
+          "hint": "Crisis reinterpretation: the leader's charisma. Done well, belief deepens.",
+          "check": { "stat": "cha", "who": "leader", "dc": 13 },
+          "outcomes": {
+            "triumph": { "text": "{by} explained that the world had been remade unseen, and that only the faithful could feel it. They believed more fiercely than before.", "effects": { "fervor": 8, "doctrine": { "presence": -0.5, "revelation": 0.5 }, "strain": 4 } },
+            "success": { "text": "{by} taught that the prophecy was fulfilled in the spirit. Most accepted it.", "effects": { "fervor": 2, "doctrine": { "presence": -0.5 } } },
+            "failure": { "text": "{by}'s explanation convinced no one. Members drifted away all winter.", "effects": { "fervor": -10, "growth": -0.1, "apostates": 20, "notoriety": 4 } }
+          }
+        },
+        {
+          "label": "Blame {who} for misreading",
+          "hint": "Saves the faith's face; the seer is ruined.",
+          "outcomes": {
+            "success": { "text": "We blamed {who} for misreading the signs. They left in disgrace, and the faith's face was saved.", "effects": { "depart": true, "fervor": -3, "apostates": 5 } }
+          }
+        },
+        {
+          "label": "Admit we were wrong",
+          "hint": "Honest. Costs fervor, earns respect outside.",
+          "outcomes": {
+            "success": { "text": "We admitted the prophecy failed. The zealots left; the town respected the honesty.", "effects": { "fervor": -6, "growth": -0.04, "notoriety": -5, "doctrine": { "revelation": -1 } } }
+          }
+        }
+      ],
+      "ignore": 0
+    },
+    {
+      "id": "miracleClaim",
+      "family": "miracles",
+      "title": "A healing in {region}",
+      "text": "A crippled girl in {region} stood and walked at one of our gatherings. Half the town says miracle; the other half says fraud.",
+      "weight": 1.5,
+      "focus": "region",
+      "cooldown": 15,
+      "when": { "minShare": 0.03, "axis": { "presence": [0, 10] } },
+      "choices": [
+        {
+          "label": "Proclaim the miracle",
+          "hint": "The leader's charisma. Crowds, and the church's anger.",
+          "check": { "stat": "cha", "who": "leader", "dc": 12 },
+          "outcomes": {
+            "triumph": { "text": "{by} proclaimed the miracle of {region} and the crowds came from three towns away.", "effects": { "growth": 0.15, "localFervor": 10, "heat": 8, "doctrine": { "presence": 0.5 } } },
+            "success": { "text": "The miracle of {region} brought new faces to our meetings.", "effects": { "growth": 0.07, "localFervor": 5, "heat": 5 } },
+            "failure": { "text": "The girl of {region} was seen limping a month later. The church made sure everyone heard.", "effects": { "growth": -0.05, "notoriety": 6, "heat": 4 } }
+          }
+        },
+        {
+          "label": "Speak of it modestly",
+          "outcomes": {
+            "success": { "text": "We said only that the girl of {region} was well, and God was good.", "effects": { "localFervor": 4, "growth": 0.03 } }
+          }
+        }
+      ],
+      "ignore": 1
+    },
+    {
+      "id": "oldLeader",
+      "family": "succession crises",
+      "title": "The leader is failing",
+      "text": "The leader is old and often ill, and has named no heir. The inner circle watches each other.",
+      "weight": 2,
+      "focus": "none",
+      "cooldown": 10,
+      "when": { "minLeaderAge": 62, "noHeir": true },
+      "choices": [
+        {
+          "label": "Call the circle and settle it",
+          "hint": "The leader's charisma holds them together, if it holds.",
+          "check": { "stat": "cha", "who": "leader", "dc": 13 },
+          "outcomes": {
+            "success": { "text": "The leader called the circle together and they swore to accept whoever came after. For now, they mean it.", "effects": { "allLoyalty": 5, "strain": -3 } },
+            "failure": { "text": "The circle met and quarrelled. Factions are forming.", "effects": { "allLoyalty": -5, "strain": 5 } }
+          }
+        },
+        {
+          "label": "Write a testament",
+          "hint": "The faith's rules will choose. Cohesive faiths do better.",
+          "outcomes": {
+            "success": { "text": "The leader wrote a testament on how the next leader should be chosen. The circle read it closely.", "effects": { "doctrine": { "authority": 0.5 } } }
+          }
+        },
+        {
+          "label": "Say nothing",
+          "outcomes": {
+            "success": { "text": "The leader said nothing of what comes after. The circle went on watching.", "effects": { "strain": 2 } }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "schismWarning",
+      "family": "schism warnings",
+      "title": "Separate tables",
+      "text": "The faithful of {region} have started eating at separate tables from visitors from the centre. Their grievances run deep.",
+      "weight": 2,
+      "focus": "region",
+      "cooldown": 10,
+      "when": { "minGrievance": 25 },
+      "choices": [
+        {
+          "label": "Send the leader to listen",
+          "hint": "Costs 15 coin. Empathy heals old wounds.",
+          "cost": 15,
+          "check": { "stat": "emp", "who": "leader", "dc": 12 },
+          "outcomes": {
+            "triumph": { "text": "{by} sat with the faithful of {region} for a month. The tables came back together.", "effects": { "grievance": -25, "localFervor": 6 } },
+            "success": { "text": "{by} listened in {region}. Some of the anger eased.", "effects": { "grievance": -14, "localFervor": 3 } },
+            "failure": { "text": "{by}'s visit to {region} went badly; they were seen as lecturing.", "effects": { "grievance": 6 } }
+          }
+        },
+        {
+          "label": "Grant them their own customs",
+          "hint": "Peace now, a looser faith later.",
+          "outcomes": {
+            "success": { "text": "We told {region} it may keep its own customs. The grievances faded; the doctrine loosened.", "effects": { "grievance": -18, "doctrine": { "authority": -0.5, "exclusivity": -0.5 } } }
+          }
+        },
+        {
+          "label": "Order them back into line",
+          "outcomes": {
+            "success": { "text": "We ordered {region} back into line. They obeyed, barely.", "effects": { "grievance": 10, "localFervor": -3 } }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "relic",
+      "family": "miracles",
+      "title": "A relic is found",
+      "text": "Diggers in {region} have turned up bones and a carved stone that our people say belonged to a holy one of old.",
+      "weight": 1,
+      "focus": "region",
+      "cooldown": 30,
+      "when": { "minYear": 8, "minShare": 0.05 },
+      "choices": [
+        {
+          "label": "Build a shrine",
+          "hint": "Costs 20 coin. A place of pilgrimage.",
+          "cost": 20,
+          "outcomes": {
+            "success": { "text": "We built a shrine for the relic of {region}. Pilgrims come, and give.", "effects": { "localFervor": 8, "growth": 0.05, "coin": 5 } }
+          }
+        },
+        {
+          "label": "Sell it to a collector",
+          "outcomes": {
+            "success": { "text": "We sold the relic of {region} to a collector. The purse is fuller; the devout are appalled.", "effects": { "coin": 45, "fervor": -4 } }
+          }
+        },
+        {
+          "label": "Call it a superstition",
+          "outcomes": {
+            "success": { "text": "We said the bones of {region} were only bones. The skeptics nodded.", "effects": { "doctrine": { "presence": -0.5 }, "localFervor": -2 } }
+          }
+        }
+      ],
+      "ignore": 0
+    },
+    {
+      "id": "breakingPoint",
+      "family": "defections",
+      "title": "Too much, too long",
+      "text": "Members are falling asleep at the vigils. A few have stopped coming without a word. No one says why.",
+      "weight": 2,
+      "focus": "none",
+      "cooldown": 8,
+      "when": { "minStrain": 45 },
+      "choices": [
+        {
+          "label": "Declare a season of rest",
+          "hint": "Strain falls; fervor and tithes dip.",
+          "outcomes": {
+            "success": { "text": "We declared a season of rest. People slept, ate, saw their families. Some came back changed.", "effects": { "strain": -18, "fervor": -4 } }
+          }
+        },
+        {
+          "label": "Demand more devotion",
+          "hint": "The leader's resolve. Fervor now, strain later.",
+          "check": { "stat": "res", "who": "leader", "dc": 14 },
+          "outcomes": {
+            "success": { "text": "The leader demanded more, and the faithful gave it. Their eyes were hollow.", "effects": { "fervor": 6, "strain": 8 } },
+            "failure": { "text": "The leader demanded more. A group walked out together and went to the authorities.", "effects": { "strain": 5, "apostates": 30, "notoriety": 8 } }
+          }
+        },
+        {
+          "label": "Hear their grievances",
+          "outcomes": {
+            "success": { "text": "We let the members speak. It was hard to hear, and it helped.", "effects": { "strain": -10, "allLoyalty": 2 } }
+          }
+        }
+      ],
+      "ignore": 1
+    }
+  ]
+}

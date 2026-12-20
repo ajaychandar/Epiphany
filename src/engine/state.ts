@@ -309,6 +309,33 @@ export interface Faith {
   variantNoted?: Record<string, number>;
   /** A vision awaiting the leadership's answer (player faith). */
   vision?: Vision;
+  /** An authored event awaiting the leadership's answer (player faith). */
+  event?: PendingEvent;
+}
+
+export interface PendingEvent {
+  id: string;
+  year: number;
+  /** Focus of the event: who, region, realm, rival. */
+  refs: Record<string, string>;
+}
+
+export interface ActiveGoal {
+  eventId: string;
+  goalId: string;
+  set: number;
+  until: number;
+  refs: Record<string, string>;
+  /** Our share of the focus region when the goal was set. */
+  base?: number;
+}
+
+export interface EventsState {
+  /** Year each event last fired. */
+  seen: Record<string, number>;
+  /** Follow-ups waiting to fire. */
+  queue: { id: string; year: number; refs: Record<string, string> }[];
+  goals: ActiveGoal[];
 }
 
 export interface Tenet {
@@ -411,6 +438,8 @@ export type SimEventKind =
   | 'zeal'
   | 'strain'
   | 'treasury'
+  | 'event'
+  | 'goal'
 
 export interface SimEvent {
   year: number;
@@ -479,6 +508,8 @@ export interface GameState {
     exoduses: number;
   };
   outcome: Outcome | null;
+  /** Authored event deck state (absent in old saves). */
+  events?: EventsState;
 }
 
 // ---------------------------------------------------------------- selectors
@@ -588,7 +619,7 @@ export function drift(a: Doctrine, b: Doctrine): number {
 
 export type CoinCategory =
   | 'tithes' | 'organisers' | 'patrons' | 'giving' | 'sponsor'
-  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits' | 'fronts';
+  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits' | 'fronts' | 'events';
 
 /** Every change to the treasury goes through here, so the year's accounts add up. Never takes coin below 0. */
 export function coinFlow(s: GameState, cat: CoinCategory, amount: number): number {

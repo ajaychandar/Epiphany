@@ -1,0 +1,119 @@
+{
+  "_note": "Scenario goals: short-term aims on top of the victory path, with a reward or a price at the deadline.",
+  "events": [
+    {
+      "id": "homeFamine",
+      "family": "famine and plague",
+      "title": "The lean years",
+      "text": "The granaries of {region}, where the faith was born, are nearly empty, and the lord's grain is going to the city. The lean years are starting.",
+      "weight": 6,
+      "focus": "region",
+      "cooldown": 0,
+      "when": { "homeRegion": true, "minYear": 2, "length": "campaign1" },
+      "choices": [
+        {
+          "label": "We will feed {region}",
+          "hint": "Aim: keep our people in {region} through 3 lean years. Costs 15 coin now.",
+          "cost": 15,
+          "outcomes": {
+            "success": { "text": "We swore to see {region} through the lean years, and opened the first stores.", "effects": { "relief": 0.3, "hunger": 0.1, "localFervor": 4 }, "goal": "feed" }
+          }
+        },
+        {
+          "label": "Pray for rain",
+          "outcomes": {
+            "success": { "text": "We prayed for rain over {region}. The lean years began all the same.", "effects": { "hunger": 0.15 } }
+          }
+        }
+      ],
+      "ignore": 1,
+      "goals": {
+        "feed": {
+          "text": "Feed {region} through the famine: keep at least as large a share of {region} as when it began, for 3 years.",
+          "years": 3,
+          "kind": "hold",
+          "until": { "shareOfStart": 1 },
+          "reward": { "text": "{region} came through the lean years, and it was our bread that carried it. The town is ours in spirit now.", "effects": { "growth": 0.15, "localFervor": 10, "hunger": -0.2, "coin": 20 } },
+          "failure": { "text": "We promised to feed {region} and could not. People remember a broken promise longer than a kept one.", "effects": { "localFervor": -8, "notoriety": 4, "grievance": 10 } }
+        }
+      }
+    },
+    {
+      "id": "dukesWarrant",
+      "family": "crackdowns",
+      "title": "The lord's warrant",
+      "text": "The lord of {realm} has signed a warrant for the leader of our faith. Soldiers are asking questions in {region}.",
+      "weight": 6,
+      "focus": "region",
+      "cooldown": 0,
+      "when": { "homeRegion": true, "minHeat": 30 },
+      "choices": [
+        {
+          "label": "Weather it together",
+          "hint": "Aim: keep the leader free and the faith out of a purge in {realm} for 3 years.",
+          "outcomes": {
+            "success": { "text": "We swore to weather the warrant together. The leader moves between safe houses in {region}.", "effects": { "fervor": 3 }, "goal": "survive" }
+          }
+        },
+        {
+          "label": "Surrender the leader to the court",
+          "hint": "The leader's resolve before the judges.",
+          "check": { "stat": "res", "who": "leader", "dc": 14 },
+          "outcomes": {
+            "triumph": { "text": "{by} walked into the court of {realm} alone and argued their own case. The warrant was torn up.", "effects": { "heat": -20, "fervor": 8, "trust": 10 } },
+            "success": { "text": "{by} answered the court of {realm} and was released with a warning.", "effects": { "heat": -10, "trust": 4 } },
+            "failure": { "text": "{by} answered the court of {realm} and was not released.", "effects": { "heat": 5, "fervor": 6 } }
+          }
+        }
+      ],
+      "ignore": 0,
+      "goals": {
+        "survive": {
+          "text": "Survive the warrant: keep the leader free and the heat in {realm} below a purge for 3 years.",
+          "years": 3,
+          "kind": "hold",
+          "until": { "leaderFree": true, "maxHeat": 89 },
+          "reward": { "text": "The warrant ran out unserved. In {realm} they say the faith cannot be caught, and the court has stopped trying.", "effects": { "heat": -15, "fervor": 6, "trust": 8 } },
+          "failure": { "text": "The warrant was served. The faith was hunted through {realm}.", "effects": { "fervor": -4, "heat": 5 } }
+        }
+      }
+    },
+    {
+      "id": "firstHundred",
+      "family": "patron offers",
+      "title": "Growing pains",
+      "text": "Our meetings in {region} have outgrown the rooms we borrow. A landlord offers a hall, for a price.",
+      "weight": 3,
+      "focus": "region",
+      "cooldown": 0,
+      "when": { "minYear": 3, "maxShare": 0.25, "minShare": 0.02 },
+      "choices": [
+        {
+          "label": "Take the hall and fill it",
+          "hint": "Aim: double our share of {region} within 5 years. Costs 15 coin.",
+          "cost": 15,
+          "outcomes": {
+            "success": { "text": "We took the hall in {region} and set ourselves to fill it.", "effects": { "localFervor": 3 }, "goal": "fill" }
+          }
+        },
+        {
+          "label": "Keep meeting in homes",
+          "outcomes": {
+            "success": { "text": "We kept meeting in homes in {region}. Small and safe.", "effects": { "heat": -2 } }
+          }
+        }
+      ],
+      "ignore": 1,
+      "goals": {
+        "fill": {
+          "text": "Fill the hall: double our share of {region} within 5 years.",
+          "years": 5,
+          "kind": "reach",
+          "until": { "shareOfStart": 2 },
+          "reward": { "text": "The hall in {region} is full every week. The landlord has forgiven the rent.", "effects": { "coin": 25, "localFervor": 6 } },
+          "failure": { "text": "The hall in {region} echoes. We gave it back.", "effects": { "localFervor": -3 } }
+        }
+      }
+    }
+  ]
+}

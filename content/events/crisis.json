@@ -1,0 +1,237 @@
+{
+  "_note": "Famine, plague, fire and the hand of the law. Events report the simulation and nudge it; see src/engine/eventDefs.ts for the fields.",
+  "events": [
+    {
+      "id": "famine",
+      "family": "famine and plague",
+      "title": "Empty granaries",
+      "text": "The harvest in {region} has failed. Families queue at the church door and are turned away; some look toward us.",
+      "weight": 3,
+      "focus": "region",
+      "cooldown": 12,
+      "when": { "minHunger": 0.45 },
+      "choices": [
+        {
+          "label": "Open our stores to all",
+          "hint": "Costs 25 coin. Feeds believer and stranger alike.",
+          "cost": 25,
+          "outcomes": {
+            "success": { "text": "Bread from our stores went to every door in {region}. People remember who fed them.", "effects": { "relief": 0.5, "hunger": -0.15, "growth": 0.12, "localFervor": 6, "trust": 4 } }
+          }
+        },
+        {
+          "label": "Feed our own first",
+          "hint": "Costs 10 coin. Keeps the faithful whole; outsiders notice.",
+          "cost": 10,
+          "outcomes": {
+            "success": { "text": "We fed our own in {region} and closed the door to the rest. The faithful were grateful; their neighbours were not.", "effects": { "relief": 0.2, "localFervor": 8, "notoriety": 3 } }
+          }
+        },
+        {
+          "label": "Preach that hunger is a trial",
+          "hint": "A healer or preacher's empathy against the crowd's anger.",
+          "check": { "stat": "cha", "who": "preacher", "dc": 14 },
+          "outcomes": {
+            "triumph": { "text": "{by} spoke of hunger as a road to grace, and {region} listened. The hungry came to pray, not to riot.", "effects": { "growth": 0.08, "localFervor": 6 } },
+            "success": { "text": "{by} preached patience in {region}. Some found comfort in it.", "effects": { "localFervor": 3 } },
+            "failure": { "text": "{by} told starving people to be grateful. They threw stones.", "effects": { "growth": -0.08, "localFervor": -5, "heat": 5 } }
+          }
+        }
+      ],
+      "ignore": 1
+    },
+    {
+      "id": "plague",
+      "family": "famine and plague",
+      "title": "The coughing sickness",
+      "text": "A sickness has come to {region}. The physicians have fled and the church has barred its doors.",
+      "weight": 1.5,
+      "focus": "region",
+      "cooldown": 20,
+      "when": { "minYear": 4, "minShare": 0.04 },
+      "choices": [
+        {
+          "label": "Send our healers into the sick houses",
+          "hint": "A healer's empathy against the sickness. Some may not come back.",
+          "check": { "stat": "emp", "who": "healer", "dc": 13 },
+          "outcomes": {
+            "triumph": { "text": "{by} walked into the sick houses of {region} and walked out again, many times. They are calling it a miracle.", "effects": { "growth": 0.15, "localFervor": 10, "trust": 5 } },
+            "success": { "text": "Our healers nursed the sick of {region}. Fewer died where they worked, and people saw it.", "effects": { "growth": 0.07, "localFervor": 5 } },
+            "partial": { "text": "Our healers did what they could in {region}. It was not much, but they were there.", "effects": { "localFervor": 3, "growth": -0.03 } },
+            "failure": { "text": "The sickness took our healers in {region} as readily as anyone. The fearful say it follows us.", "effects": { "growth": -0.08, "localFervor": -4, "heat": 4 } }
+          }
+        },
+        {
+          "label": "Gather the faithful apart and wait",
+          "hint": "Safe for us; the town sees us shut our doors too.",
+          "outcomes": {
+            "success": { "text": "We kept our people apart until the sickness passed {region}. We lost few, and won no one.", "effects": { "growth": -0.02 } }
+          }
+        },
+        {
+          "label": "Pray openly in the square",
+          "hint": "The leader's devotion. Bold; the crowd decides what it means.",
+          "check": { "stat": "dev", "who": "leader", "dc": 15 },
+          "outcomes": {
+            "success": { "text": "{by} prayed in the square of {region} day after day, unafraid. When the sickness lifted, people gave us the credit.", "effects": { "growth": 0.1, "fervor": 3, "heat": 4 } },
+            "failure": { "text": "{by}'s prayers in {region} drew crowds, and the crowds spread the sickness. The church blamed us loudly.", "effects": { "growth": -0.1, "heat": 10, "notoriety": 4 } }
+          }
+        }
+      ],
+      "ignore": 1
+    },
+    {
+      "id": "fire",
+      "family": "famine and plague",
+      "title": "Fire in the quarter",
+      "text": "Fire has gutted the poor streets of {region}. Hundreds sleep in the open.",
+      "weight": 1.5,
+      "focus": "region",
+      "cooldown": 15,
+      "when": { "minInsecurity": 0.35 },
+      "choices": [
+        {
+          "label": "Rebuild with our own hands",
+          "hint": "Costs 20 coin and an organiser's planning.",
+          "cost": 20,
+          "check": { "stat": "int", "who": "organiser", "dc": 12 },
+          "outcomes": {
+            "triumph": { "text": "{by} had the burned streets of {region} roofed again before the rains. Whole families joined the ones who built their homes.", "effects": { "growth": 0.14, "relief": 0.4, "localFervor": 6, "trust": 5 } },
+            "success": { "text": "Our people rebuilt what they could in {region}. It was noticed.", "effects": { "growth": 0.07, "relief": 0.3 } },
+            "failure": { "text": "Our rebuilding in {region} was badly planned and half fell down again. The coin is gone.", "effects": { "localFervor": -2 } }
+          }
+        },
+        {
+          "label": "Take the homeless into our houses",
+          "hint": "No coin. Our members carry the cost themselves.",
+          "outcomes": {
+            "success": { "text": "Our members opened their homes in {region}. Crowded, tired, and closer for it.", "effects": { "growth": 0.05, "strain": 4, "localFervor": 4 } }
+          }
+        },
+        {
+          "label": "Leave it to the lord",
+          "outcomes": {
+            "success": { "text": "We left {region} to rebuild itself. Some asked where we were.", "effects": { "localFervor": -2 } }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "warrant",
+      "family": "crackdowns",
+      "title": "A warrant is sworn",
+      "text": "Word comes from a clerk we pay: the court of {realm} has sworn a warrant naming {who}.",
+      "weight": 2,
+      "focus": "member",
+      "cooldown": 6,
+      "when": { "minRank": 1, "minHeat": 45 },
+      "choices": [
+        {
+          "label": "Smuggle them out",
+          "hint": "Costs 12 coin. Their cunning against the watch.",
+          "cost": 12,
+          "check": { "stat": "cun", "who": "focus", "dc": 12 },
+          "outcomes": {
+            "triumph": { "text": "{who} slipped out of {realm} under the watch's nose and laughs about it now.", "effects": { "loyalty": 8, "fervor": 2 } },
+            "success": { "text": "{who} got out of {realm} with a day to spare.", "effects": { "loyalty": 5 } },
+            "failure": { "text": "The watch was waiting at the gate for {who}.", "effects": { "arrest": 3, "heat": 4 } }
+          }
+        },
+        {
+          "label": "Bribe the magistrate",
+          "hint": "Costs 30 coin. Quiet, if it works.",
+          "cost": 30,
+          "check": { "stat": "cun", "who": "leader", "dc": 11 },
+          "outcomes": {
+            "success": { "text": "The warrant against {who} was lost in the magistrate's papers, for a price.", "effects": { "heat": -6, "loyalty": 4 } },
+            "failure": { "text": "The magistrate took our coin and told the court. {who} was taken anyway.", "effects": { "arrest": 2, "heat": 8, "notoriety": 3 } }
+          }
+        },
+        {
+          "label": "Let them stand trial",
+          "hint": "A brave trial can make a martyr of a prisoner.",
+          "outcomes": {
+            "success": { "text": "{who} went to trial in {realm} rather than run. The faithful packed the court.", "effects": { "arrest": 3, "fervor": 4, "heat": -3 } }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "raid",
+      "family": "crackdowns",
+      "title": "Soldiers at the meeting",
+      "text": "Soldiers of {realm} broke up our gathering in {region} last night and took names.",
+      "weight": 2,
+      "focus": "region",
+      "cooldown": 5,
+      "when": { "minHeat": 55, "stance": ["watch", "crackdown", "purge"] },
+      "choices": [
+        {
+          "label": "Go quiet for a season",
+          "hint": "Meet in smaller rooms. Loses momentum, cools the court.",
+          "outcomes": {
+            "success": { "text": "We went quiet in {region}: small rooms, no singing. The soldiers found nothing to break.", "effects": { "heat": -8, "localFervor": -4 } }
+          }
+        },
+        {
+          "label": "Meet again, openly, the next night",
+          "hint": "The leader's resolve. Defiance feeds fervor and heat alike.",
+          "check": { "stat": "res", "who": "leader", "dc": 13 },
+          "outcomes": {
+            "triumph": { "text": "We met again in {region} the next night, twice as many. The soldiers did not come back.", "effects": { "localFervor": 10, "growth": 0.05, "heat": 3 } },
+            "success": { "text": "We met again in {region} and sang louder. Fervor rose; so did the court's anger.", "effects": { "localFervor": 7, "heat": 7 } },
+            "failure": { "text": "The soldiers were waiting the second night in {region}. People were hurt.", "effects": { "localFervor": -3, "heat": 10, "growth": -0.05 } }
+          }
+        },
+        {
+          "label": "Petition the court",
+          "hint": "An envoy's charm before the officials.",
+          "check": { "stat": "cha", "who": "envoy", "dc": 14 },
+          "outcomes": {
+            "success": { "text": "{by} petitioned the court of {realm} and won an apology of sorts.", "effects": { "heat": -10, "trust": 6 } },
+            "failure": { "text": "{by}'s petition was read aloud in court and laughed at.", "effects": { "heat": 4 } }
+          }
+        }
+      ],
+      "ignore": 0
+    },
+    {
+      "id": "informer",
+      "family": "crackdowns",
+      "title": "An informer among us",
+      "text": "Someone in {region} has been telling the watch where we meet. Suspicion has settled on {who}.",
+      "weight": 1.5,
+      "focus": "member",
+      "cooldown": 8,
+      "when": { "minMaxHeat": 35, "maxLoyalty": 10 },
+      "choices": [
+        {
+          "label": "Investigate quietly",
+          "hint": "A spymaster's cunning. The truth, if it can be found.",
+          "check": { "stat": "cun", "who": "spymaster", "dc": 13 },
+          "outcomes": {
+            "triumph": { "text": "{by} looked into {who} and found the truth, and more besides.", "effects": { "reveal": true, "heat": -4 } },
+            "success": { "text": "{by} watched {who} for a season and learned what kind of person they are.", "effects": { "reveal": true } },
+            "failure": { "text": "{who} noticed being watched and took it badly.", "effects": { "loyalty": -8 } }
+          }
+        },
+        {
+          "label": "Confront them before the circle",
+          "hint": "Public, fast and unforgiving.",
+          "outcomes": {
+            "success": { "text": "{who} was accused before the circle and left the faith that night, guilty or not.", "effects": { "depart": true, "fervor": 2, "strain": 3, "apostates": 1 } }
+          }
+        },
+        {
+          "label": "Ignore the whispers",
+          "outcomes": {
+            "success": { "text": "We let the whispers about {who} die. Some members began to meet without telling the rest.", "effects": { "strain": 2 } }
+          }
+        }
+      ],
+      "ignore": 2
+    }
+  ]
+}

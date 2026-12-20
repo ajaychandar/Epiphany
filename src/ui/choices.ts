@@ -11,7 +11,9 @@ import { FRONTS, frontCost, frontUpkeep, hasFront } from '../engine/fronts';
 import { councilCost } from '../engine/doctrine';
 import { VISIONS, towardFounding } from '../engine/visions';
 import { variantName, variantRows, visitCost } from '../engine/variants';
-import { h, select } from './dom';
+import { h, richText, select } from './dom';
+import { choiceError, successChance, roller, EVENTS } from '../engine/events';
+import { fillSlots, plain } from '../text/templates';
 
 type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront';
 const KIND_LABEL: Record<Kind, string> = {
@@ -78,6 +80,11 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `A visitor to bring ${variantName(s, playerFaith(s), a.regionId)} back into line`;
     case 'recognise':
       return `Recognise ${variantName(s, playerFaith(s), a.regionId)}`;
+    case 'event': {
+      const e = playerFaith(s).event;
+      const def = e && loadContent().events[e.id];
+      return def ? `Answer: ${plain(fillSlots(s, def.choices[a.choice]?.label ?? '', e.refs))}` : 'Answer the event';
+    }
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
     case 'front':
@@ -116,6 +123,39 @@ function renderVision(s: GameState, pending: PlayerAction[], onChange: () => voi
       `Endorse: it becomes teaching, the seer a prophet, fervor rises. Optional: a gentler change. Suppress: the seer is wounded and may turn heretic. Ignore it and it spreads anyway in ${left} year${left === 1 ? '' : 's'}. Answering costs no action.`,
     ),
     h('div', { class: 'row' }, h('button', { onclick: answer('endorse') }, 'Endorse'), h('button', { onclick: answer('optional') }, 'Make optional'), h('button', { onclick: answer('suppress') }, 'Suppress')),
+  );
+}
+
+/** A pending authored event: its card and choices (free to answer; left alone, it takes its default). */
+function renderEventCard(s: GameState, pending: PlayerAction[], onChange: () => void): HTMLElement | null {
+  const f = playerFaith(s);
+  const e = f.event;
+  if (!e || pending.some((a) => a.type === 'event')) return null;
+  const def = loadContent().events[e.id];
+  if (!def) return null;
+  const left = EVENTS.patience - (s.year - e.year);
+  const noRef = () => {};
+  return h(
+    'div',
+    { class: 'vision event' },
+    h('p', {}, h('strong', {}, plain(fillSlots(s, def.title, e.refs))), ' ', richText(fillSlots(s, def.text, e.refs), noRef)),
+    ...def.choices.map((ch, i) => {
+      const err = choiceError(s, ch);
+      const odds = ch.check
+        ? (() => {
+            const r = roller(s, f, e.refs, ch);
+            const p = Math.round(successChance(s, f, e.refs, ch) * 100);
+            return ` (${r.who ? r.who.name : 'no one fit'} rolls ${ch.check.stat}, about ${p}% to succeed)`;
+          })()
+        : '';
+      return h(
+        'div',
+        { class: 'event-choice' },
+        h('button', { disabled: !!err, onclick: () => (pending.push({ type: 'event', choice: i }), onChange()) }, plain(fillSlots(s, ch.label, e.refs))),
+        h('span', { class: 'sub' }, ' ', plain(fillSlots(s, ch.hint ?? '', e.refs)), odds, err ? ` ${err}` : '', i === def.ignore ? ' (what happens if we do nothing)' : ''),
+      );
+    }),
+    h('p', { class: 'sub' }, `Answering costs no action. Left alone, it settles itself in ${left} year${left === 1 ? '' : 's'}.`),
   );
 }
 
@@ -344,6 +384,7 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         h('li', {}, describeAction(s, a), ' ', h('button', { class: 'link', onclick: () => (pending.splice(i, 1), onChange()) }, 'remove')),
       ),
     ),
+    renderEventCard(s, pending, onChange),
     renderVision(s, pending, onChange),
     used < ACTIONS_PER_YEAR ? builder : null,
     error,

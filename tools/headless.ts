@@ -49,6 +49,9 @@ interface RunReport {
   variantSchisms: number;
   capture: Record<string, number>;
   kin: Record<string, number>;
+  evDealt: string[];
+  evAnswered: { id: string; pick: number; band: string; lapsed: boolean }[];
+  goals: string[];
   visits: number;
   recognitions: number;
   blessings: number;
@@ -197,6 +200,9 @@ function runOne(seed: string, i: number): RunReport {
       hostileAtEnd: s.faiths.filter((f) => f.parentId === s.playerFaithId && followers(s, f.id) >= 1 && (f.hostility ?? 45) >= 65).length,
       sisterAtEnd: s.faiths.filter((f) => f.parentId === s.playerFaithId && followers(s, f.id) >= 1 && (f.hostility ?? 45) <= 30).length,
     },
+    evDealt: s.log.filter((e) => e.kind === 'event' && e.data.dealt).map((e) => String(e.data.id)),
+    evAnswered: s.log.filter((e) => e.kind === 'event' && !e.data.dealt).map((e) => ({ id: String(e.data.id), pick: Number(e.data.pick), band: String(e.data.band), lapsed: !!e.data.lapsed })),
+    goals: s.log.filter((e) => e.kind === 'goal').map((e) => String(e.data.event)),
     capture: Object.fromEntries(['faction', 'exposed', 'heir', 'seized', 'failed', 'overthrown'].map((k) => [k, s.log.filter((e) => e.kind === 'capture' && e.data.event === k).length])),
     visits: s.log.filter((e) => e.kind === 'action' && e.data.action === 'unify').length,
     recognitions: s.log.filter((e) => e.kind === 'action' && e.data.action === 'recognise').length,
@@ -289,6 +295,22 @@ console.log('  axis moved furthest: ' + tally(reports.map((r) => r.topShift)).sl
 }
 console.log(`Regional variants: formed ${mean(reports.map((r) => r.variantsFormed)).toFixed(2)}/run, regional schisms ${mean(reports.map((r) => r.variantSchisms)).toFixed(2)}/run (in ${pct(reports.filter((r) => r.variantSchisms > 0).length / RUNS)} of runs); visits ${mean(reports.map((r) => r.visits)).toFixed(2)}, recognitions ${mean(reports.map((r) => r.recognitions)).toFixed(2)}`);
 console.log(`  councils to restate the creed ${mean(reports.map((r) => r.councils)).toFixed(2)}/run, blessings of the new ways ${mean(reports.map((r) => r.blessings)).toFixed(2)}/run`);
+{
+  const dealt = tally(reports.flatMap((r) => r.evDealt));
+  const ans = reports.flatMap((r) => r.evAnswered);
+  const total = dealt.reduce((a, [, n]) => a + n, 0);
+  console.log(`\nEvents: ${(total / RUNS).toFixed(1)} dealt per run, ${pct(ans.filter((a) => a.lapsed).length / Math.max(1, ans.length))} lapsed unanswered; distinct events seen ${dealt.length} of ${Object.keys(loadContent().events).length}`);
+  for (const [id, n] of dealt) {
+    const mine = ans.filter((a) => a.id === id);
+    const picks = tally(mine.map((a) => `#${a.pick}`)).map(([k, c]) => `${k}:${c}`).join(' ');
+    const bands = tally(mine.filter((a) => a.band !== 'none').map((a) => a.band)).map(([k, c]) => `${k[0]}${c}`).join(' ');
+    console.log(`  ${id.padEnd(16)} dealt ${String(n).padStart(4)}  picks ${picks.padEnd(18)} bands ${bands}`);
+  }
+  const g = tally(reports.flatMap((r) => r.goals));
+  console.log('  scenario goals: ' + (g.map(([k, n]) => `${k} ${n}`).join(', ') || 'none'));
+  const never = Object.keys(loadContent().events).filter((id) => !dealt.some(([d]) => d === id));
+  if (never.length) console.log('  never dealt: ' + never.join(', '));
+}
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);
 
 const sumRec = (k: 'stanceYears' | 'churchMoves') => {

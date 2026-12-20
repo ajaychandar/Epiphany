@@ -199,7 +199,9 @@
   ],
   "clue.whisper": [
     "Whispers set {who} against the leadership; no one knows where they started.",
-    "Someone has been filling {who}'s ears with poison."
+    "Someone has been filling {who}'s ears with poison.",
+    "Whispers are going round the circle; no one knows where they started.",
+    "Someone is poisoning the circle against the leadership, quietly."
   ],
   "exposed": [
     "{who} is unmasked as an agent of {rival}, and driven out.",

@@ -1,5 +1,5 @@
 // The yearly loop. One turn = one year.
-//  1. Draw events (event system: not yet built)
+//  1. Draw events (dealt after this year's answers; answered next turn)
 //  2-3. Player actions, resolved with d20 + modifiers
 //  4. Faith spreads on the network
 //  5. Faith morphs: member pull against holding power; visions; regional variants
@@ -27,6 +27,7 @@ import { variantsStep } from './variants';
 import { captureStep } from './capture';
 import { kinStep } from './kin';
 import { frontsStep } from './fronts';
+import { eventsStep } from './events';
 import { Rng } from './rng';
 import {
   charById,
@@ -69,8 +70,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   const ctx = makeCtx(s);
   const faith = playerFaith(s);
 
-  // 1. Events: TODO (event system).
-  // 2-3. Player actions.
+  // 2-3. Player actions (answers to last year's event among them).
   let used = 0;
   for (const a of actions) {
     if (!isFree(a)) {
@@ -79,6 +79,10 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
     }
     resolveAction(ctx, a);
   }
+  // 1. Events: goals come due, a lapsed event takes its default, and the deck
+  // may deal a new one for the coming turn (dealt after the answers, so the
+  // leadership always sees it before it must act).
+  eventsStep(ctx);
   // 4. Spread (fronts add their recruiting first).
   frontsStep(ctx);
   spreadStep(ctx);
