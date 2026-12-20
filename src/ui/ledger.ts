@@ -1,4 +1,5 @@
 import { CEREMONIES, CEREMONY_LABEL, DECREES, DECREE_LABEL, DEGREES, LEVEL_LABEL, decreeOn, feeOf, riteCounts } from '../engine/rites';
+import { ROLE_INFO, ROLE_ORDER, fitWord, roleFit, suggestRole } from '../engine/roles';
 import { type Ltv, characterLtv, householdLtv, ltvText, nodeLtv, round } from '../engine/ltv';
 import { belongingOf, families, spouseNote } from '../engine/households';
 // The Ledger: Faith, People, Realms tabs.
@@ -17,7 +18,7 @@ import {
   PERSONAS,
   type Axis,
   type Faith,
-  ROLES,
+  
   nodeShare,
   realmOfNode,
   drift,
@@ -423,6 +424,7 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
   const f = playerFaith(s);
   const people = s.characters.filter((c) => c.faithId === f.id || c.tags.includes('ruler') || c.tags.includes('antagonist') || c.tags.includes('church-leader') || (c.tags.includes('notable') && c.status !== 'dead'));
   const ours = (c: Character) => c.faithId === f.id && c.status !== 'dead' && c.status !== 'departed';
+  const takenRoles = new Set(people.filter(ours).map((c) => c.role).filter((r): r is Role => !!r));
   const val = (c: Character): number | string =>
     sortKey === 'name' ? c.name : sortKey === 'role' ? c.role ?? '' : sortKey === 'loyalty' ? (ours(c) ? seenLoyalty(s, c) : -999) : sortKey === 'age' ? c.age : sortKey === 'rank' ? (ours(c) ? c.rank * 10 + (c.status === 'free' ? 1 : 0) : -1) : c.stats[sortKey];
   people.sort((a, b) => {
@@ -459,10 +461,18 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
         'td',
         {},
         isOurs && c.id !== f.leaderId && c.status === 'free'
-          ? select([{ value: '', label: '-' }, ...ROLES.filter((r) => r !== 'founder').map((r) => ({ value: r, label: r }))], c.role ?? '', (v) => {
-              c.role = (v || null) as Role | null;
-              onChange();
-            })
+          ? h(
+              'div',
+              {},
+              select([{ value: '', label: 'no role' }, ...ROLE_ORDER.map((r) => ({ value: r, label: `${ROLE_INFO[r].label} (${fitWord(roleFit(c, r))})` }))], c.role ?? '', (v) => {
+                c.role = (v || null) as Role | null;
+                onChange();
+              }),
+              c.role ? h('div', { class: 'sub', title: ROLE_INFO[c.role as Exclude<Role, 'founder'>]?.does ?? '' }, ROLE_INFO[c.role as Exclude<Role, 'founder'>]?.does.split(/[.:]/)[0] ?? '') : (() => {
+                const best = suggestRole(c, takenRoles);
+                return h('div', { class: 'sub' }, `Suggest: ${ROLE_INFO[best].label} (${fitWord(roleFit(c, best))})`);
+              })(),
+            )
           : c.id === f.leaderId
             ? 'leader'
             : c.tags.includes('ruler')
@@ -479,6 +489,13 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
   return h(
     'div',
     { class: 'ledger' },
+    h(
+      'details',
+      { class: 'roleguide' },
+      h('summary', {}, 'What do the roles do?'),
+      sub('Give members a role from the menu in the Role column. The word in brackets is how well their strengths suit it; unassigned members show a suggestion. Roles that nobody holds do nothing.'),
+      h('table', {}, ...ROLE_ORDER.map((r) => h('tr', {}, h('td', {}, h('strong', {}, ROLE_INFO[r].label)), h('td', {}, ROLE_INFO[r].does), h('td', { class: 'sub' }, `${ROLE_INFO[r].stats.length ? 'Needs: ' + ROLE_INFO[r].stats.map((k) => statLabel(k)).join(', ') + '. ' : ''}${ROLE_INFO[r].note}`)))),
+    ),
     h(
       'div',
       { class: 'table-wrap' },

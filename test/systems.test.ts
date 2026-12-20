@@ -1321,3 +1321,18 @@ describe('revival', () => {
     expect(followers(s, rival.id)).toBeLessThan(1);
   });
 });
+
+describe('role guidance', () => {
+  it('every role is explained, and fit follows the stats that matter', async () => {
+    const { ROLE_INFO, ROLE_ORDER, roleFit, suggestRole } = await import('../src/engine/roles');
+    const { ROLES } = await import('../src/engine/state');
+    expect(ROLE_ORDER.sort()).toEqual(ROLES.filter((r) => r !== 'founder').sort());
+    for (const r of ROLE_ORDER) expect(ROLE_INFO[r].does.length).toBeGreaterThan(20);
+    const s = newGame({ seed: 'roles' });
+    const c = { ...s.characters.find((x) => x.faithId === playerFaith(s).id)! };
+    c.cls = 'poor';
+    c.stats = { ...c.stats, cha: 18, int: 5, emp: 5, cun: 5, dev: 5, res: 5, hea: 10 };
+    expect(roleFit(c, 'preacher')).toBeGreaterThan(roleFit(c, 'organiser'));
+    expect(suggestRole(c, new Set())).toBe('preacher');
+  });
+});
