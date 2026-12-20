@@ -177,6 +177,10 @@
     "No one can hold the faith together. {who} is put forward and rejected; the faithful scatter.",
     "The succession fails. Without a leader, the {members} drift away."
   ],
+  "institution.ordained": [
+    "The {type} in {region} has raised {who}, a {role} in the making.",
+    "{who} comes out of the {type} in {region}, trained as a {role}."
+  ],
   "institution.built": [
     "A {type} opens in {region}.",
     "The {members} raise a {type} in {region}."

@@ -1,5 +1,7 @@
 // The year's decision block: choose up to two actions, then end the year.
 
+import { TRAINS } from '../engine/ordination';
+import { MIN_FOLLOWERS_TO_BUILD, MISSION_HOUSE_FOLLOWERS, buildError } from '../engine/institutions';
 import { ENVOY, courtRegion } from '../engine/missionaries';
 import { MERGER, mergeable, mergerError } from '../engine/merger';
 import { autoplay } from '../ai/autoplayer';
@@ -29,6 +31,13 @@ import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
+const INSTITUTION_HELP: Record<InstitutionType, string> = {
+  meetingHouse: 'A place to gather: raises fervor and keeps members from leaving. The cheapest foothold.',
+  temple: 'A grand house of worship: draws traditionalists and the status-minded and pulls the faith toward hierarchy, but is seen by rulers.',
+  seminary: 'A house of study: trains theologians, missionaries and envoys faster than anything else, adds a little recruiting pressure, and steadies the creed against drift.',
+  granary: 'Stores and gives out grain: eases hunger around it and trains healers.',
+  school: 'Teaches children: more of them keep the faith, adds influence among the educated, and trains scholars.',
+};
 type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'envoy' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree' | 'path' | 'merge';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
@@ -425,6 +434,9 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       const regions = s.regions.filter((r) => regionFollowers(s, r.id, faith.id) >= 1);
       draft.regionId ??= regions[0]?.id ?? '';
       fields.push(select(regions.map((r) => ({ value: r.id, label: r.name })), draft.regionId, (v) => (draft.regionId = v)));
+      fields.push(sub(INSTITUTION_HELP[draft.inst as InstitutionType] + ` Needs ${MIN_FOLLOWERS_TO_BUILD} followers in the region (a meeting house only ${MISSION_HOUSE_FOLLOWERS} where a missionary of ours has worked two years), and a member living there to run it. Each healthy one also raises new trained members from the region's faithful: ${Object.keys(TRAINS[draft.inst as InstitutionType]).join(', ')}.`));
+      const err = draft.regionId ? buildError(s, C, faith.id, draft.inst as InstitutionType, draft.regionId) : null;
+      if (err) fields.push(sub(err));
     }
     if (kind === 'court') {
       draft.realmId ??= s.realms[0].id;

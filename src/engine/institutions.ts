@@ -22,6 +22,11 @@ import {
 } from './state';
 
 export const MIN_FOLLOWERS_TO_BUILD = 50;
+/** A mission house: a meeting house raised where a missionary of ours has worked a while. */
+export const MISSION_HOUSE_FOLLOWERS = 15;
+export function missionOn(s: GameState, regionId: string, faithId: string): boolean {
+  return s.characters.some((c) => c.faithId === faithId && c.status === 'free' && c.role === 'missionary' && c.regionId === regionId && c.mission?.arrived !== undefined && s.year - c.mission.arrived >= 2);
+}
 
 export interface RegionEffects {
   retention: number;
@@ -64,7 +69,8 @@ export function regionEffects(s: GameState, content: Content, regionId: string, 
 export function buildError(s: GameState, content: Content, faithId: string, type: InstitutionType, regionId: string): string | null {
   const spec = content.institutions[type];
   if (s.coin < spec.cost) return `${spec.label} costs ${spec.cost} coin.`;
-  if (regionFollowers(s, regionId, faithId) < MIN_FOLLOWERS_TO_BUILD) return `Needs at least ${MIN_FOLLOWERS_TO_BUILD} followers in the region.`;
+  const need = type === 'meetingHouse' && missionOn(s, regionId, faithId) ? MISSION_HOUSE_FOLLOWERS : MIN_FOLLOWERS_TO_BUILD;
+  if (regionFollowers(s, regionId, faithId) < need) return `Needs at least ${need} followers in the region.${type === 'meetingHouse' ? ` (Only ${MISSION_HOUSE_FOLLOWERS} where one of our missionaries has worked for two years.)` : ''}`;
   if (institutionsIn(s, regionId, faithId).some((i) => i.type === type)) return `There is already a ${spec.label.toLowerCase()} there.`;
   return null;
 }

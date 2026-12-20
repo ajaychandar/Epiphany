@@ -8,6 +8,7 @@
 //  8. Succession, new characters, control and strain, win and loss
 
 import { revivalStep } from './revival';
+import { ordinationStep } from './ordination';
 import { secularStep } from './secular';
 import { allianceStep } from './alliance';
 import { actorsStep } from './actors';
@@ -135,6 +136,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   institutionDrift(ctx);
   treasuryStep(ctx);
   institutionsStep(ctx);
+  ordinationStep(ctx);
   recordStats(s);
   const outcome = hasLeader ? checkOutcome(s) : { kind: 'crushed' as const, reason: 'The leadership was wiped out with no one to succeed.' };
   if (outcome) {

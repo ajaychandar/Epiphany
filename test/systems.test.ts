@@ -1370,3 +1370,48 @@ describe('envoy to court', () => {
     expect(c.mission?.envoy).toBe(true);
   });
 });
+
+describe('ordination and mission houses', () => {
+  it('a healthy seminary raises trained members over time; a mission house needs fewer followers', async () => {
+    const { ordinationStep, ordinationChance } = await import('../src/engine/ordination');
+    const { buildError, MISSION_HOUSE_FOLLOWERS } = await import('../src/engine/institutions');
+    const { loadContent } = await import('../src/engine/content');
+    const s = newGame({ seed: 'ordain' });
+    const f = playerFaith(s);
+    expect(ordinationChance(1000, 'seminary', 80)).toBeGreaterThan(ordinationChance(1000, 'temple', 80));
+    const region = s.regions.find((r) => r.nodeIds.some((id) => s.nodes.find((n) => n.id === id)!.members[f.id]?.some((x) => x > 0)))!;
+    const staff = s.characters.find((c) => c.faithId === f.id && c.status === 'free')!;
+    s.institutions.push({ id: 'iT', type: 'seminary', regionId: region.id, faithId: f.id, staffId: staff.id, stability: 90, builtYear: s.year });
+    for (const id of region.nodeIds) {
+      const n = s.nodes.find((x) => x.id === id)!;
+      n.members[f.id] = (n.members[f.id] ?? n.personaMix.map(() => 0)).map(() => 0.5);
+    }
+    const before = s.characters.filter((c) => c.faithId === f.id).length;
+    for (let i = 0; i < 60; i++) {
+      s.year++;
+      ordinationStep(ctxFor(s));
+    }
+    const made = s.characters.filter((c) => c.faithId === f.id).length - before;
+    expect(made).toBeGreaterThan(0);
+    expect(s.characters.filter((c) => c.faithId === f.id && c.rank === 0 && c.role).length).toBeGreaterThan(0);
+    // mission house
+    const far = s.regions.find((r) => r.id !== region.id)!;
+    for (const id of far.nodeIds) {
+      const n = s.nodes.find((x) => x.id === id)!;
+      n.members[f.id] = n.personaMix.map(() => 0);
+    }
+    const first = s.nodes.find((x) => x.id === far.nodeIds[0])!;
+    first.members[f.id] = first.personaMix.map(() => 25 / first.pop);
+    s.coin = 200;
+    const content = loadContent();
+    expect(MISSION_HOUSE_FOLLOWERS).toBeLessThan(50);
+    expect(buildError(s, content, f.id, 'temple', far.id)).toMatch(/followers/);
+    expect(buildError(s, content, f.id, 'meetingHouse', far.id)).toMatch(/followers/);
+    const missionary = s.characters.find((c) => c.faithId === f.id && c.status === 'free' && c.id !== staff.id)!;
+    missionary.role = 'missionary';
+    missionary.regionId = far.id;
+    missionary.mission = { regionId: far.id, since: s.year - 3, arrived: s.year - 3 };
+    expect(buildError(s, content, f.id, 'meetingHouse', far.id)).toBeNull();
+    expect(buildError(s, content, f.id, 'temple', far.id)).toMatch(/followers/);
+  });
+});
