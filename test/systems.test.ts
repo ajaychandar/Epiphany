@@ -1206,3 +1206,22 @@ describe('lifetime value', () => {
     expect(householdLtv(s, fam).economic).toBeGreaterThan(0);
   });
 });
+
+describe('changing direction', () => {
+  it('the victory path can be switched once, at a cost, and not early', async () => {
+    const { pathError, switchPath } = await import('../src/engine/reorient');
+    const s = newGame({ seed: 'path' });
+    s.coin = 100;
+    expect(pathError(s, 'dominance')).toMatch(/early|already/);
+    s.year = s.startYear + 5;
+    const from = s.settings.victory;
+    const to = from === 'dominance' ? 'patronage' : 'dominance';
+    expect(pathError(s, to)).toBeNull();
+    expect(pathError(s, from)).toMatch(/already our aim/);
+    const coin = s.coin;
+    switchPath(ctxFor(s), to);
+    expect(s.settings.victory).toBe(to);
+    expect(s.coin).toBeLessThan(coin);
+    expect(pathError(s, from)).toMatch(/once/);
+  });
+});

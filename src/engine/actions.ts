@@ -21,6 +21,7 @@ import {
   regionById,
   type Character,
   type GameState,
+  type VictoryPath,
   type InstitutionType,
   type VisionResponse,
   type Role,
@@ -36,6 +37,7 @@ import { answerVision } from './visions';
 import { recognise, unify, visitCost } from './variants';
 import { seize, seizeError } from './capture';
 import { makePeace, peaceError } from './kin';
+import { pathError, switchPath } from './reorient';
 import { degreeError, openDegree, setDecree, setFee, type Ceremony, type Decree, type FeeLevel } from './rites';
 import { festival, festivalError } from './households';
 import { disown, disownError, strike, strikeError, type StrikeAim } from './strike';
@@ -73,6 +75,7 @@ export type PlayerAction =
   | { type: 'fees'; ceremony: Ceremony; level: FeeLevel }
   | { type: 'decree'; decree: Decree; on: boolean }
   | { type: 'degree' }
+  | { type: 'path'; path: VictoryPath }
   | { type: 'smear'; mode: SmearMode; faithId: string; realmId: string }
   | { type: 'split'; choice: 'stay' | 'follow' }
   | { type: 'restate' }
@@ -172,6 +175,8 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       const realm = realmById(s, a.realmId);
       return realm.stub && !s.nodes.some((n) => realmOfNode(s, n) === realm && (n.members[faith.id] ?? []).some((x) => x > 0)) ? 'We have no one in that realm.' : null;
     }
+    case 'path':
+      return pathError(s, a.path);
     case 'degree':
       return degreeError(s, faith);
     case 'festival':
@@ -321,6 +326,9 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
     }
     case 'court':
       return court(ctx, a.realmId);
+    case 'path':
+      switchPath(ctx, a.path);
+      return null;
     case 'fees':
       setFee(ctx, a.ceremony, a.level);
       return null;

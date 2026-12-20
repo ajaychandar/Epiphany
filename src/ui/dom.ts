@@ -14,6 +14,17 @@ export function symbolEl(f: { symbol?: FaithSymbol; colour: string; isPlayer?: b
   return el;
 }
 
+/** A small link that renames something (a faith, a realm, a town) and redraws. */
+export function renamer(target: { name: string }, what: string, onChange: () => void): HTMLElement {
+  return h('button', { class: 'link', title: `Rename ${target.name}`, onclick: () => {
+    const n = window.prompt(`Rename ${what}`, target.name);
+    if (n && n.trim()) {
+      target.name = n.trim();
+      onChange();
+    }
+  } }, 'rename');
+}
+
 export function h(tag: string, attrs: Attrs = {}, ...children: (Node | string | null | undefined | false)[]): HTMLElement {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {

@@ -2,12 +2,13 @@
 
 import { autoplay } from '../ai/autoplayer';
 import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
-import { INSTITUTION_TYPES, rel, activeMembers, charById, followers, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
+import { INSTITUTION_TYPES, VICTORY_PATHS, type VictoryPath, rel, activeMembers, charById, followers, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
 import { loadContent } from '../engine/content';
 import { SPLIT } from '../engine/split';
 import { DIVINE, divineChance, divineError } from '../engine/divine';
 import { COLLECTION, collectionYield, almsCost, courtCost, renewalCost } from '../engine/economy';
 import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
+import { PATH_LABEL, REORIENT, pathError } from '../engine/reorient';
 import { CEREMONIES, CEREMONY_LABEL, DECREES, DECREE_LABEL, DEGREES, FEE_LEVELS, LEVEL_LABEL, decreeOn, degreeCost, degreeError, degreeGross, feeOf, riteCounts, ritesGross, type Ceremony, type Decree, type FeeLevel } from '../engine/rites';
 import { collection } from '../engine/economy';
 import { HOUSE, belongingRows, festivalError } from '../engine/households';
@@ -26,7 +27,7 @@ import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree' | 'path';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -60,6 +61,7 @@ const KIND_LABEL: Record<Kind, string> = {
   fees: 'Set the price of a ceremony',
   decree: 'Decree on marriage and children',
   degree: 'Open the next degree of initiation',
+  path: 'Change the faith\'s aim (once only)',
   strike: 'Send the hard men against a rival',
   disown: 'Publicly disown the extremist wing (free)',
   denounce: 'Denounce a rival faith to a ruler',
@@ -116,6 +118,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `${CEREMONY_LABEL[a.ceremony][0]}: ${LEVEL_LABEL[a.level]}`;
     case 'decree':
       return `${a.on ? 'Decree' : 'Lift'}: ${DECREE_LABEL[a.decree][0].toLowerCase()}`;
+    case 'path':
+      return `Change the faith's aim to ${PATH_LABEL[a.path].split(':')[0].toLowerCase()}`;
     case 'degree':
       return 'Open the next degree of initiation';
     case 'festival':
@@ -315,6 +319,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.decree ? { type: 'decree', decree: draft.decree as Decree, on: draft.decreeOn !== 'off' } : null;
       case 'degree':
         return { type: 'degree' };
+      case 'path':
+        return draft.path ? { type: 'path', path: draft.path as VictoryPath } : null;
       case 'festival':
         return draft.regionId ? { type: 'festival', regionId: draft.regionId } : null;
       case 'strike':
@@ -471,6 +477,14 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       fields.push(select(DECREES.map((d) => ({ value: d, label: `${DECREE_LABEL[d][0]} (${decreeOn(faith, d) ? 'in force' : 'not in force'})` })), draft.decree, (v) => ((draft.decree = v), (draft.decreeOn = decreeOn(faith, v as Decree) ? 'off' : 'on'), redraw())));
       draft.decreeOn ||= decreeOn(faith, draft.decree as Decree) ? 'off' : 'on';
       fields.push(sub(`${decreeOn(faith, draft.decree as Decree) ? 'Lift this decree.' : 'Make this a decree.'} ${DECREE_LABEL[draft.decree as Decree][1]}`));
+    }
+    if (kind === 'path') {
+      const opts = VICTORY_PATHS.filter((x) => x !== s.settings.victory);
+      draft.path = opts.includes(draft.path as VictoryPath) ? draft.path : opts[0];
+      fields.push(select(opts.map((x) => ({ value: x, label: PATH_LABEL[x] })), draft.path, (v) => ((draft.path = v), redraw())));
+      fields.push(sub(`${REORIENT.cost} coin, and the faithful are unsettled (fervor falls a little, strain rises). Allowed once only, and the new aim starts from whatever the faith has already built. Our aim now: ${PATH_LABEL[s.settings.victory]}.`));
+      const err = pathError(s, draft.path as VictoryPath);
+      if (err) fields.push(sub(err));
     }
     if (kind === 'degree') {
       const n = faith.degrees ?? 0;

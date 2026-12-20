@@ -45,7 +45,7 @@ import { rulerView } from '../ai/utility';
 import { favourCeiling, victoryProgress } from '../engine/victory';
 import { believerRules, envoysAt } from '../engine/capture';
 import { KIN, disposition } from '../engine/kin';
-import { h, select, sub, symbolEl } from './dom';
+import { h, renamer, select, sub, symbolEl } from './dom';
 
 export type LedgerTab = 'faith' | 'people' | 'realms' | 'rivals';
 
@@ -575,7 +575,7 @@ function townDetails(s: GameState, regionId: string, f: Faith): HTMLElement {
     return h(
       'div',
       { class: 'town' },
-      h('div', {}, h('strong', {}, n.name), ` · ${n.kind} · ${n.pop.toLocaleString()} people${needs ? ` · ${needs}` : ''}`),
+      h('div', {}, h('strong', {}, n.name), ' ', renamer(n, 'this town', () => (document.dispatchEvent(new Event('epiphany:redraw')))), ` · ${n.kind} · ${n.pop.toLocaleString()} people${needs ? ` · ${needs}` : ''}`),
       h('div', { class: 'sub' }, `Classes: ${classes}`),
       h('div', { class: 'sub' }, `Mostly: ${personas}`),
       h('div', { class: 'sub' }, `Faiths: ${faiths}`),
@@ -589,7 +589,7 @@ function townDetails(s: GameState, regionId: string, f: Faith): HTMLElement {
   return h('details', { class: 'towns' }, h('summary', {}, `Towns and people of ${region.name}${hasFront(f, regionId) ? ` (our front: ${f.frontKinds?.[regionId] ?? 'a front'})` : ''}`), ...rows);
 }
 
-export function renderRealms(s: GameState, focus: string | null): HTMLElement {
+export function renderRealms(s: GameState, focus: string | null, onChange: () => void = () => {}): HTMLElement {
   const f = playerFaith(s);
   return h(
     'div',
@@ -602,7 +602,7 @@ export function renderRealms(s: GameState, focus: string | null): HTMLElement {
       return h(
         'section',
         { class: `realm ${focus === `realm:${realm.id}` ? 'focus' : ''}`, id: `realm-${realm.id}` },
-        h('h3', {}, realm.name),
+        h('h3', {}, realm.name, ' ', renamer(realm, 'this realm', onChange)),
         h('p', { class: 'sub' }, `${ruler ? ruler.name : 'No ruler'} · ${church.name} · Heat ${Math.round(heat)} (${band}) · ruler's favour ${Math.round(realm.favour[f.id] ?? 0)}${favourCeiling(s, realm) < 95 ? ` (a devout ruler: no more than ${favourCeiling(s, realm)})` : ''}${(f.patronYears?.[realm.id] ?? 0) > 0 ? `, won over for ${f.patronYears![realm.id]} of ${s.settings.patronageYears} years` : ''} · influence ${Math.round(realm.influence[f.id] ?? 0)} · grip on the court ${Math.round(f.capture?.[realm.id] ?? 0)}${envoysAt(s, f, realm).length ? ` (${envoysAt(s, f, realm).length} envoy${envoysAt(s, f, realm).length === 1 ? '' : 's'})` : ''}${believerRules(s, f, realm) ? `; a believer on the throne, held ${f.heldYears?.[realm.id] ?? 0} of ${s.settings.captureYears ?? 3} years` : ''}`),
         stanceLine(s, realm.id, f.id),
         adviceLine(s, realm.id, f),
@@ -623,7 +623,7 @@ export function renderRealms(s: GameState, focus: string | null): HTMLElement {
               return h(
                 'tr',
                 { class: focus === `region:${r.id}` ? 'focus' : '', id: `region-${r.id}` },
-                h('td', {}, h('strong', {}, r.name), where ? h('div', { class: 'sub' }, where) : null, townDetails(s, r.id, f)),
+                h('td', {}, h('strong', {}, r.name), ' ', renamer(r, 'this region', onChange), where ? h('div', { class: 'sub' }, where) : null, townDetails(s, r.id, f)),
                 h('td', {}, pop.toLocaleString()),
                 h('td', {}, Math.round(fol).toLocaleString()),
                 h('td', {}, `${((100 * fol) / pop).toFixed(1)}%`),

@@ -182,6 +182,7 @@ export function renderFounding(root: HTMLElement, onStart: (o: NewGameOptions) =
         h('div', { class: 'row' }, symbolPreview, select(SHAPES.map((x) => ({ value: x, label: SHAPE_LABEL[x] })), symbol.shape, (v) => ((symbol.shape = v as Shape), drawSymbol())), select(MARKS.map((x) => ({ value: x, label: MARK_LABEL[x] })), symbol.mark, (v) => ((symbol.mark = v as Mark), drawSymbol()))),
       ),
       text('World seed', 'seed'),
+      h('button', { class: 'secondary', type: 'button', onclick: () => ((opts.seed = Math.random().toString(36).slice(2, 8)), (inputs.seed!.value = opts.seed), rebuild()) }, 'Roll a new world (new names and places)'),
       h(
         'label',
         { class: 'field' },

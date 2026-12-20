@@ -624,6 +624,10 @@
   "formation.forms": [
     "Something is forming among us: a {formation}, under {who}."
   ],
+  "rites.reorient": [
+    "The leadership has changed the faith's aim: no longer {from}, but {to}. Some of the faithful needed convincing.",
+    "A new direction: {to}, in place of {from}. The old plans are put away."
+  ],
   "rites.degree": [
     "A new degree of initiation has been opened to the {members}. Those who can pay for it will be taught what the others are not.",
     "The {members} now have another grade to climb. The ones at the top have learned to keep their own counsel."

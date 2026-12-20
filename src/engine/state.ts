@@ -439,6 +439,8 @@ export interface Settings {
   captureYears?: number;
   /** Name culture the world was generated in. */
   culture?: string;
+  /** The victory path has been switched once (it may be done only once). */
+  switched?: boolean;
 }
 
 // ---------------------------------------------------------------- log

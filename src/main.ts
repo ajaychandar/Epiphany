@@ -6,7 +6,7 @@ import { newGame, playYear } from './engine/loop';
 import { fervor, followers, playerFaith, type GameState } from './engine/state';
 import { renderChoices } from './ui/choices';
 import { exportChronicle, fillText, renderChronicle } from './ui/chronicle';
-import { h, symbolEl } from './ui/dom';
+import { h, renamer, symbolEl } from './ui/dom';
 import { renderFounding } from './ui/founding';
 import { renderFaith, renderPeople, renderRealms, renderRivals } from './ui/ledger';
 import { clearSave, loadGame, saveGame } from './ui/save';
@@ -61,6 +61,8 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+document.addEventListener('epiphany:redraw', () => render());
+
 function render() {
   if (!game) {
     renderFounding(root, (o) => start(newGame(o)), !!loadGame(), () => {
@@ -76,7 +78,7 @@ function render() {
   const header = h(
     'header',
     { class: 'top' },
-    h('div', { class: 'faith-name' }, h('span', { class: 'mark' }, symbolEl(f, 22)), ' ', f.name, h('span', { class: 'sub' }, ` · Year ${s.year}`)),
+    h('div', { class: 'faith-name' }, h('span', { class: 'mark' }, symbolEl(f, 22)), ' ', f.name, ' ', renamer(f, 'the faith', render), h('span', { class: 'sub' }, ` · Year ${s.year}`)),
     h(
       'div',
       { class: 'topstats' },
@@ -106,7 +108,7 @@ function render() {
   } else if (tab === 'faith') body = h('main', {}, renderFaith(s));
   else if (tab === 'people') body = h('main', {}, renderPeople(s, focus, () => (saveGame(s), render())));
   else if (tab === 'rivals') body = h('main', {}, renderRivals(s));
-  else body = h('main', {}, renderRealms(s, focus));
+  else body = h('main', {}, renderRealms(s, focus, render));
   const footer = h(
     'footer',
     {},
