@@ -4,6 +4,7 @@ import { autoplay } from '../ai/autoplayer';
 import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
 import { INSTITUTION_TYPES, activeMembers, charById, followers, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
 import { loadContent } from '../engine/content';
+import { SPLIT } from '../engine/split';
 import { DIVINE, divineChance, divineError } from '../engine/divine';
 import { almsCost, courtCost, renewalCost } from '../engine/economy';
 import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
@@ -96,6 +97,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
     }
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'split':
+      return a.choice === 'follow' ? 'Follow the breakaway' : 'Stay with the old faith';
     case 'divine':
       return `Proclaim the ruler of ${s.realms.find((r) => r.id === a.realmId)!.name} divine`;
     case 'mission':
@@ -140,6 +143,27 @@ function renderVision(s: GameState, pending: PlayerAction[], onChange: () => voi
     h('p', {}, `${seer?.name ?? 'A seer'} has had a vision: ${what}`),
     sub(`Endorse: it becomes teaching, the seer a prophet, fervor rises. Optional: a gentler change. Suppress: the seer is wounded and may turn heretic. Ignore it and it spreads anyway in ${left} year${left === 1 ? '' : 's'}. Answering costs no action.`),
     h('div', { class: 'row' }, h('button', { onclick: answer('endorse') }, 'Endorse'), h('button', { onclick: answer('optional') }, 'Make optional'), h('button', { onclick: answer('suppress') }, 'Suppress')),
+  );
+}
+
+/** A breakaway has taken a real share: stay with the old faith, or follow it (free). */
+function renderSplit(s: GameState, pending: PlayerAction[], onChange: () => void): HTMLElement | null {
+  const f = playerFaith(s);
+  const sp = f.split;
+  if (!sp || pending.some((a) => a.type === 'split')) return null;
+  const kin = s.faiths.find((x) => x.id === sp.newId);
+  if (!kin) return null;
+  const lead = charById(s, kin.leaderId);
+  const left = SPLIT.patience - (s.year - sp.year);
+  const theirs = Math.round(followers(s, kin.id));
+  const ours = Math.round(followers(s, f.id));
+  const answer = (choice: 'stay' | 'follow') => () => (pending.push({ type: 'split', choice }), onChange());
+  return h(
+    'div',
+    { class: 'vision' },
+    h('p', {}, `${lead?.name ?? 'A dissenter'} has left with about ${theirs} people and founded ${kin.name}. We keep about ${ours}. Where do we stand?`),
+    sub(`Stay: we keep our name, our teaching and our buildings; they become a rival or, if we make peace, a sister church. Follow: the leadership goes over to ${kin.name}, under ${lead?.name ?? 'their leader'}, with their teaching and only the friends who go along. We start again smaller; the old church becomes a rival. Answering costs no action. Left alone it settles as "stay" in ${left} year${left === 1 ? '' : 's'}.`),
+    h('div', { class: 'row' }, h('button', { onclick: answer('stay') }, 'Stay with the old faith'), h('button', { onclick: answer('follow') }, `Follow ${kin.name}`)),
   );
 }
 
@@ -473,6 +497,7 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         h('li', {}, describeAction(s, a), ' ', h('button', { class: 'link', onclick: () => (pending.splice(i, 1), onChange()) }, 'remove')),
       ),
     ),
+    renderSplit(s, pending, onChange),
     renderEventCard(s, pending, onChange),
     renderVision(s, pending, onChange),
     used < ACTIONS_PER_YEAR ? builder : null,

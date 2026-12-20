@@ -36,6 +36,7 @@ import { answerVision } from './visions';
 import { recognise, unify, visitCost } from './variants';
 import { seize, seizeError } from './capture';
 import { makePeace, peaceError } from './kin';
+import { answerSplit, splitError } from './split';
 import { divineError, proclaimDivine } from './divine';
 import { closeFront, foundFront, frontError, hasFront } from './fronts';
 
@@ -61,6 +62,7 @@ export type PlayerAction =
   | { type: 'anoint'; charId: string }
   | { type: 'court'; realmId: string }
   | { type: 'divine'; realmId: string }
+  | { type: 'split'; choice: 'stay' | 'follow' }
   | { type: 'restate' }
   | { type: 'embrace' }
   | { type: 'vision'; response: VisionResponse }
@@ -77,7 +79,7 @@ export type PlayerAction =
   | { type: 'closeFront'; regionId: string };
 
 export function isFree(a: PlayerAction): boolean {
-  return a.type === 'assign' || a.type === 'vision' || a.type === 'event' || a.type === 'recall' || a.type === 'closeFront';
+  return a.type === 'assign' || a.type === 'vision' || a.type === 'event' || a.type === 'recall' || a.type === 'split' || a.type === 'closeFront';
 }
 
 /** Why an action can't be taken right now, or null if it can. */
@@ -158,6 +160,8 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       const realm = realmById(s, a.realmId);
       return realm.stub && !s.nodes.some((n) => realmOfNode(s, n) === realm && (n.members[faith.id] ?? []).some((x) => x > 0)) ? 'We have no one in that realm.' : null;
     }
+    case 'split':
+      return splitError(s, faith);
     case 'divine':
       return divineError(s, faith, a.realmId);
     case 'investigate':
@@ -295,6 +299,9 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
     }
     case 'court':
       return court(ctx, a.realmId);
+    case 'split':
+      answerSplit(ctx, a.choice);
+      return null;
     case 'divine':
       return proclaimDivine(ctx, a.realmId);
     case 'restate':

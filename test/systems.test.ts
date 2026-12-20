@@ -874,3 +874,42 @@ describe('the divine king', () => {
     expect(envoyFor(s, f, notable)).toBeUndefined();
   });
 });
+
+describe('the schism choice', () => {
+  const split = async (seed: string) => {
+    const { breakaway } = await import('../src/engine/schism');
+    const s = newGame({ seed });
+    const f = playerFaith(s);
+    const lead = s.characters.find((c) => c.faithId === f.id && c.status === 'free' && c.id !== f.leaderId)!;
+    const ctx = ctxFor(s);
+    const kin = breakaway(ctx, lead, f, 0.9, 'succession', { regionWide: true });
+    return { s, f, kin, lead, ctx };
+  };
+
+  it('offers the choice when a breakaway takes a real share, and settles as "stay" if left alone', async () => {
+    const { s, f, kin } = await split('split-a');
+    expect(f.split?.newId).toBe(kin.id);
+    const { splitStep } = await import('../src/engine/split');
+    s.year += 2;
+    splitStep(ctxFor(s));
+    expect(f.split).toBeUndefined();
+    expect(playerFaith(s).id).toBe(f.id);
+  });
+
+  it('following hands the faith to the breakaway and sets the old church up as a rival', async () => {
+    const { s, f, kin, lead, ctx } = await split('split-b');
+    const { answerSplit } = await import('../src/engine/split');
+    answerSplit(ctx, 'follow');
+    const pf = playerFaith(s);
+    expect(pf.id).toBe(kin.id);
+    expect(pf.isPlayer).toBe(true);
+    expect(f.isPlayer).toBe(false);
+    expect(f.ai).toBeDefined();
+    expect(f.hostility).toBeDefined();
+    expect(pf.leaderId).toBe(lead.id);
+    expect(s.faiths.filter((x) => x.isPlayer)).toHaveLength(1);
+    // The game plays on.
+    for (let y = 0; y < 15 && !s.outcome; y++) playYear(s, []);
+    expect(s.year).toBeGreaterThan(1);
+  });
+});

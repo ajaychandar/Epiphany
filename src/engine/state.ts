@@ -315,6 +315,8 @@ export interface Faith {
   variantNoted?: Record<string, number>;
   /** A vision awaiting the leadership's answer (player faith). */
   vision?: Vision;
+  /** A breakaway the leadership must decide to stay against or follow (see split.ts). */
+  split?: { newId: string; year: number; cause: string };
   /** An authored event awaiting the leadership's answer (player faith). */
   event?: PendingEvent;
   /** Player faith: how each social group feels about us (see groups.ts). */
@@ -474,6 +476,7 @@ export type SimEventKind =
   | 'wing'
   | 'mission'
   | 'divine'
+  | 'split'
   | 'formation'
 
 export interface SimEvent {

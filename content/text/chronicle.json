@@ -614,6 +614,14 @@
   "formation.forms": [
     "Something is forming among us: a {formation}, under {who}."
   ],
+  "split.stayed": [
+    "The leadership stays with the faith. The breakaway is a rival now, or a sister, as time and temper decide.",
+    "We held to the old name. Those who left are on their own road."
+  ],
+  "split.followed": [
+    "{who} now leads the faithful as {name}. The old church of {old} is a rival that remembers who walked out.",
+    "We went with {who}. What was {old} is another movement now, and what we carry is {name}."
+  ],
   "divine.proclaimed": [
     "The court of {realm} has been told that its ruler is divine, and {by} has accepted the title. The throne is ours to flatter.",
     "In {realm}, we named {by} a god among men. The court was delighted; the devout were not."

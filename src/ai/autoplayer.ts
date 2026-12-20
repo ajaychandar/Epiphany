@@ -273,6 +273,12 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
               : 'suppress';
     free.push({ type: 'vision', response });
   }
+  // A breakaway has taken a real share: stay, unless it has outgrown us and we would be the smaller church.
+  if (faith.split) {
+    const kin = s.faiths.find((x) => x.id === faith.split!.newId);
+    const follow = !!kin && followers(s, kin.id) > 1.3 * followers(s, faith.id);
+    free.push({ type: 'split', choice: follow ? 'follow' : 'stay' });
+  }
   // Authored events: pick the answer with the best expected outcome for this style.
   if (faith.event) {
     const choice = bestEventChoice(s, cstyle);

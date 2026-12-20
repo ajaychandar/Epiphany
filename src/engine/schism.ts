@@ -6,6 +6,7 @@
 
 import type { Ctx } from './ctx';
 import { startingHostility } from './kin';
+import { offerChoice } from './split';
 import { neighbours } from './network';
 import {
   newRelations,
@@ -117,6 +118,7 @@ export function breakaway(ctx: Ctx, leader: Character, origin: Faith, share: num
       c.faithId = id;
       c.rank = Math.max(1, c.rank);
     }
+  offerChoice(ctx, origin, faith, moved, cause);
   ctx.emit('schism', { count: Math.round(moved), cause, name: faith.name }, { who: leader.id, where: home.id, rival: id });
   return faith;
 }
