@@ -3,6 +3,7 @@
 // A persona converts when a movement's appeal beats the church it already
 // belongs to AND local exposure crosses its threshold (see growth.ts).
 
+import { groupPull } from './groups';
 import type { Content, PersonaSpec } from './content';
 import { regionEffects } from './institutions';
 import { cohesion, controlProfile } from './control';
@@ -112,7 +113,8 @@ export function appealDelta(s: GameState, content: Content, node: NetNode, movem
   // it is what respectable people do, and the church's home advantage passes to it.
   // Where a disciplined bloc runs the town, people go along with it as if it were the majority.
   const tip = customTip(nodeShare(node, movement.id) * cohesion(s, content, movement));
-  return m.map((x, i) => x - c[i] + (tip ? content.personas[PERSONAS[i]].establishment * tip * CUSTOM.swing : 0));
+  const pull = movement.isPlayer ? groupPull(content, movement, node) : 0;
+  return m.map((x, i) => x - c[i] + pull + (tip ? content.personas[PERSONAS[i]].establishment * tip * CUSTOM.swing : 0));
 }
 
 /** "Who will listen" readout for the founding screen: share-weighted appeal advantage per persona across a set of nodes. */

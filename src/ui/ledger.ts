@@ -1,5 +1,7 @@
 // The Ledger: Faith, People, Realms tabs.
 
+import { connectorScore } from '../engine/network';
+import { blockNodes, blockOf, codedAs, groupRows } from '../engine/groups';
 import { activeGoals } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 import { traitHint } from '../engine/characters';
@@ -100,6 +102,29 @@ function renderDoctrine(s: GameState): HTMLElement {
 }
 
 /** Scenario aims set by events: what we promised and how long is left. */
+/** Who we are seen as, and how each social group feels about us. */
+function renderGroups(s: GameState): HTMLElement {
+  const f = playerFaith(s);
+  const C = loadContent();
+  const rows = groupRows(s, C, f).sort((a, b) => b.members - a.members);
+  const seen = codedAs(C, f);
+  const word = (m: number) => (m >= 15 ? 'warm' : m >= 5 ? 'open' : m > -5 ? 'neutral' : m > -15 ? 'wary' : 'hostile');
+  return h(
+    'details',
+    { class: 'towns' },
+    h('summary', {}, `Groups${seen ? ` — seen as ${seen}` : ''}`),
+    h('div', { class: 'sub' }, 'Each group is a class in town or country. When one converts, its allies warm and its rivals push back; the group that dominates our meetings colours how everyone sees us.'),
+    h(
+      'table',
+      {},
+      h('tr', {}, h('th', {}, 'Group'), h('th', {}, 'Ours'), h('th', {}, 'Share'), h('th', {}, 'Feeling'), h('th', {}, 'Promises')),
+      ...rows.map((r) =>
+        h('tr', {}, h('td', {}, r.label, r.converted ? ' ✓' : ''), h('td', {}, Math.round(r.members).toLocaleString()), h('td', {}, `${(r.share * 100).toFixed(0)}%`), h('td', {}, word(r.mood)), h('td', {}, r.offered ? `${Math.round(r.delivered)}% kept` : '')),
+      ),
+    ),
+  );
+}
+
 function renderGoals(s: GameState): HTMLElement | null {
   const goals = activeGoals(s, loadContent());
   if (!goals.length) return null;
@@ -134,6 +159,7 @@ export function renderFaith(s: GameState): HTMLElement {
       h('dd', {}, s.characters.find((c) => c.id === f.heirId && c.status !== 'dead' && c.status !== 'departed')?.name ?? 'none'),
     ),
     renderGoals(s),
+    renderGroups(s),
     renderDoctrine(s),
     renderVariants(s),
     h('h3', {}, 'Tenets'),
@@ -293,9 +319,23 @@ export function renderRivals(s: GameState): HTMLElement {
 type SortKey = 'name' | 'role' | 'rank' | 'loyalty' | 'age' | 'cha' | 'dev';
 let sortKey: SortKey = 'rank';
 
+/** Extra descriptors in the People list: well-connected members, and notables with their orbit. */
+function noteOf(s: GameState, c: Character): string {
+  const f = playerFaith(s);
+  const bits: string[] = [];
+  if (c.faithId === f.id && c.status !== 'dead' && c.status !== 'departed' && connectorScore(s, c) >= 0.45) bits.push('well connected: the word travels far through them');
+  if (c.tags.includes('notable') && c.faithId !== f.id) {
+    const orbit = Math.round(blockNodes(s, c.nodeId).reduce((a, n) => a + n.pop, 0));
+    bits.push(`not ours; ${orbit.toLocaleString()} live in their orbit`);
+  }
+  const b = blockOf(f, c.id);
+  if (b) bits.push(`brought a block of ${b.nodeIds.length} place${b.nodeIds.length === 1 ? '' : 's'}; they would leave with them`);
+  return bits.length ? ` · ${bits.join('; ')}` : '';
+}
+
 export function renderPeople(s: GameState, focus: string | null, onChange: () => void): HTMLElement {
   const f = playerFaith(s);
-  const people = s.characters.filter((c) => c.faithId === f.id || c.tags.includes('ruler') || c.tags.includes('antagonist') || c.tags.includes('church-leader'));
+  const people = s.characters.filter((c) => c.faithId === f.id || c.tags.includes('ruler') || c.tags.includes('antagonist') || c.tags.includes('church-leader') || (c.tags.includes('notable') && c.status !== 'dead'));
   const ours = (c: Character) => c.faithId === f.id && c.status !== 'dead' && c.status !== 'departed';
   const val = (c: Character): number | string =>
     sortKey === 'name' ? c.name : sortKey === 'role' ? c.role ?? '' : sortKey === 'loyalty' ? (ours(c) ? seenLoyalty(s, c) : -999) : sortKey === 'age' ? c.age : sortKey === 'rank' ? (ours(c) ? c.rank * 10 + (c.status === 'free' ? 1 : 0) : -1) : c.stats[sortKey];
@@ -317,7 +357,7 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
         'td',
         {},
         h('strong', {}, c.name),
-        h('div', { class: 'sub' }, `${c.title}, ${c.age}${status}`),
+        h('div', { class: 'sub' }, `${c.title}, ${c.age}${status}${noteOf(s, c)}`),
         h('button', {
           class: 'link',
           onclick: () => {

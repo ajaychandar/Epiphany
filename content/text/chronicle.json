@@ -543,5 +543,56 @@
   ],
   "front.unpaid": [
     "With no coin for its upkeep, {kind} in {region} closes its doors."
+  ],
+  "group.converted": [
+    "{group} have come over to us in numbers. Their neighbours have noticed.",
+    "It is no longer a few of {group}: whole streets of them now call themselves ours."
+  ],
+  "group.coded": [
+    "People have begun to call us {faith}. It is not what we meant, and it is not wholly wrong.",
+    "In the market they say ours is {faith}. Allies of {group} warm to us; their rivals do not."
+  ],
+  "group.uncoded": [
+    "No single group dominates our meetings now; we are no longer one kind of people's faith."
+  ],
+  "group.counter-church": [
+    "{group} have rallied to the old church against us; the pulpits of {realm} are full of them.",
+    "The comfortable {group} have closed ranks behind the church in {realm} and are lobbying hard."
+  ],
+  "group.counter-radicalise": [
+    "Some of {group} have turned to threats and night-time mischief against us, and the court is watching.",
+    "Hotheads among {group} have taken to violence. It does us no good in {realm}."
+  ],
+  "group.counter-rival": [
+    "{group} are backing {rival} against us, and members are drifting after them.",
+    "{rival} has found a sponsor in {group}, and our people in their quarters are listening."
+  ],
+  "group.uplift": [
+    "We told {group} they are our equals, and set about proving it. A place in the circle went to {who}.",
+    "{who} has been raised among us, and with them the hopes of {group}. The powerful are watching."
+  ],
+  "group.disillusion": [
+    "{group} have noticed that the promises made to them have not been kept.",
+    "The talk among {group} is bitter now: equal in name, and nothing else."
+  ],
+  "group.woo": [
+    "{who} has come over to us for {offer}, and brought {won} people of their own. Few of them know what we believe yet.",
+    "With {offer} in hand, {who} joined us; {won} dependents followed. They are ours in name for now."
+  ],
+  "group.woo-triumph": [
+    "{who} embraced us gladly, and for {offer} brought nearly everyone who looked to them: {won} people at once.",
+    "All of {who}'s following came over together, {won} of them, drawn by {offer} and by {who}."
+  ],
+  "group.woo-wavers": [
+    "{who} listened and nodded and promised nothing. The offer of {offer} is still on the table.",
+    "{who} would say neither yes nor no to {offer}."
+  ],
+  "group.woo-failed": [
+    "{who} took our offer of {offer} as an insult and carried it to the church.",
+    "{who} refused us coldly, and told everyone why."
+  ],
+  "group.block-leaves": [
+    "{who} {cause}, and {count} of the people who followed them have gone too.",
+    "With {who}, who {cause}, {count} dependents slipped away."
   ]
 }

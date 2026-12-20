@@ -311,6 +311,24 @@ export interface Faith {
   vision?: Vision;
   /** An authored event awaiting the leadership's answer (player faith). */
   event?: PendingEvent;
+  /** Player faith: how each social group feels about us (see groups.ts). */
+  groups?: GroupsState;
+}
+
+export interface GroupsState {
+  /** Openness (+) or hostility (-) toward the faith, -40..40. Moves toward a target each year. */
+  mood: Record<string, number>;
+  /** Groups that have converted in numbers (first crossing is reported). */
+  converted: Record<string, boolean>;
+  /** Group the faith is identified with, if one dominates the membership. */
+  coded?: string;
+  /** Upliftment promised to a group (year) and how much of it has been delivered, 0..100. */
+  offered: Record<string, number>;
+  delivered: Record<string, number>;
+  /** Year each group last counter-mobilised. */
+  counter: Record<string, number>;
+  /** Leader conversions: the notable who brought a block, and the nodes that followed. */
+  blocks: { charId: string; nodeIds: string[]; year: number; gone?: boolean }[];
 }
 
 export interface PendingEvent {
@@ -440,6 +458,7 @@ export type SimEventKind =
   | 'treasury'
   | 'event'
   | 'goal'
+  | 'group'
 
 export interface SimEvent {
   year: number;
@@ -619,7 +638,7 @@ export function drift(a: Doctrine, b: Doctrine): number {
 
 export type CoinCategory =
   | 'tithes' | 'organisers' | 'patrons' | 'giving' | 'sponsor'
-  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits' | 'fronts' | 'events';
+  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits' | 'fronts' | 'events' | 'uplift';
 
 /** Every change to the treasury goes through here, so the year's accounts add up. Never takes coin below 0. */
 export function coinFlow(s: GameState, cat: CoinCategory, amount: number): number {

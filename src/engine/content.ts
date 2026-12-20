@@ -20,6 +20,7 @@ import eventsPeople from '../../content/events/people.json';
 import eventsPower from '../../content/events/power.json';
 import eventsFaith from '../../content/events/faith.json';
 import eventsScenario from '../../content/events/scenario.json';
+import groupsJson from '../../content/groups.json';
 import { validateEvents, type EventDef } from './eventDefs';
 import {
   AXES,
@@ -222,6 +223,57 @@ export interface Content {
   visions: VisionSpec;
   cultures: Record<string, CultureSpec>;
   events: Record<string, EventDef>;
+  groups: GroupSpec[];
+  groupRelations: GroupRelation[];
+}
+export interface GroupSpec {
+  id: string;
+  label: string;
+  faithLabel: string;
+  urban: boolean;
+  classes: ClassName[];
+  status: number;
+}
+export interface GroupRelation {
+  a: string;
+  b: string;
+  type: 'allied' | 'rival' | 'dependent';
+  w: number;
+}
+
+export function validateGroups(raw: unknown): { groups: GroupSpec[]; relations: GroupRelation[] } {
+  const o = obj(raw, 'groups.json');
+  const groups = arr(o.groups, 'groups', 1).map((g, i) => {
+    const p = `groups[${i}]`;
+    const x = obj(g, p);
+    const classes = arr(x.classes, `${p}.classes`, 1).map((c, j) => oneOf(c, CLASSES, `${p}.classes[${j}]`));
+    if (typeof x.urban !== 'boolean') fail(`${p}.urban`, 'expected true or false');
+    return { id: str(x.id, `${p}.id`), label: str(x.label, `${p}.label`), faithLabel: str(x.faithLabel, `${p}.faithLabel`), urban: x.urban, classes, status: num(x.status, `${p}.status`, 0, 1) };
+  });
+  const seen = new Set<string>();
+  for (const g of groups) {
+    if (new Set(groups.map((x) => x.id)).size !== groups.length) fail('groups', 'duplicate id');
+    for (const c of g.classes) {
+      const k = `${g.urban}:${c}`;
+      if (seen.has(k)) fail(`groups.${g.id}`, `${c} (${g.urban ? 'urban' : 'rural'}) belongs to two groups`);
+      seen.add(k);
+    }
+  }
+  for (const urban of [true, false]) for (const c of CLASSES) if (!seen.has(`${urban}:${c}`)) fail('groups', `${c} (${urban ? 'urban' : 'rural'}) belongs to no group`);
+  const ids = new Set(groups.map((g) => g.id));
+  const pairs = new Set<string>();
+  const relations = arr(o.relations, 'relations').map((r, i) => {
+    const p = `relations[${i}]`;
+    const x = obj(r, p);
+    const a = str(x.a, `${p}.a`);
+    const b = str(x.b, `${p}.b`);
+    if (!ids.has(a) || !ids.has(b)) fail(p, 'unknown group');
+    const key = [a, b].sort().join('|');
+    if (pairs.has(key)) fail(p, `${a} and ${b} are related twice`);
+    pairs.add(key);
+    return { a, b, type: oneOf(x.type, ['allied', 'rival', 'dependent'] as const, `${p}.type`), w: num(x.w, `${p}.w`, 0, 1) };
+  });
+  return { groups, relations };
 }
 export interface VisionSpec {
   mystical: string[];
@@ -541,6 +593,7 @@ export function loadContent(): Content {
   if (campaign.faith.tenets !== undefined) arr(campaign.faith.tenets, 'campaign.faith.tenets').forEach((t, i) => str(t, `campaign.faith.tenets[${i}]`));
   const cultures = validateCultures(culturesJson, names);
   const events = validateEvents([eventsCrisis, eventsPeople, eventsPower, eventsFaith, eventsScenario], practices);
-  cached = { events, cultures, practices, drift: validateDrift(doctrineJson), visions: validateVisions(visionsJson, practices), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
+  const grp = validateGroups(groupsJson);
+  cached = { groups: grp.groups, groupRelations: grp.relations, events, cultures, practices, drift: validateDrift(doctrineJson), visions: validateVisions(visionsJson, practices), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
   return cached;
 }

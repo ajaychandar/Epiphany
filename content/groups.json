@@ -1,0 +1,209 @@
+{
+  "_note": "Ten social groups, each a slice of the population: a settlement type (urban = quarter or town, rural = village or estate) and one or more classes. Every person in every node belongs to exactly one. status 0..1 is standing in the old order. relations: allied, rival, or dependent (a depends on b, as tenants on landlords). See src/engine/groups.ts for the one reaction formula.",
+  "groups": [
+    {
+      "id": "urbanDestitute",
+      "label": "the urban destitute",
+      "faithLabel": "a beggars' faith",
+      "urban": true,
+      "classes": [
+        "destitute"
+      ],
+      "status": 0.05
+    },
+    {
+      "id": "labourers",
+      "label": "labourers and dockhands",
+      "faithLabel": "a labourers' faith",
+      "urban": true,
+      "classes": [
+        "poor"
+      ],
+      "status": 0.2
+    },
+    {
+      "id": "artisans",
+      "label": "artisans and clerks",
+      "faithLabel": "a craftsmen's faith",
+      "urban": true,
+      "classes": [
+        "middling"
+      ],
+      "status": 0.45
+    },
+    {
+      "id": "merchants",
+      "label": "merchants",
+      "faithLabel": "a merchants' faith",
+      "urban": true,
+      "classes": [
+        "wealthy"
+      ],
+      "status": 0.7
+    },
+    {
+      "id": "courtiers",
+      "label": "courtiers and gentry",
+      "faithLabel": "a faith of the great houses",
+      "urban": true,
+      "classes": [
+        "elite"
+      ],
+      "status": 1.0
+    },
+    {
+      "id": "landless",
+      "label": "landless labourers",
+      "faithLabel": "a faith of the landless",
+      "urban": false,
+      "classes": [
+        "destitute"
+      ],
+      "status": 0.05
+    },
+    {
+      "id": "smallholders",
+      "label": "tenants and smallholders",
+      "faithLabel": "a tenants' faith",
+      "urban": false,
+      "classes": [
+        "poor"
+      ],
+      "status": 0.25
+    },
+    {
+      "id": "freeholders",
+      "label": "freeholders and headmen",
+      "faithLabel": "a faith of the freeholders",
+      "urban": false,
+      "classes": [
+        "middling"
+      ],
+      "status": 0.5
+    },
+    {
+      "id": "landlords",
+      "label": "landlords and stewards",
+      "faithLabel": "a landlords' faith",
+      "urban": false,
+      "classes": [
+        "wealthy"
+      ],
+      "status": 0.75
+    },
+    {
+      "id": "magnates",
+      "label": "the great landowners",
+      "faithLabel": "a faith of the great estates",
+      "urban": false,
+      "classes": [
+        "elite"
+      ],
+      "status": 1.0
+    }
+  ],
+  "relations": [
+    {
+      "a": "urbanDestitute",
+      "b": "labourers",
+      "type": "allied",
+      "w": 1
+    },
+    {
+      "a": "labourers",
+      "b": "artisans",
+      "type": "allied",
+      "w": 0.8
+    },
+    {
+      "a": "artisans",
+      "b": "merchants",
+      "type": "allied",
+      "w": 0.8
+    },
+    {
+      "a": "merchants",
+      "b": "courtiers",
+      "type": "allied",
+      "w": 1
+    },
+    {
+      "a": "labourers",
+      "b": "merchants",
+      "type": "rival",
+      "w": 0.7
+    },
+    {
+      "a": "labourers",
+      "b": "courtiers",
+      "type": "rival",
+      "w": 1
+    },
+    {
+      "a": "urbanDestitute",
+      "b": "courtiers",
+      "type": "rival",
+      "w": 0.7
+    },
+    {
+      "a": "landless",
+      "b": "smallholders",
+      "type": "allied",
+      "w": 1
+    },
+    {
+      "a": "smallholders",
+      "b": "freeholders",
+      "type": "allied",
+      "w": 0.8
+    },
+    {
+      "a": "freeholders",
+      "b": "landlords",
+      "type": "allied",
+      "w": 0.8
+    },
+    {
+      "a": "landlords",
+      "b": "magnates",
+      "type": "allied",
+      "w": 1
+    },
+    {
+      "a": "smallholders",
+      "b": "magnates",
+      "type": "rival",
+      "w": 1
+    },
+    {
+      "a": "landless",
+      "b": "magnates",
+      "type": "rival",
+      "w": 1
+    },
+    {
+      "a": "labourers",
+      "b": "smallholders",
+      "type": "allied",
+      "w": 0.5
+    },
+    {
+      "a": "urbanDestitute",
+      "b": "landless",
+      "type": "allied",
+      "w": 0.5
+    },
+    {
+      "a": "landless",
+      "b": "landlords",
+      "type": "dependent",
+      "w": 1
+    },
+    {
+      "a": "smallholders",
+      "b": "landlords",
+      "type": "dependent",
+      "w": 0.8
+    }
+  ]
+}

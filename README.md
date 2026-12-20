@@ -105,6 +105,16 @@ Parameters live in `content/campaign1.json` under `victoryPaths`.
 
 Each year the deck may deal an authored event (about 30 in `content/events/*.json`: famine, plague, fire, warrants, raids, informers, scandals, defections, patron offers and demands, disputations, kin raids, prophecies and failed prophecies, miracles, relics, succession and schism warnings, strain). A record holds trigger conditions, a weight that rises with how well the state matches, slotted text, and 2 to 4 choices. A choice can cost coin and roll d20 + the stat of a named role (the best-fitting preacher, healer, organiser...) against a difficulty; the result band (triumph, success, partial, failure) picks the outcome, which nudges the simulation and may queue a follow-up or set a scenario aim ("feed the home region through the famine", "survive the warrant"). Answering is free; an event left alone takes its default after two years. Events report and nudge; they never override the simulation. Add events by adding records; the loader validates them.
 
+## Groups, upliftment and leader conversion
+
+Everyone belongs to one of ten groups (`content/groups.json`): a class in town or in the country, each with a standing in the old order and a relationship table (allied, rival, dependent). One formula sets how each group feels about the faith: its own conversion, allies warming and rivals pushing back as other groups convert, dependents following their patrons either way, an equality tenet (flat authority) pleasing the low and threatening the high, and upliftment promises kept or broken. Mood feeds each node's appeal. The group that is over-represented among us **codes** the faith ("seen as: a tenants' faith"), helping with its allies and hurting with its rivals. Past a threshold a hostile, well-placed group **counter-mobilises** (rallies to the church, radicalises, or backs a rival movement).
+
+**Upliftment** (an action, 20 coin) gives a low-status group a seat in the circle and mutual aid; schools, granaries, meeting houses and shared meals keep the promise, and a broken one breeds disillusion. The powerful take it as a threat.
+
+**Leader conversion:** each region has notables (a village headman or steward, a guild master). Court one with a title, an inner-circle seat or recognition as protector; if they come, their dependents follow along patronage and kin links as a block of nominal converts with little fervor. The block leaves with them if they die or are offended; special status angers purists in a flat faith and rulers dislike a risen leader.
+
+**Connectors:** a well-linked person (many ties in their town, high charisma) carries the word further when preaching or recruiting, and is marked in the People ledger.
+
 ## Layout
 
 - `src/engine/`: the simulation (no DOM). `loop.ts` runs one year; systems are in their own files.

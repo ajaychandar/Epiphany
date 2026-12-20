@@ -2,7 +2,7 @@
 
 import type { RegionSpec } from './content';
 import type { Rng } from './rng';
-import type { GameState, Link, LinkType, NetNode, Region } from './state';
+import { clamp, type GameState, type Link, type LinkType, type NetNode, type Region } from './state';
 
 export const LINK_WEIGHT: Record<LinkType, number> = {
   kin: 0.9,
@@ -144,4 +144,14 @@ export function components(s: GameState): number {
     }
   }
   return count;
+}
+
+/**
+ * How well connected a person is: the weight of the ties their town has, scaled by
+ * their charisma. A well-placed, sociable person carries the word further (0..~1.2).
+ */
+export function connectorScore(s: GameState, c: { nodeId: string; stats: { cha: number } }): number {
+  let w = 0;
+  for (const nb of neighbours(s, c.nodeId)) w += nb.w;
+  return clamp((w - 2) / 5, 0, 1) * (0.5 + c.stats.cha / 20);
 }

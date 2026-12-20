@@ -12,10 +12,11 @@ import { councilCost } from '../engine/doctrine';
 import { VISIONS, towardFounding } from '../engine/visions';
 import { variantName, variantRows, visitCost } from '../engine/variants';
 import { h, richText, select } from './dom';
+import { GROUPS, OFFERS, blockNodes, groupRows, groupSpec, reachableNotables, type Offer } from '../engine/groups';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -39,6 +40,8 @@ const KIND_LABEL: Record<Kind, string> = {
   peace: 'Make peace with a breakaway',
   front: 'Found a front organisation',
   closeFront: 'Close a front (free)',
+  uplift: 'Raise up a low-status group',
+  woo: 'Court a chief, headman or steward',
 };
 
 export function describeAction(s: GameState, a: PlayerAction): string {
@@ -87,6 +90,12 @@ export function describeAction(s: GameState, a: PlayerAction): string {
     }
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'uplift':
+      return `Upliftment for ${groupSpec(loadContent(), a.groupId).label}`;
+    case 'woo': {
+      const n = charById(s, a.notableId);
+      return `Court ${n ? `${n.name}, ${n.title}` : 'a notable'}, offering ${OFFERS[a.offer].label}`;
+    }
     case 'front':
       return `Found a front in ${regionById(s, a.regionId).name}`;
     case 'closeFront':
@@ -218,6 +227,10 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.frontRegion ? { type: 'front', regionId: draft.frontRegion } : null;
       case 'closeFront':
         return draft.frontRegion ? { type: 'closeFront', regionId: draft.frontRegion } : null;
+      case 'uplift':
+        return draft.groupId ? { type: 'uplift', groupId: draft.groupId } : null;
+      case 'woo':
+        return draft.notableId ? { type: 'woo', notableId: draft.notableId, offer: (draft.offer || 'title') as Offer } : null;
       case 'peace':
         return draft.faithId ? { type: 'peace', faithId: draft.faithId } : null;
     }
@@ -331,6 +344,29 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
           ? select(kin.map((x) => ({ value: x.id, label: `${x.name} (${disposition(x)}, hostility ${Math.round(x.hostility ?? KIN.defaultStart)}; ${peaceCost(s, x.id)} coin)` })), draft.faithId, (v) => (draft.faithId = v))
           : h('div', { class: 'sub' }, 'No breakaway holds a grudge against us.'),
         h('div', { class: 'sub' }, 'Our most charming envoy brings gifts and old ties. Success cools hostility; enough of it makes them a sister church that stops poaching and draws off the ruler\'s attention.'),
+      );
+    }
+    if (kind === 'uplift') {
+      const C = loadContent();
+      const rows = groupRows(s, C, faith).filter((r) => r.status <= 0.5 && r.members >= 30);
+      draft.groupId ??= rows[0]?.id ?? '';
+      fields.push(
+        rows.length
+          ? select(rows.map((r) => ({ value: r.id, label: `${r.label} (${Math.round(r.share * 100)}% of them ours, mood ${Math.round(r.mood)}${r.offered ? `, promises kept ${Math.round(r.delivered)}%` : ''})` })), draft.groupId, (v) => (draft.groupId = v))
+          : h('div', { class: 'sub' }, 'No low-status group has enough of us to raise up yet.'),
+        h('div', { class: 'sub' }, `${GROUPS.upliftCost} coin. Equal standing, schooling, a place in the circle and mutual aid. It deepens commitment and wins the group, but the powerful see a threat (Heat) and the creed grows flatter. Promises kept by schools, granaries and meeting houses; broken ones breed disillusion.`),
+      );
+    }
+    if (kind === 'woo') {
+      const near = reachableNotables(s, faith);
+      draft.notableId ??= near[0]?.id ?? '';
+      draft.offer ??= 'title';
+      fields.push(
+        near.length
+          ? select(near.map((c) => ({ value: c.id, label: `${c.name}, ${c.title} (${regionById(s, c.regionId).name}; ${Math.round(blockNodes(s, c.nodeId).reduce((a, n) => a + n.pop, 0)).toLocaleString()} in their orbit)` })), draft.notableId, (v) => (draft.notableId = v))
+          : h('div', { class: 'sub' }, 'No notable is within reach: we need followers in their region or on a trade route to it.'),
+        select((Object.keys(OFFERS) as Offer[]).map((o) => ({ value: o, label: `Offer ${OFFERS[o].label}` })), draft.offer, (v) => (draft.offer = v)),
+        h('div', { class: 'sub' }, `${GROUPS.wooCost} coin. If they come, their dependents follow as a block, but as nominal converts with little fervor, and they leave with their leader if he dies or is offended. Special status angers purists in a flat faith, and rulers dislike a risen leader.`),
       );
     }
     if (kind === 'seize') {

@@ -2,6 +2,7 @@
 // Campaign 1 cast. Uses a dedicated world RNG stream so the same seed
 // always reproduces the same map and names.
 
+import { seedNotables } from './groups';
 import { loadContent, type Content, type RegionSpec } from './content';
 import { makeCharacter, castCharacter } from './characters';
 import { NameGen } from './names';
@@ -285,6 +286,9 @@ export function createGame(opts: NewGameOptions): GameState {
     s.characters.push(ruler);
     realm.rulerId = ruler.id;
   }
+
+  // Chiefs, headmen and stewards the faith can win over (their own random stream).
+  seedNotables(s, content);
 
   // Seed followers and heat.
   const pf = s.faiths.find((f) => f.isPlayer)!;

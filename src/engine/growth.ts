@@ -5,7 +5,7 @@
 // church decides how many of those who listen actually join, and who leaves.
 
 import type { Ctx } from './ctx';
-import { neighbours } from './network';
+import { connectorScore, neighbours } from './network';
 import { appealDelta, appealVector } from './personas';
 import { regionEffects, type RegionEffects } from './institutions';
 import { controlProfile } from './control';
@@ -72,7 +72,7 @@ export function applyRoles(ctx: Ctx, faith: Faith) {
     const node = nodeById(s, c.nodeId);
     const quiet = (realmOfNode(s, node).lowProfileUntil[faith.id] ?? -1) >= s.year;
     if ((c.role === 'founder' || c.role === 'preacher') && !quiet) {
-      const p = 0.01 + c.stats.cha * 0.004;
+      const p = (0.01 + c.stats.cha * 0.004) * (1 + 0.5 * connectorScore(s, c));
       node.preach[faith.id] = (node.preach[faith.id] ?? 0) + p;
       for (const nb of neighbours(s, node.id))
         if (nb.node.regionId === node.regionId) nb.node.preach[faith.id] = (nb.node.preach[faith.id] ?? 0) + p * 0.35;
@@ -82,7 +82,7 @@ export function applyRoles(ctx: Ctx, faith: Faith) {
     } else if (c.role === 'healer') {
       node.relief[faith.id] = clamp((node.relief[faith.id] ?? 0) + c.stats.emp / 50, 0, 1);
     } else if (c.role === 'recruiter') {
-      node.preach[faith.id] = (node.preach[faith.id] ?? 0) + 0.005 + c.stats.cha * 0.003;
+      node.preach[faith.id] = (node.preach[faith.id] ?? 0) + (0.005 + c.stats.cha * 0.003) * (1 + 0.5 * connectorScore(s, c));
     }
   }
 }

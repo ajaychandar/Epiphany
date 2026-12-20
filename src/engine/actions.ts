@@ -1,6 +1,7 @@
 // Player actions (core loop steps 2-3). Each costs one of the year's action
 // slots unless marked free, and resolves with d20 + modifiers vs difficulty.
 
+import { uplift, upliftError, woo, wooError, type Offer } from './groups';
 import { answerEvent, choiceError } from './events';
 import { remember } from './characters';
 import type { Ctx } from './ctx';
@@ -61,6 +62,8 @@ export type PlayerAction =
   | { type: 'embrace' }
   | { type: 'vision'; response: VisionResponse }
   | { type: 'event'; choice: number }
+  | { type: 'uplift'; groupId: string }
+  | { type: 'woo'; notableId: string; offer: Offer }
   | { type: 'unify'; regionId: string }
   | { type: 'recognise'; regionId: string }
   | { type: 'seize'; realmId: string }
@@ -115,6 +118,10 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return null;
     case 'vision':
       return faith.vision ? null : 'No vision awaits an answer.';
+    case 'uplift':
+      return upliftError(s, loadContent(), a.groupId);
+    case 'woo':
+      return wooError(s, faith, a.notableId, a.offer);
     case 'event': {
       const def = faith.event && loadContent().events[faith.event.id];
       if (!def) return 'Nothing awaits an answer.';
@@ -287,6 +294,12 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       return null;
     case 'event':
       answerEvent(ctx, a.choice);
+      return null;
+    case 'uplift':
+      uplift(ctx, a.groupId);
+      return null;
+    case 'woo':
+      woo(ctx, a.notableId, a.offer);
       return null;
     case 'unify':
       return unify(ctx, a.regionId);

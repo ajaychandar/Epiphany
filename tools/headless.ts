@@ -52,6 +52,8 @@ interface RunReport {
   evDealt: string[];
   evAnswered: { id: string; pick: number; band: string; lapsed: boolean }[];
   goals: string[];
+  grp: Record<string, number>;
+  coded: string;
   visits: number;
   recognitions: number;
   blessings: number;
@@ -203,6 +205,8 @@ function runOne(seed: string, i: number): RunReport {
     evDealt: s.log.filter((e) => e.kind === 'event' && e.data.dealt).map((e) => String(e.data.id)),
     evAnswered: s.log.filter((e) => e.kind === 'event' && !e.data.dealt).map((e) => ({ id: String(e.data.id), pick: Number(e.data.pick), band: String(e.data.band), lapsed: !!e.data.lapsed })),
     goals: s.log.filter((e) => e.kind === 'goal').map((e) => String(e.data.event)),
+    grp: s.log.filter((e) => e.kind === 'group').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
+    coded: playerFaith(s).groups?.coded ?? 'none',
     capture: Object.fromEntries(['faction', 'exposed', 'heir', 'seized', 'failed', 'overthrown'].map((k) => [k, s.log.filter((e) => e.kind === 'capture' && e.data.event === k).length])),
     visits: s.log.filter((e) => e.kind === 'action' && e.data.action === 'unify').length,
     recognitions: s.log.filter((e) => e.kind === 'action' && e.data.action === 'recognise').length,
@@ -310,6 +314,12 @@ console.log(`  councils to restate the creed ${mean(reports.map((r) => r.council
   console.log('  scenario goals: ' + (g.map(([k, n]) => `${k} ${n}`).join(', ') || 'none'));
   const never = Object.keys(loadContent().events).filter((id) => !dealt.some(([d]) => d === id));
   if (never.length) console.log('  never dealt: ' + never.join(', '));
+}
+{
+  const g = (k: string) => (reports.reduce((a, r) => a + (r.grp[k] ?? 0), 0) / RUNS).toFixed(2);
+  console.log(`\nGroups per run: converted ${g('converted')}, coded ${g('coded')}, counter-mobilised church ${g('counter-church')} / radicalise ${g('counter-radicalise')} / rival ${g('counter-rival')}; uplifts ${g('uplift')}, disillusion ${g('disillusion')}`);
+  console.log(`  leader conversions: won ${(reports.reduce((a, r) => a + (r.grp.woo ?? 0) + (r.grp['woo-triumph'] ?? 0), 0) / RUNS).toFixed(2)}/run (triumph ${g('woo-triumph')}), wavered ${g('woo-wavers')}, failed ${g('woo-failed')}, blocks lost ${g('block-leaves')}`);
+  console.log('  faith seen as at the end: ' + tally(reports.map((r) => r.coded)).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));
 }
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);
 

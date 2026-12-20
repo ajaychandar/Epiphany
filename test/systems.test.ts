@@ -632,3 +632,89 @@ describe('events', () => {
     for (const e of evs) expect(renderEvent(s, e)).not.toMatch(/\{\w+\}|^\[\w+\]$/);
   });
 });
+
+describe('groups', () => {
+  it('every node splits entirely into the ten groups, and the table has no contradictions', async () => {
+    const { nodeGroups } = await import('../src/engine/groups');
+    const C = loadContent();
+    expect(C.groups.length).toBe(10);
+    const s = newGame({ seed: 'groups-1' });
+    for (const n of s.nodes.slice(0, 20)) {
+      const sum = Object.values(nodeGroups(C, n)).reduce((a, b) => a + b, 0);
+      expect(sum).toBeCloseTo(1, 1);
+    }
+  });
+
+  it('a conversion warms allies, chills rivals, and moods feed appeal', async () => {
+    const { groupsStep, groupsState, groupPull, groupRows } = await import('../src/engine/groups');
+    const C = loadContent();
+    const s = newGame({ seed: 'groups-2' });
+    const f = playerFaith(s);
+    // Make smallholders overwhelmingly ours.
+    for (const n of s.nodes) if (n.kind === 'village') n.members[f.id] = n.members[f.id].map(() => 0.6);
+    const ctx = ctxFor(s);
+    for (let i = 0; i < 6; i++) groupsStep(ctx);
+    const st = groupsState(f);
+    const rows = groupRows(s, C, f);
+    const conv = rows.filter((r) => r.converted).map((r) => r.id);
+    expect(conv.length).toBeGreaterThan(0);
+    expect(s.log.some((e) => e.kind === 'group' && e.data.event === 'converted')).toBe(true);
+    // Rivals of a converted group are cooler than its allies.
+    const rival = C.groupRelations.find((r) => r.type === 'rival' && conv.includes(r.a));
+    const ally = C.groupRelations.find((r) => r.type === 'allied' && conv.includes(r.a) && !conv.includes(r.b));
+    if (rival && ally) expect(st.mood[ally.b]).toBeGreaterThan(st.mood[rival.b]);
+    const village = s.nodes.find((n) => n.kind === 'village')!;
+    st.mood.smallholders = 30;
+    const warm = groupPull(C, f, village);
+    st.mood.smallholders = -30;
+    expect(warm).toBeGreaterThan(groupPull(C, f, village));
+  });
+
+  it('upliftment costs coin, records a promise, and unkept promises breed disillusion', async () => {
+    const { uplift, upliftError, groupsState, groupsStep } = await import('../src/engine/groups');
+    const C = loadContent();
+    const s = newGame({ seed: 'groups-3' });
+    const f = playerFaith(s);
+    for (const n of s.nodes) if (n.kind === 'village') n.members[f.id] = n.members[f.id].map(() => 0.4);
+    expect(upliftError(s, C, 'courtiers')).toMatch(/standing/);
+    const coin = s.coin;
+    uplift(ctxFor(s), 'smallholders');
+    expect(s.coin).toBeLessThan(coin);
+    const st = groupsState(f);
+    expect(st.offered.smallholders).toBe(s.year);
+    expect(st.delivered.smallholders).toBeGreaterThan(30);
+    for (let i = 0; i < 15; i++) groupsStep(ctxFor(s));
+    expect(st.delivered.smallholders).toBeLessThan(25);
+    expect(s.log.some((e) => e.kind === 'group' && e.data.event === 'disillusion')).toBe(true);
+  });
+
+  it('a notable can be won over with a block of dependents, and the block can leave with them', async () => {
+    const { reachableNotables, woo, groupsState, groupsStep, isNotable } = await import('../src/engine/groups');
+    const s = newGame({ seed: 'groups-4' });
+    const f = playerFaith(s);
+    expect(s.characters.some(isNotable)).toBe(true);
+    s.coin = 200;
+    let won = false;
+    for (let i = 0; i < 40 && !won; i++) {
+      const n = reachableNotables(s, f)[0];
+      if (!n) break;
+      const before = followers(s, f.id);
+      woo(ctxFor({ ...s, rng: { s: 1000 + i } } as GameState), n.id, 'seat');
+      won = n.faithId === f.id;
+      if (won) {
+        expect(followers(s, f.id)).toBeGreaterThan(before);
+        expect(groupsState(f).blocks.length).toBe(1);
+        n.status = 'dead';
+        for (let y = 0; y < 30 && !groupsState(f).blocks[0].gone; y++) groupsStep(ctxFor(s));
+        expect(groupsState(f).blocks[0].gone).toBe(true);
+      }
+    }
+  });
+
+  it('well-connected members carry the word further', async () => {
+    const { connectorScore } = await import('../src/engine/network');
+    const s = newGame({ seed: 'groups-5' });
+    const scores = s.nodes.map((n) => connectorScore(s, { nodeId: n.id, stats: { cha: 14 } }));
+    expect(Math.max(...scores)).toBeGreaterThan(Math.min(...scores));
+  });
+});

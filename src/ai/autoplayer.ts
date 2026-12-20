@@ -19,6 +19,7 @@ import { CAPTURE, believerRules, gripTarget } from '../engine/capture';
 import { disposition, peaceCost, peaceError } from '../engine/kin';
 import { frontCost, frontError, frontUpkeep } from '../engine/fronts';
 import { Rng } from '../engine/rng';
+import { GROUPS, blockNodes, groupRows, reachableNotables, upliftError, wooChance, wooError, type Offer } from '../engine/groups';
 import { choiceError, roller } from '../engine/events';
 import type { Effects, Outcome } from '../engine/eventDefs';
 import type { Band } from '../engine/dice';
@@ -284,6 +285,20 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
     for (const kin of s.faiths)
       if (kin.parentId === faith.id && kin.kind === 'movement' && disposition(kin) === 'hostile' && !peaceError(s, kin.id) && s.coin >= peaceCost(s, kin.id) + reserve)
         options.push({ a: { type: 'peace', faithId: kin.id }, score: 1.4 + (kin.hostility ?? 65) / 60 + rng.next() });
+  // Leader conversion: win over a chief or steward whose dependents are worth having.
+  if (s.coin >= GROUPS.wooCost + reserve) {
+    const offer: Offer = cstyle === 'high' ? 'protector' : cstyle === 'open' && s.settings.victory !== 'fidelity' ? 'seat' : 'title';
+    for (const n of reachableNotables(s, faith)) {
+      if (wooError(s, faith, n.id, offer)) continue;
+      const orbit = blockNodes(s, n.nodeId).reduce((a, x) => a + x.pop, 0);
+      options.push({ a: { type: 'woo', notableId: n.id, offer }, score: 0.9 + wooChance(s, faith, n, offer) * 1.2 + Math.min(1.5, orbit / 15000) + rng.next() * 0.5 });
+    }
+  }
+  // Upliftment: keep promises to low-status groups we have won or promised; not for keepers of a closed hierarchy.
+  if (cstyle !== 'high' && s.settings.victory !== 'fidelity' && s.coin >= GROUPS.upliftCost + reserve)
+    for (const r of groupRows(s, C, faith))
+      if (r.status <= 0.5 && r.members >= 60 && r.share >= 0.1 && (!r.offered || r.delivered < 35) && !upliftError(s, C, r.id))
+        options.push({ a: { type: 'uplift', groupId: r.id }, score: 1.2 + r.share * 3 + rng.next() });
   // Doctrine: keepers of the creed call a council once drift shows; open leaderships bless the new ways.
   const d = drift(faith.doctrine, faith.founding);
   const limit = s.settings.victory === 'fidelity' ? 10 : cstyle === 'high' ? 15 : cstyle === 'moderate' ? 22 : 99;
