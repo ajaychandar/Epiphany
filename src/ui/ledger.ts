@@ -560,6 +560,7 @@ function adviceLine(s: GameState, realmId: string, f: Faith): HTMLElement | null
   const tips: string[] = [];
   const p = view.parts;
   if (p.incidents >= 4 || p.size >= 15) tips.push('Lie low here: Heat falls, you are half as visible for a year, and quiet years build trust (but no preaching here meanwhile)');
+  if (!envoysAt(s, f, realm).length && (realm.favour[f.id] ?? 0) < 60) tips.push('No envoy at this court: favour will not grow on its own. Give someone the envoy role, then send them with "Send an envoy to a ruler\'s court"');
   if (r.trust < 5 || (realm.favour[f.id] ?? 0) < 30) tips.push(`Court the ruler: gifts (${courtCost(s, realmId)} coin) raise favour and trust and cool Heat`);
   if (p.cultish >= 4) tips.push('Talk of a cult: hear grievances openly, drop your harshest practice, or let a quiet year or two pass (notoriety fades)');
   if (p.institutions >= 4) tips.push('Your buildings alarm the court: build elsewhere for now');

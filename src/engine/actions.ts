@@ -2,7 +2,7 @@
 // slots unless marked free, and resolves with d20 + modifiers vs difficulty.
 
 import { merge, mergerError } from './merger';
-import { missionError, recall, sendMission } from './missionaries';
+import { missionError, recall, envoyError, sendEnvoy, sendMission } from './missionaries';
 import { uplift, upliftError, woo, wooError, type Offer } from './groups';
 import { answerEvent, choiceError } from './events';
 import { remember } from './characters';
@@ -85,6 +85,7 @@ export type PlayerAction =
   | { type: 'event'; choice: number }
   | { type: 'uplift'; groupId: string }
   | { type: 'mission'; charId: string; regionId: string }
+  | { type: 'envoy'; charId: string; realmId: string }
   | { type: 'recall'; charId: string }
   | { type: 'woo'; notableId: string; offer: Offer }
   | { type: 'unify'; regionId: string }
@@ -144,6 +145,8 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return faith.vision ? null : 'No vision awaits an answer.';
     case 'mission':
       return missionError(s, a.charId, a.regionId);
+    case 'envoy':
+      return envoyError(s, a.charId, a.realmId);
     case 'recall':
       return who?.mission ? null : 'They are on no mission.';
     case 'uplift':
@@ -378,6 +381,9 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       return null;
     case 'mission':
       sendMission(ctx, a.charId, a.regionId);
+      return null;
+    case 'envoy':
+      sendEnvoy(ctx, a.charId, a.realmId);
       return null;
     case 'recall':
       recall(ctx, a.charId);

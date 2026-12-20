@@ -1,5 +1,6 @@
 // The year's decision block: choose up to two actions, then end the year.
 
+import { ENVOY, courtRegion } from '../engine/missionaries';
 import { MERGER, mergeable, mergerError } from '../engine/merger';
 import { autoplay } from '../ai/autoplayer';
 import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
@@ -28,7 +29,7 @@ import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree' | 'path' | 'merge';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'envoy' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree' | 'path' | 'merge';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -56,6 +57,7 @@ const KIND_LABEL: Record<Kind, string> = {
   uplift: 'Raise up a low-status group',
   woo: 'Court a chief, headman or steward',
   mission: 'Post a missionary',
+  envoy: 'Send an envoy to a ruler\'s court',
   recall: 'Recall a missionary (free)',
   collection: 'Take up a collection',
   festival: 'Hold a feast and matchmaking',
@@ -143,6 +145,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return a.choice === 'follow' ? 'Follow the breakaway' : 'Stay with the old faith';
     case 'divine':
       return `Proclaim the ruler of ${s.realms.find((r) => r.id === a.realmId)!.name} divine`;
+    case 'envoy':
+      return `Send ${who} to the court of ${s.realms.find((r) => r.id === a.realmId)!.name}`;
     case 'mission':
       return `Post ${who} to ${regionById(s, a.regionId).name}`;
     case 'recall':
@@ -305,6 +309,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.frontRegion ? { type: 'closeFront', regionId: draft.frontRegion } : null;
       case 'divine':
         return draft.realmId ? { type: 'divine', realmId: draft.realmId } : null;
+      case 'envoy':
+        return draft.charId && draft.realmId ? { type: 'envoy', charId: draft.charId, realmId: draft.realmId } : null;
       case 'mission':
         return draft.charId && draft.missionRegion ? { type: 'mission', charId: draft.charId, regionId: draft.missionRegion } : null;
       case 'recall':
@@ -593,6 +599,20 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
           : sub('No breakaway holds a grudge against us.'),
         sub('Our most charming envoy brings gifts and old ties. Success cools hostility; enough of it makes them a sister church that stops poaching and draws off the ruler\'s attention.'),
       );
+    }
+    if (kind === 'envoy') {
+      const es = members.filter((c) => c.role === 'envoy' && c.status === 'free');
+      draft.charId = es.some((c) => c.id === draft.charId) ? draft.charId : es[0]?.id ?? '';
+      fields.push(es.length ? select(es.map((c) => ({ value: c.id, label: `${c.name} (${c.mission?.envoy ? `bound for ${regionById(s, c.mission.regionId).name}` : `in ${regionById(s, c.regionId).name}`})` })), draft.charId, (v) => (draft.charId = v)) : sub('No one holds the envoy role. Give it to someone in the People tab.'));
+      if (es.length) {
+        const c = charById(s, draft.charId)!;
+        const rows = s.realms.filter((r) => !r.stub).map((r) => ({ r, to: courtRegion(s, r.id) })).map((x) => ({ ...x, path: tradePath(s, c.regionId, x.to.id) })).filter((x) => x.path);
+        draft.realmId = rows.some((x) => x.r.id === draft.realmId) ? draft.realmId : rows[0]?.r.id ?? '';
+        fields.push(
+          select(rows.map(({ r, path }) => ({ value: r.id, label: `${r.name} (${path!.length} year${path!.length === 1 ? '' : 's'} away; favour ${Math.round(r.favour[faith.id] ?? 0)}; envoys there: ${s.characters.filter((e) => e.faithId === faith.id && e.role === 'envoy' && e.status === 'free' && s.regions.find((g) => g.id === e.regionId)?.realmId === r.id).length})` })), draft.realmId, (v) => (draft.realmId = v)),
+          sub(`${ENVOY.cost} coin for gifts and the road. The envoy travels one region a year, then works that court: each year they win the ruler's favour (more with cunning and charm, and more for the rich and high-born) and build our grip on the court. They are safe unless our Heat there is high.`),
+        );
+      }
     }
     if (kind === 'mission' || kind === 'recall') {
       const ms = members.filter((c) => c.role === 'missionary' && c.status === 'free' && (kind === 'mission' || c.mission));

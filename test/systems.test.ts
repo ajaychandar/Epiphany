@@ -1347,3 +1347,26 @@ describe('ways to lose', () => {
     expect(dangers(s)[0].level).toBe('danger');
   });
 });
+
+describe('envoy to court', () => {
+  it('an envoy is sent, pays, travels, and lands at the court', async () => {
+    const { envoyError, sendEnvoy, missionariesStep, courtRegion } = await import('../src/engine/missionaries');
+    const s = newGame({ seed: 'envoy' });
+    const f = playerFaith(s);
+    const c = s.characters.find((x) => x.faithId === f.id && x.id !== f.leaderId && x.status === 'free')!;
+    const realm = s.realms.find((r) => !r.stub && courtRegion(s, r.id).id !== c.regionId)!;
+    s.coin = 50;
+    expect(envoyError(s, c.id, realm.id)).toMatch(/envoy/);
+    c.role = 'envoy';
+    expect(envoyError(s, c.id, realm.id)).toBeNull();
+    const ctx = ctxFor(s);
+    sendEnvoy(ctx, c.id, realm.id);
+    expect(s.coin).toBeLessThan(50);
+    for (let i = 0; i < 6; i++) {
+      s.year++;
+      missionariesStep(ctx);
+    }
+    expect(c.regionId).toBe(courtRegion(s, realm.id).id);
+    expect(c.mission?.envoy).toBe(true);
+  });
+});

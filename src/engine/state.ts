@@ -135,7 +135,7 @@ export interface Character {
   /** Evidence gathered against this character by the player's investigations, 0..100. */
   evidence?: number;
   /** A missionary's posting: the region they are bound for (or at), and the year they arrived. */
-  mission?: { regionId: string; since: number; arrived?: number };
+  mission?: { regionId: string; since: number; arrived?: number; /** An envoy sent to a court rather than a missionary posted to win people. */ envoy?: boolean };
   /** Married to this character. */
   spouseId?: string;
   /** Born to these two members of the faith. */

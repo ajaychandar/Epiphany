@@ -13,6 +13,7 @@ import { check, statMod } from './dice';
 import {
   charById,
   clamp,
+  coinFlow,
   nodeById,
   nodeFollowers,
   playerFaith,
@@ -24,6 +25,8 @@ import {
   type GameState,
   type Region,
 } from './state';
+
+export const ENVOY = { cost: 8, arrestHeat: 60 };
 
 export const MISSION = {
   /** Share of a node's people seeded each year by a missionary of middling skill (scaled by skill and roll). */
@@ -72,6 +75,34 @@ export function missionError(s: GameState, charId: string, regionId: string): st
   if (!s.regions.some((r) => r.id === regionId)) return 'No such region.';
   if (c.regionId === regionId && c.mission?.regionId === regionId) return 'They are already there.';
   return tradePath(s, c.regionId, regionId) ? null : 'No trade route leads there.';
+}
+
+/** The region of a realm where its court sits: the largest one. */
+export function courtRegion(s: GameState, realmId: string): Region {
+  return s.regions.filter((r) => r.realmId === realmId).sort((a, b) => b.pop - a.pop)[0];
+}
+
+export function envoyError(s: GameState, charId: string, realmId: string): string | null {
+  const c = charById(s, charId);
+  if (!c || c.faithId !== s.playerFaithId || c.status !== 'free') return 'They are not free to travel.';
+  if (c.role !== 'envoy') return 'Only an envoy can be sent to court: give them that role first.';
+  const realm = s.realms.find((r) => r.id === realmId);
+  if (!realm || realm.stub) return 'No such court.';
+  if (s.coin < ENVOY.cost) return `Gifts and travel cost ${ENVOY.cost} coin.`;
+  const to = courtRegion(s, realmId);
+  if (c.regionId === to.id && c.mission?.envoy) return 'They are already at that court.';
+  return tradePath(s, c.regionId, to.id) ? null : 'No trade route leads there.';
+}
+
+/** Send an envoy to a ruler's court: they travel one region a year, then work it for favour and grip. */
+export function sendEnvoy(ctx: Ctx, charId: string, realmId: string) {
+  const { s } = ctx;
+  const c = charById(s, charId)!;
+  const to = courtRegion(s, realmId);
+  coinFlow(s, 'court', -ENVOY.cost);
+  c.mission = { regionId: to.id, since: s.year, envoy: true, ...(c.regionId === to.id ? { arrived: s.year } : {}) };
+  const path = tradePath(s, c.regionId, to.id)!;
+  ctx.emit('mission', { event: 'envoySent', years: path.length }, { who: c.id, region: to.id, realm: realmId });
 }
 
 /** Post a missionary: they set out along the trade links, one region a year. */
@@ -130,13 +161,19 @@ export function missionariesStep(ctx: Ctx) {
       c.nodeId = biggestNode(s, next).id;
       if (next.id === target.id) {
         c.mission.arrived = s.year;
-        ctx.emit('mission', { event: 'arrived' }, { who: c.id, region: next.id, realm: next.realmId });
+        ctx.emit('mission', { event: c.mission.envoy ? 'envoyArrived' : 'arrived' }, { who: c.id, region: next.id, realm: next.realmId });
       }
       continue;
     }
     c.mission.arrived ??= s.year;
     c.nodeId = biggestNode(s, target).id;
     const realm = realmById(s, target.realmId);
+    if (c.mission.envoy) {
+      // At court the envoy's favour-work runs in the victory step; here they only risk the ruler's displeasure.
+      const h = realm.heat[f.id] ?? 0;
+      if (h >= ENVOY.arrestHeat && rng.chance(0.08)) arrest(ctx, c, realm, rng.int(1, 3));
+      continue;
+    }
     const ours = realmFollowersPop(s, realm, f.id).followers;
     const foreign = ours < 100;
     const heat = realm.heat[f.id] ?? 0;

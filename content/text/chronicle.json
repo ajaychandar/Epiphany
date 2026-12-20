@@ -757,6 +757,14 @@
   "divine.lapsed": [
     "The ruler of {realm} has changed, and no one will call the new one divine. The old cult sours."
   ],
+  "mission.envoySent": [
+    "{who} sets out for the court at {region}, with gifts and a careful speech.",
+    "{who} has taken the road to the court in {region}, to speak for us there."
+  ],
+  "mission.envoyArrived": [
+    "{who} has reached the court at {region}, in {realm}, and begun to make friends among the ruler's people.",
+    "{who} is received at the court in {region}. The work of favour begins."
+  ],
   "mission.sent": [
     "{who} sets out for {region} by the trade roads.",
     "{who} has taken the road to {region}; it will take a season at each stage."
