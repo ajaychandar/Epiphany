@@ -332,9 +332,40 @@ export function renderRivals(s: GameState): HTMLElement {
       h('td', { class: 'sub' }, x.parentId === f.id ? `${disposition(x) === 'sister' ? 'a sister church' : disposition(x) === 'hostile' ? 'hostile to us' : 'a rival'} (hostility ${Math.round(x.hostility ?? KIN.defaultStart)})${x.independent ? '; now a religion of its own' : ''}; ` : '', x.ai ? `${x.ai.aggression > 0.6 ? 'aggressive' : x.ai.aggression < 0.35 ? 'peaceable' : 'ambitious'}, ${x.ai.caution > 0.6 ? 'cautious' : 'bold'}; drift from us ${drift(x.doctrine, f.doctrine).toFixed(0)}%` : `doctrine ${drift(x.doctrine, f.doctrine).toFixed(0)}% from ours`),
     );
   };
+  // Every faith's share of all the people in the world: the established churches take whoever no movement has.
+  const total = s.nodes.reduce((a, n) => a + n.pop, 0) || 1;
+  const movementShare = (n: (typeof s.nodes)[number]) => s.faiths.filter((y) => y.kind === 'movement').reduce((a, y) => a + nodeShare(n, y.id), 0);
+  const world = s.faiths
+    .map((x) => {
+      const people = s.nodes.reduce((a, n) => a + (x.kind === 'movement' ? nodeShare(n, x.id) * n.pop : realmOfNode(s, n).churchId === x.id ? Math.max(0, 1 - movementShare(n)) * n.pop : 0), 0);
+      return { x, share: people / total };
+    })
+    .filter((r) => r.share > 0.0005 || r.x.isPlayer || (r.x.kind === 'movement' && followers(s, r.x.id) >= 1))
+    .sort((p, q) => q.share - p.share);
+  const top = Math.max(0.01, world[0]?.share ?? 0.01);
+  const standing = h(
+    'div',
+    {},
+    h('h3', {}, 'Share of the world'),
+    sub('Each faith as a share of everyone alive. The established churches hold whoever no movement has won.'),
+    h(
+      'table',
+      {},
+      ...world.map(({ x, share }) =>
+        h(
+          'tr',
+          { class: x.isPlayer ? 'focus' : '' },
+          h('td', {}, h('span', { style: `color:${x.colour}` }, '◉ '), x.isPlayer ? h('strong', {}, x.name) : x.name),
+          h('td', {}, h('span', { class: 'bar', style: 'width:12em' }, h('span', { style: `width:${Math.round((100 * share) / top)}%;background:${x.colour}` }))),
+          h('td', {}, share >= 0.1 ? `${Math.round(share * 100)}%` : share >= 0.001 ? `${(share * 100).toFixed(1)}%` : '<0.1%'),
+        ),
+      ),
+    ),
+  );
   return h(
     'div',
     { class: 'ledger' },
+    standing,
     h('h3', {}, 'Rival movements'),
     movements.length ? h('table', {}, ...movements.map(row)) : h('p', { class: 'note' }, 'None.'),
     h('h3', {}, 'Churches'),
