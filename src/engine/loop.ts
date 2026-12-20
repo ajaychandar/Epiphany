@@ -31,6 +31,7 @@ import { eventsStep } from './events';
 import { groupsStep } from './groups';
 import { formationsStep } from './formations';
 import { divineStep } from './divine';
+import { householdsStep } from './households';
 import { splitStep } from './split';
 import { strikeStep } from './strike';
 import { foreignMissionsStep, missionariesStep } from './missionaries';
@@ -112,6 +113,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   missionariesStep(ctx);
   divineStep(ctx);
   splitStep(ctx);
+  householdsStep(ctx);
   strikeStep(ctx);
   kinStep(ctx);
   plantAgents(ctx);

@@ -20,6 +20,7 @@ import { disposition, peaceCost, peaceError } from '../engine/kin';
 import { frontCost, frontError, frontUpkeep } from '../engine/fronts';
 import { Rng } from '../engine/rng';
 import { missionError, tradePath } from '../engine/missionaries';
+import { HOUSE, belongingRows, festivalError } from '../engine/households';
 import { COLLECTION, collectionYield } from '../engine/economy';
 import { SMEAR, smearError, smearOdds } from '../engine/smear';
 import { DIVINE, divineChance, divineError } from '../engine/divine';
@@ -380,6 +381,13 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
   // Short of coin: pass the plate, unless we did so lately.
   if (s.coin < reserve + 25 && (faith.collectedYear ?? -99) <= s.year - COLLECTION.cooldown)
     options.push({ a: { type: 'collection' }, score: 1.2 + Math.min(1.5, collectionYield(s) / 30) + rng.next() * 0.3 });
+  // Lonely towns where we are present and our fellowship is thin: a feast draws them in.
+  if (s.coin >= HOUSE.festivalCost + reserve + 10)
+    for (const r of s.regions) {
+      if (festivalError(s, faith, r.id)) continue;
+      const b = belongingRows(s, faith, r);
+      if (b.need >= 0.5 && b.offer < 0.5) options.push({ a: { type: 'festival', regionId: r.id }, score: 0.9 + b.need - b.offer + rng.next() * 0.4 });
+    }
   // Turn a ruler against a rival that is hurting us: report what is true; slander only when pressed and bold.
   if (s.coin >= SMEAR.cost + reserve + 15)
     for (const o of s.faiths) {

@@ -136,6 +136,10 @@ export interface Character {
   evidence?: number;
   /** A missionary's posting: the region they are bound for (or at), and the year they arrived. */
   mission?: { regionId: string; since: number; arrived?: number };
+  /** Married to this character. */
+  spouseId?: string;
+  /** Born to these two members of the faith. */
+  parents?: string[];
 }
 
 // ---------------------------------------------------------------- world
@@ -294,6 +298,8 @@ export interface Faith {
   renewedYear?: number;
   /** Year of the last collection (a second one soon after yields little). */
   collectedYear?: number;
+  /** Player faith: regions where a festival (fellowship and matchmaking) is under way, until the year. */
+  festivals?: Record<string, number>;
   /** Player faith: per axis, how far drift has been chronicled (1: noticeable, 2: far). */
   driftNoted?: Partial<Record<Axis, number>>;
   /** Player faith: drift band chronicled so far (1: 15%, 2: 30%). */
@@ -484,6 +490,7 @@ export type SimEventKind =
   | 'split'
   | 'smear'
   | 'strike'
+  | 'household'
   | 'formation'
 
 export interface SimEvent {
@@ -521,6 +528,16 @@ export type Outcome =
   | { kind: 'capture'; reason: string }
   | { kind: 'timeout'; reason: string };
 
+export interface Family {
+  a: string;
+  b: string;
+  since: number;
+  /** Birth years of children not yet grown. */
+  kids: number[];
+  /** Birth years of children who have come of age. */
+  grown?: number[];
+}
+
 export interface GameState {
   version: number;
   seed: string;
@@ -537,6 +554,8 @@ export interface GameState {
   playerFaithId: string;
   characters: Character[];
   institutions: Institution[];
+  /** Married couples and their children (see households.ts). */
+  families?: Family[];
   settings: Settings;
   coin: number;
   /** This year's coin flows by category (reset each year, copied into history). */

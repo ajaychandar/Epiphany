@@ -1,3 +1,4 @@
+import { belongingOf, fellowship } from './households';
 // Personas and appeal.
 // appeal = sum(weight x doctrine axis) + needs met - cost - social risk
 // A persona converts when a movement's appeal beats the church it already
@@ -38,6 +39,7 @@ export interface NeedsMet {
   insecurity: number;
   meaning: number;
   status: number;
+  belonging: number;
 }
 
 /** What a faith delivers on each need in a node, 0..~1, scaled by how acute the need is. */
@@ -50,6 +52,7 @@ export function needsMet(_s: GameState, node: NetNode, faith: Faith): NeedsMet {
       insecurity: node.needs.insecurity * 0.35,
       meaning: node.needs.meaning * 0.2,
       status: node.needs.status * 0.5,
+      belonging: belongingOf(node) * fellowship(_s, faith, node.regionId),
     };
   }
   const share = nodeShare(node, faith.id);
@@ -60,6 +63,7 @@ export function needsMet(_s: GameState, node: NetNode, faith: Faith): NeedsMet {
     insecurity: node.needs.insecurity * 0.25 * clamp(share * 3 + relief * 0.5, 0, 1),
     meaning: node.needs.meaning * clamp(0.4 + (0.03 * (d.revelation + d.secrecy)) / 2, 0, 1),
     status: node.needs.status * standing,
+    belonging: belongingOf(node) * fellowship(_s, faith, node.regionId),
   };
 }
 
@@ -68,7 +72,8 @@ export function needsScore(spec: PersonaSpec, met: NeedsMet): number {
     (spec.needs.hunger ?? 0) * met.hunger +
     (spec.needs.insecurity ?? 0) * met.insecurity +
     (spec.needs.meaning ?? 0) * met.meaning +
-    (spec.needs.status ?? 0) * met.status
+    (spec.needs.status ?? 0) * met.status +
+    (spec.needs.belonging ?? 0) * met.belonging
   );
 }
 

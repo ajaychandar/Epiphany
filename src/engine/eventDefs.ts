@@ -33,6 +33,8 @@ export interface Conditions {
   homeRegion?: boolean;
   minHunger?: number;
   minInsecurity?: number;
+  /** Region focus: how lonely its people are (see households.ts). */
+  minBelonging?: number;
   minShare?: number;
   maxShare?: number;
   minGrievance?: number;
@@ -172,7 +174,7 @@ function num(v: unknown, path: string) {
 
 const NUM_CONDS = [
   'minYear', 'minFollowers', 'maxFollowers', 'minFervor', 'maxFervor', 'minStrain', 'minNotoriety', 'minCoin', 'maxCoin', 'minMaxHeat',
-  'minInstitutions', 'minHunger', 'minInsecurity', 'minShare', 'maxShare', 'minGrievance', 'minHeat', 'maxHeat', 'minFavour', 'maxFavour',
+  'minInstitutions', 'minHunger', 'minInsecurity', 'minBelonging', 'minShare', 'maxShare', 'minGrievance', 'minHeat', 'maxHeat', 'minFavour', 'maxFavour',
   'minRank', 'maxLoyalty', 'minDevotion', 'minLeaderAge', 'shareOfStart',
 ];
 const BOOL_CONDS = ['homeRegion', 'hasFront', 'heir', 'hostile', 'sister', 'noHeir', 'leaderFree'];

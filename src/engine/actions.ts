@@ -36,6 +36,7 @@ import { answerVision } from './visions';
 import { recognise, unify, visitCost } from './variants';
 import { seize, seizeError } from './capture';
 import { makePeace, peaceError } from './kin';
+import { festival, festivalError } from './households';
 import { disown, disownError, strike, strikeError, type StrikeAim } from './strike';
 import { smear, smearError, type SmearMode } from './smear';
 import { answerSplit, splitError } from './split';
@@ -67,6 +68,7 @@ export type PlayerAction =
   | { type: 'collection' }
   | { type: 'strike'; aim: StrikeAim; faithId: string; regionId: string }
   | { type: 'disown' }
+  | { type: 'festival'; regionId: string }
   | { type: 'smear'; mode: SmearMode; faithId: string; realmId: string }
   | { type: 'split'; choice: 'stay' | 'follow' }
   | { type: 'restate' }
@@ -166,6 +168,8 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       const realm = realmById(s, a.realmId);
       return realm.stub && !s.nodes.some((n) => realmOfNode(s, n) === realm && (n.members[faith.id] ?? []).some((x) => x > 0)) ? 'We have no one in that realm.' : null;
     }
+    case 'festival':
+      return festivalError(s, faith, a.regionId);
     case 'strike':
       return strikeError(s, faith, a.faithId, a.regionId);
     case 'disown':
@@ -311,6 +315,9 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
     }
     case 'court':
       return court(ctx, a.realmId);
+    case 'festival':
+      festival(ctx, a.regionId);
+      return null;
     case 'strike':
       strike(ctx, a.aim, a.faithId, a.regionId);
       return null;

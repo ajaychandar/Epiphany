@@ -91,7 +91,7 @@ export interface RealmSpec {
 export interface PersonaSpec {
   label: string;
   weights: Partial<Record<Axis, number>>;
-  needs: Partial<Record<'hunger' | 'insecurity' | 'meaning' | 'status', number>>;
+  needs: Partial<Record<'hunger' | 'insecurity' | 'meaning' | 'status' | 'belonging', number>>;
   threshold: number;
   riskSens: number;
   costSens: number;

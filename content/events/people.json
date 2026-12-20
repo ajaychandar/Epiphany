@@ -208,6 +208,97 @@
         }
       ],
       "ignore": 1
+    },
+    {
+      "id": "lonelyYoungMen",
+      "family": "belonging",
+      "title": "Young men with nowhere to go",
+      "text": "In {region} the quarters are full of young people far from home and family: dock hands, apprentices, soldiers' sons. There are few partners to be had and fewer who will have them. They drift to whoever offers a place at the table, and some have started coming to our meetings.",
+      "weight": 1.6,
+      "focus": "region",
+      "cooldown": 10,
+      "when": {
+        "minBelonging": 0.5,
+        "minShare": 0.02,
+        "minYear": 2
+      },
+      "choices": [
+        {
+          "label": "Open a house for them",
+          "hint": "A hall, meals and a place to belong. Costs coin; draws the lonely.",
+          "cost": 15,
+          "outcomes": {
+            "success": {
+              "text": "We opened a house for the young people of {region}. They came for the meals and stayed for each other. The town noticed, and so did the watch.",
+              "effects": {
+                "growth": 0.1,
+                "localFervor": 4,
+                "heat": 3
+              }
+            }
+          }
+        },
+        {
+          "label": "Arrange matches through the families",
+          "hint": "The leader's charm. Slow, and respectable.",
+          "check": {
+            "stat": "cha",
+            "who": "leader",
+            "dc": 12
+          },
+          "outcomes": {
+            "triumph": {
+              "text": "{by} made a dozen matches in {region} in a season. Families who had barely spoken to us now call us kin.",
+              "effects": {
+                "growth": 0.1,
+                "localFervor": 6,
+                "favour": 3
+              }
+            },
+            "success": {
+              "text": "{by} found partners for some of the young people of {region}, and the families were grateful.",
+              "effects": {
+                "growth": 0.05,
+                "localFervor": 3
+              }
+            },
+            "failure": {
+              "text": "{by}'s matchmaking in {region} went badly: a match was refused and the families quarrelled.",
+              "effects": {
+                "grievance": 4,
+                "localFervor": -2
+              }
+            }
+          }
+        },
+        {
+          "label": "Teach that desire is a snare",
+          "hint": "Purity and discipline. The hungry for meaning follow; the lonely mostly do not.",
+          "outcomes": {
+            "success": {
+              "text": "We told the young people of {region} that wanting is the chain and discipline the key. The zealous took it up; the rest went elsewhere.",
+              "effects": {
+                "localFervor": 6,
+                "growth": -0.03,
+                "doctrine": {
+                  "strictness": 0.5,
+                  "ethics": -0.5
+                }
+              }
+            }
+          }
+        },
+        {
+          "label": "Let them drift",
+          "outcomes": {
+            "success": {
+              "text": "We did nothing for the lonely young people of {region}. Others will.",
+              "effects": {}
+            }
+          }
+        }
+      ],
+      "ignore": 3
     }
   ]
 }

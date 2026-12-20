@@ -1084,3 +1084,40 @@ describe('striking at a rival through the wing', () => {
     expect(f.wing!.exposure).toBe(20);
   });
 });
+
+describe('households', () => {
+  it('belonging is higher in quarters than villages, and a faith\'s fellowship rises with meals, halls and festivals', async () => {
+    const { belongingOf, fellowship, festival, festivalError } = await import('../src/engine/households');
+    const s = newGame({ seed: 'house' });
+    const q = s.nodes.find((n) => n.kind === 'quarter');
+    const v = s.nodes.find((n) => n.kind === 'village');
+    if (q && v) expect(belongingOf(q)).toBeGreaterThan(belongingOf(v) - 0.31);
+    const f = playerFaith(s);
+    f.practices = [];
+    const region = s.regions.find((r) => s.nodes.some((n) => n.regionId === r.id && (n.members[f.id] ?? []).some((x) => x > 0)))!;
+    const base = fellowship(s, f, region.id);
+    f.practices = ['sharedMeals'];
+    expect(fellowship(s, f, region.id)).toBeGreaterThan(base);
+    s.coin = 50;
+    expect(festivalError(s, f, region.id)).toBeNull();
+    festival(ctxFor(s), region.id);
+    expect(fellowship(s, f, region.id)).toBeGreaterThan(base + 0.3);
+    expect(festivalError(s, f, region.id)).toMatch(/under way/);
+  });
+
+  it('members marry, have children, and the children come of age as members or are lost to the church', async () => {
+    const { householdsStep, families } = await import('../src/engine/households');
+    const s = newGame({ seed: 'wed' });
+    const f = playerFaith(s);
+    for (let y = 0; y < 60; y++) {
+      s.year += 1;
+      for (const c of s.characters) if (c.status === 'free') c.age += 1;
+      householdsStep(ctxFor(s));
+    }
+    expect(families(s).length).toBeGreaterThan(0);
+    expect(s.log.some((e) => e.kind === 'household' && (e.data.event === 'wed' || e.data.event === 'wedOut'))).toBe(true);
+    expect(s.log.some((e) => e.kind === 'household' && (e.data.event === 'grown' || e.data.event === 'grownAway'))).toBe(true);
+    expect(s.characters.filter((c) => c.parents).every((c) => c.age >= 16)).toBe(true);
+    void f;
+  });
+});

@@ -624,6 +624,30 @@
   "formation.forms": [
     "Something is forming among us: a {formation}, under {who}."
   ],
+  "household.wed": [
+    "{who} and {by} have married, and the {members} of {region} had a feast.",
+    "A wedding in {region}: {who} and {by}, both of the faith."
+  ],
+  "household.wedOut": [
+    "{who} has married {by}, who is not of the faith. The families met; it remains to be seen who follows whom.",
+    "{who} and {by} wed in {region}. {by} keeps a different faith, for now."
+  ],
+  "household.birth": [
+    "A child is born to {who} and {by} in {region}."
+  ],
+  "household.birthLeader": [
+    "A child has been born to {who}'s house. The {members} count it a blessing, and some are already counting the years to an heir."
+  ],
+  "household.grown": [
+    "{who}, the child of {by}'s house, has come of age and joins the {members}."
+  ],
+  "household.grownAway": [
+    "{who}, raised among the {members}, came of age and went to the old church instead. {by}'s house said little."
+  ],
+  "household.festival": [
+    "A feast and gathering in {region}: families met, and {wed} couples were matched.",
+    "The {members} of {region} held a feast. For a season no one need sit alone."
+  ],
   "strike.raid-clean": [
     "A meeting of {rival} in {region} was broken up in the night. No one saw who, and no one will say.",
     "Something happened to the {rival} gathering in {region}; the watch of {realm} found nothing and asked little."

@@ -1,3 +1,4 @@
+import { belongingOf } from './households';
 // The event deck (design doc: Events and dice resolution). Events report the
 // simulation and nudge it; they never override it. Each year, unless an event
 // is already waiting, the deck may deal one: every record whose trigger
@@ -65,6 +66,17 @@ export function regionPop(s: GameState, r: Region): number {
 export function regionShare(s: GameState, r: Region, faithId: string): number {
   const pop = regionPop(s, r);
   return pop > 0 ? regionFollowers(s, r.id, faithId) / pop : 0;
+}
+
+function regionBelonging(s: GameState, r: Region): number {
+  let w = 0;
+  let t = 0;
+  for (const id of r.nodeIds) {
+    const n = nodeById(s, id);
+    w += n.pop;
+    t += n.pop * belongingOf(n);
+  }
+  return w > 0 ? t / w : 0;
 }
 
 function regionNeed(s: GameState, r: Region, need: 'hunger' | 'insecurity'): number {
@@ -139,6 +151,7 @@ function regionMatch(s: GameState, f: Faith, r: Region, w: Conditions, m: Match)
   if (w.homeRegion && r.id !== homeRegion(s, f).id) m.ok = false;
   if (w.minHunger !== undefined) m.min(regionNeed(s, r, 'hunger'), w.minHunger);
   if (w.minInsecurity !== undefined) m.min(regionNeed(s, r, 'insecurity'), w.minInsecurity);
+  if (w.minBelonging !== undefined) m.min(regionBelonging(s, r), w.minBelonging);
   if (w.minShare !== undefined || w.maxShare !== undefined) {
     const sh = regionShare(s, r, f.id);
     m.min(sh, w.minShare);
@@ -166,7 +179,7 @@ function memberMatch(f: Faith, c: Character, w: Conditions, m: Match) {
 }
 
 const hasRegionConds = (w: Conditions) =>
-  [w.homeRegion, w.minHunger, w.minInsecurity, w.minShare, w.maxShare, w.minGrievance, w.hasFront].some((x) => x !== undefined);
+  [w.homeRegion, w.minHunger, w.minInsecurity, w.minBelonging, w.minShare, w.maxShare, w.minGrievance, w.hasFront].some((x) => x !== undefined);
 const hasRealmConds = (w: Conditions) => [w.minHeat, w.maxHeat, w.minFavour, w.maxFavour, w.stance].some((x) => x !== undefined);
 
 interface Candidate {

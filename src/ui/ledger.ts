@@ -1,3 +1,4 @@
+import { belongingOf, spouseNote } from '../engine/households';
 // The Ledger: Faith, People, Realms tabs.
 
 import { connectorScore } from '../engine/network';
@@ -405,6 +406,9 @@ function noteOf(s: GameState, c: Character): string {
     const to = s.regions.find((r) => r.id === c.mission!.regionId);
     bits.push(c.mission.arrived !== undefined ? `on mission in ${to?.name}` : `bound for ${to?.name}`);
   }
+  const wed = spouseNote(s, c);
+  if (wed && c.status !== 'dead' && c.status !== 'departed') bits.push(wed);
+  if (c.parents?.length) bits.push('raised in the faith');
   const b = blockOf(f, c.id);
   if (b) bits.push(`brought a block of ${b.nodeIds.length} place${b.nodeIds.length === 1 ? '' : 's'}; they would leave with them`);
   return bits.length ? ` · ${bits.join('; ')}` : '';
@@ -560,7 +564,7 @@ function townDetails(s: GameState, regionId: string, f: Faith): HTMLElement {
     const drawn = PERSONAS.map((p, i) => [C.personas[p].label.toLowerCase(), delta[i], n.personaMix[i]] as const).filter(([, d, m]) => d > 0.3 && m >= 0.05).sort((a, b) => b[1] - a[1]).map(([p]) => `${p}s`);
     const wary = PERSONAS.map((p, i) => [C.personas[p].label.toLowerCase(), delta[i], n.personaMix[i]] as const).filter(([, d, m]) => d < -0.6 && m >= 0.1).map(([p]) => `${p}s`);
     const people = s.characters.filter((c) => c.nodeId === n.id && c.status !== 'dead' && c.status !== 'departed');
-    const needs = [n.needs.hunger >= 0.5 ? 'hungry' : n.needs.hunger >= 0.3 ? 'short of food' : '', n.needs.insecurity >= 0.5 ? 'afraid' : '', n.needs.meaning >= 0.6 ? 'searching for meaning' : ''].filter(Boolean).join(', ');
+    const needs = [n.needs.hunger >= 0.5 ? 'hungry' : n.needs.hunger >= 0.3 ? 'short of food' : '', n.needs.insecurity >= 0.5 ? 'afraid' : '', n.needs.meaning >= 0.6 ? 'searching for meaning' : '', belongingOf(n) >= 0.6 ? 'lonely: many without a circle' : ''].filter(Boolean).join(', ');
     return h(
       'div',
       { class: 'town' },

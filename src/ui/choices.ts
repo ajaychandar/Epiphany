@@ -8,6 +8,7 @@ import { SPLIT } from '../engine/split';
 import { DIVINE, divineChance, divineError } from '../engine/divine';
 import { COLLECTION, collectionYield, almsCost, courtCost, renewalCost } from '../engine/economy';
 import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
+import { HOUSE, belongingRows, festivalError } from '../engine/households';
 import { STRIKE, exposureBand, strikeError, strikeOdds, type StrikeAim } from '../engine/strike';
 import { SMEAR, smearError, smearOdds, type SmearMode } from '../engine/smear';
 import { realmFollowersPop } from '../engine/actors';
@@ -23,7 +24,7 @@ import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -53,6 +54,7 @@ const KIND_LABEL: Record<Kind, string> = {
   mission: 'Post a missionary',
   recall: 'Recall a missionary (free)',
   collection: 'Take up a collection',
+  festival: 'Hold a feast and matchmaking',
   strike: 'Send the hard men against a rival',
   disown: 'Publicly disown the extremist wing (free)',
   denounce: 'Denounce a rival faith to a ruler',
@@ -105,6 +107,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
     }
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'festival':
+      return `Hold a feast in ${regionById(s, a.regionId).name}`;
     case 'disown':
       return 'Publicly condemn the extremist wing';
     case 'strike': {
@@ -294,6 +298,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return { type: 'collection' };
       case 'disown':
         return { type: 'disown' };
+      case 'festival':
+        return draft.regionId ? { type: 'festival', regionId: draft.regionId } : null;
       case 'strike':
         return draft.faithId && draft.strikeRegion ? { type: 'strike', aim: (draft.aim || 'raid') as StrikeAim, faithId: draft.faithId, regionId: draft.strikeRegion } : null;
       case 'denounce':
@@ -432,6 +438,18 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
           `Pass the plate at the gatherings: about ${Math.round(collectionYield(s))} coin now, more with higher fervor and a bigger flock. It costs goodwill (fervor falls a little), and a second collection within ${COLLECTION.cooldown} years yields about a third as much and costs more. Your leader's Charisma decides how well it goes.`,
         ),
       );
+    }
+    if (kind === 'festival') {
+      const here = s.regions.filter((r) => s.nodes.some((n) => n.regionId === r.id && (n.members[faith.id] ?? []).some((x) => x > 0)));
+      draft.regionId = here.some((r) => r.id === draft.regionId) ? draft.regionId : here[0]?.id ?? '';
+      fields.push(
+        here.length
+          ? select(here.map((r) => { const b = belongingRows(s, faith, r); return { value: r.id, label: `${r.name} (loneliness ${b.need >= 0.5 ? 'high' : b.need >= 0.35 ? 'some' : 'low'}; our fellowship ${b.offer >= 0.5 ? 'strong' : b.offer >= 0.3 ? 'fair' : 'thin'})` }; }), draft.regionId, (v) => (draft.regionId = v))
+          : sub('We have no one anywhere to gather.'),
+        sub(`${HOUSE.festivalCost} coin. A feast and gathering where families and the unattached meet. For ${HOUSE.festivalYears} years people there who lack a circle find one with us (belonging is met, which draws the lonely: young people in towns and quarters most), fervor rises a little, and a few members are matched.`),
+      );
+      const err = draft.regionId ? festivalError(s, faith, draft.regionId) : null;
+      if (err) fields.push(sub(err));
     }
     if (kind === 'disown') {
       fields.push(sub('Free. We tell the courts the hardliners act without our leave. It halves the exposure that links their work to us, weakens the wing, and a wing that feels betrayed may split away.'));
