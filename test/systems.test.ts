@@ -1484,3 +1484,15 @@ describe('criers and literacy', () => {
     expect(reach('preacher', [0, 0, 0.2, 0.5, 0.3])).toBeGreaterThan(reach('preacher', poorTown));
   });
 });
+
+describe('the opening arc', () => {
+  it('three scripted trials fall in the first years, whatever the seed', async () => {
+    const { autoplay } = await import('../src/ai/autoplayer');
+    const { OPENING } = await import('../src/engine/events');
+    for (const seed of ['open1', 'open2', 'open3']) {
+      const s = newGame({ seed });
+      for (let i = 0; i < 12 && !s.outcome; i++) playYear(s, autoplay(s));
+      for (const [id] of OPENING) expect(s.events?.seen[id], `${seed} ${id}`).toBeDefined();
+    }
+  });
+});

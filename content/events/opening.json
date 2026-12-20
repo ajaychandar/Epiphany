@@ -1,0 +1,110 @@
+{
+  "_note": "The opening arc: three scripted trials in the first years (see OPENING in src/engine/events.ts). Each choice costs something.",
+  "events": [
+    {
+      "id": "openingWinter",
+      "family": "opening",
+      "title": "The first winter",
+      "text": "The cold has come early to {region}. Our little congregation is thin, hungry and watching to see whether the faith feeds them or only asks of them.",
+      "weight": 1,
+      "focus": "region",
+      "cooldown": 0,
+      "followUpOnly": true,
+      "choices": [
+        {
+          "label": "Share what we have, and go short ourselves",
+          "hint": "Costs 12 coin. They will remember it for years.",
+          "cost": 12,
+          "outcomes": { "success": { "text": "We emptied our own stores into {region}. The faithful got through the winter, and told their neighbours why.", "effects": { "localFervor": 8, "growth": 0.1, "trust": 3 } } }
+        },
+        {
+          "label": "Ask them to bear it as a trial",
+          "hint": "Free, but some will not forgive the cold.",
+          "check": { "stat": "cha", "who": "leader", "dc": 13 },
+          "outcomes": {
+            "triumph": { "text": "{by} turned hunger into vigil. The congregation came out of the winter closer than they went in.", "effects": { "localFervor": 10, "growth": 0.05 } },
+            "success": { "text": "{by} asked for patience and got most of it. A few families drifted away.", "effects": { "localFervor": 2, "growth": -0.03 } },
+            "partial": { "text": "The winter was long. Those who stayed are harder, and fewer.", "effects": { "localFervor": 4, "growth": -0.08 } },
+            "failure": { "text": "We preached endurance to the starving, and the starving left. The room was half empty by spring.", "effects": { "localFervor": -4, "growth": -0.14, "strain": 3 } }
+          }
+        },
+        {
+          "label": "Send the weakest families to the church's alms line",
+          "hint": "Free. Keeps the core fed, but the church takes credit.",
+          "outcomes": { "success": { "text": "The church fed our weakest and made sure they knew whose bread it was. Some did not come back.", "effects": { "growth": -0.1, "localFervor": 3, "favour": 2 } } }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "openingRival",
+      "family": "opening",
+      "title": "A rival voice",
+      "text": "A wandering preacher has come to {region} with a louder voice and an older story. Crowds that were ours now stand in the square listening to him.",
+      "weight": 1,
+      "focus": "region",
+      "cooldown": 0,
+      "followUpOnly": true,
+      "choices": [
+        {
+          "label": "Debate him in the square",
+          "hint": "Charisma against his. A loss in public is remembered.",
+          "check": { "stat": "cha", "who": "leader", "dc": 14 },
+          "outcomes": {
+            "triumph": { "text": "{by} took the preacher apart in front of the whole square. Half his crowd came to us before dark.", "effects": { "growth": 0.18, "localFervor": 6, "notoriety": 2 } },
+            "success": { "text": "{by} held the square. Neither side convinced the other, but ours were steadied.", "effects": { "growth": 0.04, "localFervor": 4 } },
+            "partial": { "text": "The debate ended in shouting. The crowd left unsure of anyone.", "effects": { "localFervor": -2, "notoriety": 2 } },
+            "failure": { "text": "{by} was out-argued in public. The preacher walked off with a dozen of our people.", "effects": { "growth": -0.14, "localFervor": -6, "strain": 3 } }
+          }
+        },
+        {
+          "label": "Denounce him to the steward",
+          "hint": "Free, and he is gone by morning. The steward notes who asked.",
+          "outcomes": { "success": { "text": "The steward had the preacher moved on. He also noted, with interest, who had asked him to.", "effects": { "heat": 6, "growth": 0.05, "notoriety": 3 } } }
+        },
+        {
+          "label": "Out-work him: alms and a free table",
+          "hint": "Costs 20 coin. Slow, but it keeps our hands clean.",
+          "cost": 20,
+          "outcomes": { "success": { "text": "While he talked, we fed people. By the time he left, they knew whose door was open.", "effects": { "growth": 0.1, "localFervor": 5, "relief": 0.2 } } }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "openingSummons",
+      "family": "opening",
+      "title": "The steward sends for us",
+      "text": "The steward of {region} has sent for the leaders of the faith. He has heard about the gatherings, and wants to know what we are and what we will cost him.",
+      "weight": 1,
+      "focus": "region",
+      "cooldown": 0,
+      "followUpOnly": true,
+      "choices": [
+        {
+          "label": "Pay him a gift and speak of loyalty",
+          "hint": "Costs 25 coin. Buys quiet, and a debt of honour.",
+          "cost": 25,
+          "outcomes": { "success": { "text": "We left a purse and a promise. The steward will look away, as long as we stay small and polite.", "effects": { "favour": 8, "heat": -6, "notoriety": -2 } } }
+        },
+        {
+          "label": "Refuse to come, and gather the faithful",
+          "hint": "Free. Our people see us stand firm; the steward sees defiance.",
+          "outcomes": { "success": { "text": "We did not go. The congregation swelled that night with people who like their leaders stubborn. So did the steward's list of names.", "effects": { "localFervor": 8, "growth": 0.08, "heat": 12, "favour": -6 } } }
+        },
+        {
+          "label": "Go, and try to win him",
+          "hint": "Charm and cunning against a man who has heard it all.",
+          "check": { "stat": "cun", "who": "leader", "dc": 14 },
+          "outcomes": {
+            "triumph": { "text": "{by} sat at the steward's table and left as his friend. He asked to hear more.", "effects": { "favour": 14, "heat": -8, "trust": 6 } },
+            "success": { "text": "{by} told the steward what he wanted to hear, truthfully enough. He let us be.", "effects": { "favour": 5, "heat": -3 } },
+            "partial": { "text": "The steward is unconvinced but busy. We are watched.", "effects": { "heat": 4 } },
+            "failure": { "text": "{by} said one thing too many. The steward now has a reason to look at us closely.", "effects": { "heat": 12, "favour": -6, "strain": 3 } }
+          }
+        }
+      ],
+      "ignore": 1
+    }
+  ]
+}

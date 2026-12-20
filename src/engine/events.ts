@@ -51,6 +51,9 @@ export const EVENTS = {
   nobody: -3,
 };
 
+/** The scripted opening: event id and years after the start. */
+export const OPENING: [string, number][] = [['openingWinter', 2], ['openingRival', 5], ['openingSummons', 8]];
+
 export function eventsState(s: GameState): EventsState {
   return (s.events ??= { seen: {}, queue: [], goals: [] });
 }
@@ -466,6 +469,12 @@ export function eventsStep(ctx: Ctx) {
   const st = eventsState(s);
   homeRegion(s, f);
   goalsStep(ctx);
+  // The opening arc: three scripted trials early on, so the first minutes always have something at stake.
+  if (!st.opened) {
+    st.opened = true;
+    const home = homeRegion(s, f);
+    for (const [id, at] of OPENING) st.queue.push({ id, year: s.year + at, refs: { region: home.id } });
+  }
   if (f.event && s.year - f.event.year >= EVENTS.patience) resolveEvent(ctx, f, null);
   if (f.event) return;
   // Follow-ups first: what was set in motion comes due.

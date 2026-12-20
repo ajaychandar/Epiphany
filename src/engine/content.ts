@@ -15,6 +15,7 @@ import corsinNames from '../../content/names/corsin.json';
 import strandNames from '../../content/names/strand.json';
 import highlandNames from '../../content/names/highland.json';
 import saltNames from '../../content/names/salt.json';
+import eventsOpening from '../../content/events/opening.json';
 import eventsCrisis from '../../content/events/crisis.json';
 import eventsPeople from '../../content/events/people.json';
 import eventsPower from '../../content/events/power.json';
@@ -599,7 +600,7 @@ export function loadContent(): Content {
     if (!practices[pid]) fail('campaign', `unknown practice ${pid}`);
   if (campaign.faith.tenets !== undefined) arr(campaign.faith.tenets, 'campaign.faith.tenets').forEach((t, i) => str(t, `campaign.faith.tenets[${i}]`));
   const cultures = validateCultures(culturesJson, names);
-  const events = validateEvents([eventsCrisis, eventsPeople, eventsPower, eventsFaith, eventsScenario, eventsFormations], practices);
+  const events = validateEvents([eventsOpening, eventsCrisis, eventsPeople, eventsPower, eventsFaith, eventsScenario, eventsFormations], practices);
   const formations = validateFormations(formationsJson, practices);
   for (const fm of formations) {
     if (!events[fm.event]) fail(`formations.${fm.id}`, `unknown event ${fm.event}`);

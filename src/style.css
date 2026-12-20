@@ -113,3 +113,6 @@ details.more summary { cursor: pointer; font-size: 0.85em; color: var(--muted, #
 .danger-watch td:first-child { color: #b9770e; }
 .danger-safe td:first-child { color: #6b7a6b; }
 .danger-banner { background:#5a1d17; color:#fff; padding:6px 10px; font-size:13px; border-radius:4px; margin:4px 0; }
+.entry.headline { font-weight: 600; }
+details.minor { opacity: 0.85; font-size: 0.92em; }
+details.minor summary { cursor: pointer; color: #7a7a7a; }

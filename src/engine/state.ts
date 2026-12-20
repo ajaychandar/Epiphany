@@ -399,6 +399,8 @@ export interface EventsState {
   /** Follow-ups waiting to fire. */
   queue: { id: string; year: number; refs: Record<string, string> }[];
   goals: ActiveGoal[];
+  /** The scripted opening arc has been queued. */
+  opened?: boolean;
 }
 
 export interface Tenet {
