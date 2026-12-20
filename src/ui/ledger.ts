@@ -1,4 +1,5 @@
 import { CEREMONIES, CEREMONY_LABEL, DECREES, DECREE_LABEL, DEGREES, LEVEL_LABEL, decreeOn, feeOf, riteCounts } from '../engine/rites';
+import { wariWord, wariness } from '../engine/persecution';
 import { ROLE_INFO, ROLE_ORDER, fitWord, roleFit, suggestRole } from '../engine/roles';
 import { type Ltv, characterLtv, householdLtv, ltvText, nodeLtv, round } from '../engine/ltv';
 import { belongingOf, families, spouseNote } from '../engine/households';
@@ -624,7 +625,7 @@ export function renderRealms(s: GameState, focus: string | null, onChange: () =>
         'section',
         { class: `realm ${focus === `realm:${realm.id}` ? 'focus' : ''}`, id: `realm-${realm.id}` },
         h('h3', {}, realm.name, ' ', renamer(realm, 'this realm', onChange)),
-        h('p', { class: 'sub' }, `${ruler ? ruler.name : 'No ruler'} · ${church.name} · Heat ${Math.round(heat)} (${band}) · ruler's favour ${Math.round(realm.favour[f.id] ?? 0)}${favourCeiling(s, realm) < 95 ? ` (a devout ruler: no more than ${favourCeiling(s, realm)})` : ''}${(f.patronYears?.[realm.id] ?? 0) > 0 ? `, won over for ${f.patronYears![realm.id]} of ${s.settings.patronageYears} years` : ''} · influence ${Math.round(realm.influence[f.id] ?? 0)} · grip on the court ${Math.round(f.capture?.[realm.id] ?? 0)}${envoysAt(s, f, realm).length ? ` (${envoysAt(s, f, realm).length} envoy${envoysAt(s, f, realm).length === 1 ? '' : 's'})` : ''}${believerRules(s, f, realm) ? `; a believer on the throne, held ${f.heldYears?.[realm.id] ?? 0} of ${s.settings.captureYears ?? 3} years` : ''}`),
+        h('p', { class: 'sub' }, `${ruler ? ruler.name : 'No ruler'} · ${church.name} · Heat ${Math.round(heat)} (${band}) · ruler's favour ${Math.round(realm.favour[f.id] ?? 0)}${favourCeiling(s, realm) < 95 ? ` (a devout ruler: no more than ${favourCeiling(s, realm)})` : ''}${(f.patronYears?.[realm.id] ?? 0) > 0 ? `, won over for ${f.patronYears![realm.id]} of ${s.settings.patronageYears} years` : ''} · the court is ${wariWord(wariness(realm, f.id))} (${Math.round(wariness(realm, f.id))}) · influence ${Math.round(realm.influence[f.id] ?? 0)} · grip on the court ${Math.round(f.capture?.[realm.id] ?? 0)}${envoysAt(s, f, realm).length ? ` (${envoysAt(s, f, realm).length} envoy${envoysAt(s, f, realm).length === 1 ? '' : 's'})` : ''}${believerRules(s, f, realm) ? `; a believer on the throne, held ${f.heldYears?.[realm.id] ?? 0} of ${s.settings.captureYears ?? 3} years` : ''}`),
         stanceLine(s, realm.id, f.id),
         adviceLine(s, realm.id, f),
         h(

@@ -154,6 +154,8 @@ export interface Realm {
   tolerance: number;
   /** Heat toward each movement faith, 0..100. */
   heat: Record<string, number>;
+  /** How much the court fears each movement, 0..100, regardless of Heat (see persecution.ts). */
+  wary?: Record<string, number>;
   /** Year until which each movement keeps a low profile here (halves visibility, no preaching). */
   lowProfileUntil: Record<string, number>;
   /** Ruler's favour toward each movement, 0..100 (Patronage). */
@@ -517,6 +519,7 @@ export type SimEventKind =
   | 'household'
   | 'rites'
   | 'alliance'
+  | 'persecution'
   | 'formation'
 
 export interface SimEvent {

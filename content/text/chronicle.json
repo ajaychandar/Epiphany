@@ -643,6 +643,25 @@
   "rites.merged": [
     "{name} is received back. Its people take our name, its elders sit among ours, and its teaching leaves its mark on ours."
   ],
+  "persecution.turns": [
+    "The court of {realm} has begun to fear us. It is not what we have done, but how many we have become.",
+    "In {realm}, the great and the watchful are asking one another what the faith is for."
+  ],
+  "persecution.levy": [
+    "The officers of {realm} came for a levy on the faithful: {coin} coin, taken at the door.",
+    "A new tax on heretics in {realm}: {coin} coin this year."
+  ],
+  "persecution.seized": [
+    "Soldiers of {realm} seized our house in {region}. The doors are nailed shut.",
+    "Our hall in {region}, {realm}, was taken by the crown and given to another use."
+  ],
+  "persecution.edict": [
+    "An edict in {realm} names the leaders of the faith. {who} was taken in the night.",
+    "The court of {realm} has moved against us. {who} is in chains."
+  ],
+  "persecution.eases": [
+    "The court of {realm} has grown quieter about us. The danger has not gone, but it has passed for now."
+  ],
   "alliance.formed": [
     "{a} and {b} have sworn a pact. Their quarrel is set aside; we are the larger quarrel now.",
     "Word comes that {a} and {b} meet in secret and share a table. They will no longer take from each other."

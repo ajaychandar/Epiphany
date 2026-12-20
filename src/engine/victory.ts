@@ -272,6 +272,11 @@ export function dangers(s: GameState): Danger[] {
       detail: bigger ? `${bigger.name} has ${Math.round(ratio * 100)}% of our followers. At more than 100%, we are the lesser church and the chronicle ends.` : 'No breakaway yet. If one grows larger than us, the chronicle ends.',
     },
     {
+      label: 'Persecution: a court set against us',
+      level: Math.max(0, ...s.realms.map((r) => r.wary?.[f.id] ?? 0)) >= 85 ? 'danger' : Math.max(0, ...s.realms.map((r) => r.wary?.[f.id] ?? 0)) >= 60 ? 'watch' : 'safe',
+      detail: 'The larger and louder we grow, the more a court fears us, whatever we do. Past 35 it taxes us, past 60 it seizes our houses, past 85 it moves against our leaders. Ease it with the ruler\'s favour, envoys at court, lying low, or a believer on the throne.',
+    },
+    {
       label: 'Timeout: the years run out',
       level: s.settings.maxYears - (s.year - s.startYear) <= 15 ? 'watch' : 'safe',
       detail: `${Math.max(0, s.settings.maxYears - (s.year - s.startYear))} years remain to reach the aim.`,

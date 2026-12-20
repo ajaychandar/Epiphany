@@ -1341,7 +1341,7 @@ describe('ways to lose', () => {
   it('the danger list tracks every defeat condition', async () => {
     const { dangers } = await import('../src/engine/victory');
     const s = newGame({ seed: 'dangers' });
-    expect(dangers(s)).toHaveLength(5);
+    expect(dangers(s)).toHaveLength(6);
     const f = playerFaith(s);
     for (const n of s.nodes) if (n.members[f.id]) n.members[f.id] = n.members[f.id].map(() => 0);
     expect(dangers(s)[0].level).toBe('danger');
@@ -1494,5 +1494,35 @@ describe('the opening arc', () => {
       for (let i = 0; i < 12 && !s.outcome; i++) playYear(s, autoplay(s));
       for (const [id] of OPENING) expect(s.events?.seen[id], `${seed} ${id}`).toBeDefined();
     }
+  });
+});
+
+describe('escalating persecution', () => {
+  it('a large faith is feared more; favour and a believer on the throne ease it', async () => {
+    const { persecutionStep, wariness, wariWord, waryFlow } = await import('../src/engine/persecution');
+    const s = newGame({ seed: 'wary' });
+    const f = playerFaith(s);
+    const realm = s.realms.find((r) => !r.stub)!;
+    const small = waryFlow(s, f, realm, 0.05);
+    const big = waryFlow(s, f, realm, 0.4);
+    expect(big.up).toBeGreaterThan(small.up * 2);
+    realm.favour[f.id] = 80;
+    expect(waryFlow(s, f, realm, 0.4).down).toBeGreaterThan(big.down);
+    realm.favour[f.id] = 0;
+    // a faith that holds most of a realm is feared in time
+    for (const n of s.nodes) if (s.regions.find((r) => r.id === n.regionId)?.realmId === realm.id) n.members[f.id] = n.personaMix.map(() => 0.6);
+    const ctx = ctxFor(s);
+    for (let i = 0; i < 40; i++) {
+      s.year++;
+      persecutionStep(ctx);
+    }
+    expect(wariness(realm, f.id)).toBeGreaterThan(30);
+    expect(wariWord(0)).toBe('unconcerned');
+    expect(wariWord(90)).toBe('set against us');
+    // a believer on the throne ends it
+    const ruler = s.characters.find((c) => c.id === realm.rulerId);
+    if (ruler) ruler.faithId = f.id;
+    persecutionStep(ctx);
+    expect(wariness(realm, f.id)).toBe(0);
   });
 });

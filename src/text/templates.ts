@@ -32,6 +32,7 @@ function keysFor(ev: SimEvent): string[] {
   if (ev.kind === 'strike') keys.push(`strike.${d.event}`);
   if (ev.kind === 'household') keys.push(`household.${d.event}`);
   if (ev.kind === 'rites') keys.push(`rites.${d.event}`);
+  if (ev.kind === 'persecution') keys.push(`persecution.${d.event}`);
   if (ev.kind === 'alliance') keys.push(`alliance.${d.event}`);
   if (ev.kind === 'wing') keys.push(`wing.${d.event}`);
   if (ev.kind === 'formation') keys.push(`formation.${d.event}`);

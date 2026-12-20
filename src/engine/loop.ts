@@ -10,6 +10,7 @@
 import { revivalStep } from './revival';
 import { ordinationStep } from './ordination';
 import { tractsStep } from './tracts';
+import { persecutionStep } from './persecution';
 import { secularStep } from './secular';
 import { allianceStep } from './alliance';
 import { actorsStep } from './actors';
@@ -116,6 +117,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   actorsStep(ctx);
   secularStep(ctx);
   revivalStep(ctx);
+  persecutionStep(ctx);
   allianceStep(ctx);
   rivalAiStep(ctx);
   foreignMissionsStep(ctx);
