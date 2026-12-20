@@ -36,6 +36,7 @@ import { answerVision } from './visions';
 import { recognise, unify, visitCost } from './variants';
 import { seize, seizeError } from './capture';
 import { makePeace, peaceError } from './kin';
+import { disown, disownError, strike, strikeError, type StrikeAim } from './strike';
 import { smear, smearError, type SmearMode } from './smear';
 import { answerSplit, splitError } from './split';
 import { divineError, proclaimDivine } from './divine';
@@ -64,6 +65,8 @@ export type PlayerAction =
   | { type: 'court'; realmId: string }
   | { type: 'divine'; realmId: string }
   | { type: 'collection' }
+  | { type: 'strike'; aim: StrikeAim; faithId: string; regionId: string }
+  | { type: 'disown' }
   | { type: 'smear'; mode: SmearMode; faithId: string; realmId: string }
   | { type: 'split'; choice: 'stay' | 'follow' }
   | { type: 'restate' }
@@ -82,7 +85,7 @@ export type PlayerAction =
   | { type: 'closeFront'; regionId: string };
 
 export function isFree(a: PlayerAction): boolean {
-  return a.type === 'assign' || a.type === 'vision' || a.type === 'event' || a.type === 'recall' || a.type === 'split' || a.type === 'closeFront';
+  return a.type === 'assign' || a.type === 'vision' || a.type === 'event' || a.type === 'recall' || a.type === 'disown' || a.type === 'split' || a.type === 'closeFront';
 }
 
 /** Why an action can't be taken right now, or null if it can. */
@@ -163,6 +166,10 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       const realm = realmById(s, a.realmId);
       return realm.stub && !s.nodes.some((n) => realmOfNode(s, n) === realm && (n.members[faith.id] ?? []).some((x) => x > 0)) ? 'We have no one in that realm.' : null;
     }
+    case 'strike':
+      return strikeError(s, faith, a.faithId, a.regionId);
+    case 'disown':
+      return disownError(faith);
     case 'smear':
       return smearError(s, a.mode, a.faithId, a.realmId);
     case 'split':
@@ -304,6 +311,12 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
     }
     case 'court':
       return court(ctx, a.realmId);
+    case 'strike':
+      strike(ctx, a.aim, a.faithId, a.regionId);
+      return null;
+    case 'disown':
+      disown(ctx);
+      return null;
     case 'smear':
       smear(ctx, a.mode, a.faithId, a.realmId);
       return null;

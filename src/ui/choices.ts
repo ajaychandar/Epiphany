@@ -8,6 +8,7 @@ import { SPLIT } from '../engine/split';
 import { DIVINE, divineChance, divineError } from '../engine/divine';
 import { COLLECTION, collectionYield, almsCost, courtCost, renewalCost } from '../engine/economy';
 import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
+import { STRIKE, exposureBand, strikeError, strikeOdds, type StrikeAim } from '../engine/strike';
 import { SMEAR, smearError, smearOdds, type SmearMode } from '../engine/smear';
 import { realmFollowersPop } from '../engine/actors';
 import { KIN, disposition, peaceCost } from '../engine/kin';
@@ -22,7 +23,7 @@ import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -52,6 +53,8 @@ const KIND_LABEL: Record<Kind, string> = {
   mission: 'Post a missionary',
   recall: 'Recall a missionary (free)',
   collection: 'Take up a collection',
+  strike: 'Send the hard men against a rival',
+  disown: 'Publicly disown the extremist wing (free)',
   denounce: 'Denounce a rival faith to a ruler',
   slander: 'Spread a slander against a rival faith',
 };
@@ -102,6 +105,12 @@ export function describeAction(s: GameState, a: PlayerAction): string {
     }
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'disown':
+      return 'Publicly condemn the extremist wing';
+    case 'strike': {
+      const t = s.faiths.find((x) => x.id === a.faithId)?.name ?? 'a rival';
+      return a.aim === 'leader' ? `Quietly arrange for the leader of ${t} in ${regionById(s, a.regionId).name} to be dealt with` : `Let the wing loose on ${t} in ${regionById(s, a.regionId).name}`;
+    }
     case 'collection':
       return 'Take up a collection among the members';
     case 'smear': {
@@ -283,6 +292,10 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.notableId ? { type: 'woo', notableId: draft.notableId, offer: (draft.offer || 'title') as Offer } : null;
       case 'collection':
         return { type: 'collection' };
+      case 'disown':
+        return { type: 'disown' };
+      case 'strike':
+        return draft.faithId && draft.strikeRegion ? { type: 'strike', aim: (draft.aim || 'raid') as StrikeAim, faithId: draft.faithId, regionId: draft.strikeRegion } : null;
       case 'denounce':
       case 'slander':
         return draft.faithId && draft.smearRealm ? { type: 'smear', mode: kind, faithId: draft.faithId, realmId: draft.smearRealm } : null;
@@ -419,6 +432,38 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
           `Pass the plate at the gatherings: about ${Math.round(collectionYield(s))} coin now, more with higher fervor and a bigger flock. It costs goodwill (fervor falls a little), and a second collection within ${COLLECTION.cooldown} years yields about a third as much and costs more. Your leader's Charisma decides how well it goes.`,
         ),
       );
+    }
+    if (kind === 'disown') {
+      fields.push(sub('Free. We tell the courts the hardliners act without our leave. It halves the exposure that links their work to us, weakens the wing, and a wing that feels betrayed may split away.'));
+    }
+    if (kind === 'strike') {
+      const rivals = s.faiths.filter((x) => x.kind === 'movement' && !x.isPlayer && followers(s, x.id) >= 1);
+      draft.faithId = rivals.some((x) => x.id === draft.faithId) ? draft.faithId : rivals[0]?.id ?? '';
+      const target = s.faiths.find((x) => x.id === draft.faithId);
+      const places = target ? s.regions.filter((r) => !strikeError(s, faith, target.id, r.id)) : [];
+      draft.strikeRegion = places.some((r) => r.id === draft.strikeRegion) ? draft.strikeRegion : places[0]?.id ?? '';
+      draft.aim ||= 'raid';
+      const lead = charById(s, faith.wing?.leaderId);
+      const exp = exposureBand(faith.wing?.exposure ?? 0);
+      if (!rivals.length) fields.push(sub('No rival faith has followers to strike at.'));
+      else {
+        fields.push(select(rivals.map((x) => ({ value: x.id, label: x.name })), draft.faithId, (v) => ((draft.faithId = v), redraw())));
+        fields.push(select(places.length ? places.map((r) => ({ value: r.id, label: `${r.name}` })) : [{ value: '', label: 'nowhere they can be reached' }], draft.strikeRegion, (v) => (draft.strikeRegion = v)));
+        fields.push(
+          select(
+            (['raid', 'leader'] as const).map((x) => ({ value: x, label: `${x === 'raid' ? 'Break up their gathering' : 'Strike at their leader'} (${Math.round(strikeOdds(s, faith, x).chance * 100)}% to go cleanly)` })),
+            draft.aim,
+            (v) => ((draft.aim = v), redraw()),
+          ),
+        );
+        const err = draft.strikeRegion ? strikeError(s, faith, draft.faithId, draft.strikeRegion) : strikeError(s, faith, draft.faithId, places[0]?.id ?? '');
+        fields.push(
+          sub(
+            `${STRIKE.cost} coin. ${lead ? `${lead.name}, who leads the wing, acts` : 'The wing acts'} without our name on it. A raid thins their congregation and shakes their fervor; a blow at their leader removes them and turns the rival into an enemy for good. Either risks making a martyr, and each adds to a hidden exposure that links the wing's work to us (now: ${exp}). A clumsy attempt costs the wing's man his freedom and us the court's trust. Violence also feeds the wing, strains us and troubles the devout. A cunning go-between keeps the trail short${strikeOdds(s, faith, draft.aim as StrikeAim).go ? `: ${strikeOdds(s, faith, draft.aim as StrikeAim).go!.name}` : ''}.`,
+          ),
+        );
+        if (err) fields.push(sub(err));
+      }
     }
     if (kind === 'denounce' || kind === 'slander') {
       const mode: SmearMode = kind;

@@ -29,6 +29,7 @@ function keysFor(ev: SimEvent): string[] {
   if (ev.kind === 'divine') keys.push(`divine.${d.event}`);
   if (ev.kind === 'split') keys.push(`split.${d.event}`);
   if (ev.kind === 'smear') keys.push(`smear.${d.event}`);
+  if (ev.kind === 'strike') keys.push(`strike.${d.event}`);
   if (ev.kind === 'wing') keys.push(`wing.${d.event}`);
   if (ev.kind === 'formation') keys.push(`formation.${d.event}`);
   if (ev.kind === 'group') keys.push(`group.${d.event}`);

@@ -35,6 +35,7 @@ import { CONTROL_DIMS, loadContent } from '../engine/content';
 import { controlProfile, strainBand } from '../engine/control';
 import { careCost, collection, courtCost, reach, stipends } from '../engine/economy';
 import { appealDelta } from '../engine/personas';
+import { exposureBand } from '../engine/strike';
 import { hasFront } from '../engine/fronts';
 import { seenLoyalty } from '../engine/practices';
 import { rulerView } from '../ai/utility';
@@ -145,7 +146,7 @@ function renderFormations(s: GameState): HTMLElement | null {
       {},
       ...rows.map((r) => h('li', {}, h('strong', {}, r.label), r.state ? ` — ${r.state}${r.leaderId ? ` (under ${charByIdState(s, r.leaderId)?.name ?? 'someone'})` : ''}` : ` — pressure ${Math.round(Math.min(1, r.pressure) * 100)}% of what it takes`)),
       w && w.strength >= 5
-        ? h('li', {}, h('strong', {}, 'Extremist wing'), ` — ${band(w.strength)} (${Math.round(w.strength)}/100)${leader ? `, led by ${leader.name}` : ''}. ${w.strength >= 40 ? 'It is beginning to strike.' : w.strength >= 25 ? 'It is meeting apart.' : ''}`)
+        ? h('li', {}, h('strong', {}, 'Extremist wing'), ` — ${band(w.strength)} (${Math.round(w.strength)}/100)${leader ? `, led by ${leader.name}` : ''}. ${w.strength >= 40 ? 'It is beginning to strike.' : w.strength >= 25 ? 'It is meeting apart.' : ''}${w.exposure ? ` Talk linking its work to us: ${exposureBand(w.exposure)}.` : ''}`)
         : null,
     ),
   );

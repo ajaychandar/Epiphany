@@ -331,7 +331,7 @@ export interface Faith {
   /** Player faith: pressure building toward each formation. */
   pressure?: Record<string, number>;
   /** Player faith: the extremist wing, a visible hardline faction. */
-  wing?: { strength: number; leaderId?: string; dealtYear?: number };
+  wing?: { strength: number; leaderId?: string; dealtYear?: number; /** Hidden: how close the court is to connecting the wing's work to us. */ exposure?: number };
 }
 
 export interface GroupsState {
@@ -483,6 +483,7 @@ export type SimEventKind =
   | 'divine'
   | 'split'
   | 'smear'
+  | 'strike'
   | 'formation'
 
 export interface SimEvent {

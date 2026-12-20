@@ -624,6 +624,41 @@
   "formation.forms": [
     "Something is forming among us: a {formation}, under {who}."
   ],
+  "strike.raid-clean": [
+    "A meeting of {rival} in {region} was broken up in the night. No one saw who, and no one will say.",
+    "Something happened to the {rival} gathering in {region}; the watch of {realm} found nothing and asked little."
+  ],
+  "strike.raid-done": [
+    "Men broke up a gathering of {rival} in {region}. There was blood; the {members} say nothing, and {who} was seen nowhere near.",
+    "The {rival} meeting house in {region} burned. The court of {realm} is asking who profits."
+  ],
+  "strike.raid-caught": [
+    "The raid on {rival} in {region} went wrong: {who}'s men were caught, and the court of {realm} is asking whose they are.",
+    "An attack on {rival} in {region} failed, and the hands behind it are in a cell."
+  ],
+  "strike.leader-clean": [
+    "The leader of {rival} was found dead in {region}, as if by an accident. Their people mourn and look for someone to blame.",
+    "{rival} has lost its leader in {region}, quietly. A new one has taken their place."
+  ],
+  "strike.leader-done": [
+    "The leader of {rival} was killed in {region}. The mark of {who}'s men was not left, but it was guessed.",
+    "{rival} buries its leader, struck down in {region}, and swears to remember."
+  ],
+  "strike.leader-caught": [
+    "The attempt on the leader of {rival} in {region} failed. {who}'s men are taken, and {rival} knows who to suspect.",
+    "A blade meant for the leader of {rival} found no mark in {region}. The wing's man was seized."
+  ],
+  "strike.whispers": [
+    "There is talk in the courts that the hard men among us do someone's bidding.",
+    "People say the {members} have a hand in the trouble that follows {rival}. No one says it aloud."
+  ],
+  "strike.exposed": [
+    "It has come out: the violence against our rivals was done by our own hardliners, with the leadership's blessing. The court of {realm} remembers.",
+    "The wing's work is traced to us. Honest members look away, and {who} knows what we asked of them."
+  ],
+  "strike.disowned": [
+    "We have condemned the hardliners before the courts, and said they act without our leave. They do not forget it."
+  ],
   "smear.denounce-landed": [
     "{who} laid what is known of {rival} before the court of {realm}. The court listened, and the watch took note.",
     "A true account of {rival}'s doings reached the magistrates of {realm}, carried by {who}."

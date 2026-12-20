@@ -1008,3 +1008,79 @@ describe('symbols', () => {
     for (const sh of SHAPES) for (const m of MARKS) expect(symbolSvg({ shape: sh, mark: m }, '#123456', 20)).toMatch(/^<svg/);
   });
 });
+
+describe('striking at a rival through the wing', () => {
+  const setup = () => {
+    const s = newGame({ seed: 'strike' });
+    const f = playerFaith(s);
+    const lead = s.characters.find((c) => c.faithId === f.id && c.status === 'free' && c.id !== f.leaderId)!;
+    f.wing = { strength: 40, leaderId: lead.id };
+    const target = s.faiths.find((x) => x.kind === 'movement' && !x.isPlayer)!;
+    const node = s.nodes.find((n) => n.members[target.id])!;
+    node.members[target.id] = node.members[target.id].map(() => 0.3);
+    node.fervor[target.id] = 50;
+    s.coin = 100;
+    return { s, f, target, node, region: s.regions.find((r) => r.id === node.regionId)! };
+  };
+
+  it('needs a wing, a target with people there, and coin', async () => {
+    const { strikeError } = await import('../src/engine/strike');
+    const { s, f, target, region } = setup();
+    expect(strikeError(s, f, target.id, region.id)).toBeNull();
+    f.wing!.strength = 5;
+    expect(strikeError(s, f, target.id, region.id)).toMatch(/wing/);
+  });
+
+  it('a raid thins the rival and adds hidden exposure; a clumsy one is caught', async () => {
+    const { strike } = await import('../src/engine/strike');
+    const { s, target, node, region } = setup();
+    let hit = false;
+    let caught = false;
+    for (let i = 0; i < 60 && !(hit && caught); i++) {
+      const sc = structuredClone(s);
+      const ctx = ctxFor(sc);
+      ctx.rng = Rng.derive('strike', `r${i}`);
+      const before = nodeFollowers(sc.nodes.find((n) => n.id === node.id)!, target.id);
+      strike(ctx, 'raid', target.id, region.id);
+      const ev = sc.log.filter((e) => e.kind === 'strike').at(-1)!.data.event as string;
+      expect(playerFaith(sc).wing!.exposure).toBeGreaterThan(0);
+      if (ev !== 'raid-caught') {
+        hit = true;
+        expect(nodeFollowers(sc.nodes.find((n) => n.id === node.id)!, target.id)).toBeLessThan(before);
+      } else caught = true;
+    }
+    expect(hit && caught).toBe(true);
+  });
+
+  it('striking at a leader kills them and the rival names another; exposure eventually breaks', async () => {
+    const { strike, strikeStep } = await import('../src/engine/strike');
+    const { s, f, target, region } = setup();
+    expect(f.wing).toBeDefined();
+    const old = target.leaderId;
+    for (let i = 0; i < 60; i++) {
+      const sc = structuredClone(s);
+      const ctx = ctxFor(sc);
+      ctx.rng = Rng.derive('strike', `l${i}`);
+      strike(ctx, 'leader', target.id, region.id);
+      const tf = sc.faiths.find((x) => x.id === target.id)!;
+      if (tf.leaderId !== old) {
+        expect(charById(sc, old)!.status).toBe('dead');
+        expect(charById(sc, tf.leaderId)!.faithId).toBe(target.id);
+        break;
+      }
+    }
+    f.wing!.exposure = 90;
+    const ctx = ctxFor(s);
+    for (let y = 0; y < 8 && !s.log.some((e) => e.kind === 'strike' && e.data.event === 'exposed'); y++) strikeStep(ctx);
+    expect(s.log.some((e) => e.kind === 'strike' && e.data.event === 'exposed')).toBe(true);
+    expect(f.wing!.exposure).toBeLessThan(60);
+  });
+
+  it('disowning the wing halves exposure', async () => {
+    const { disown } = await import('../src/engine/strike');
+    const { s, f } = setup();
+    f.wing!.exposure = 40;
+    disown(ctxFor(s));
+    expect(f.wing!.exposure).toBe(20);
+  });
+});
