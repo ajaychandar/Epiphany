@@ -1,5 +1,6 @@
 import { CEREMONIES, CEREMONY_LABEL, DECREES, DECREE_LABEL, DEGREES, LEVEL_LABEL, decreeOn, feeOf, riteCounts } from '../engine/rites';
-import { belongingOf, spouseNote } from '../engine/households';
+import { type Ltv, characterLtv, householdLtv, ltvText, nodeLtv, round } from '../engine/ltv';
+import { belongingOf, families, spouseNote } from '../engine/households';
 // The Ledger: Faith, People, Realms tabs.
 
 import { connectorScore } from '../engine/network';
@@ -471,6 +472,7 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
       h('td', {}, isOurs ? ['member', 'circle', 'inner', 'leader'][c.rank] : ''),
       h('td', {}, isOurs && c.id !== f.leaderId ? `${loyaltyWord(seenLoyalty(s, c))} (${Math.round(seenLoyalty(s, c))})` : ''),
       h('td', { class: 'statline', title: STATS.map((k) => `${statLabel(k)} ${c.stats[k]}`).join(', ') }, strengths(c)),
+      h('td', { class: 'sub worth' }, ...(isOurs ? worthCell(characterLtv(s, c)) : [])),
       h('td', { class: 'sub' }, `${c.motives.join(', ')}${traitsRead(c)}${c.evidence ? `; suspicion ${Math.round(c.evidence)}` : ''}`),
     );
   });
@@ -480,8 +482,9 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
     h(
       'div',
       { class: 'table-wrap' },
-      h('table', { class: 'people' }, h('tr', {}, th('name', 'Name'), th('role', 'Role'), th('rank', 'Rank'), th('loyalty', 'Loyalty'), th('cha', 'Stats'), h('th', {}, 'Motives & read')), ...rows),
+      h('table', { class: 'people' }, h('tr', {}, th('name', 'Name'), th('role', 'Role'), th('rank', 'Rank'), th('loyalty', 'Loyalty'), th('cha', 'Stats'), h('th', { title: 'Lifetime value: what they will bring the faith over the years they have left, counted three ways' }, 'Worth'), h('th', {}, 'Motives & read')), ...rows),
     ),
+    householdsTable(s),
   );
 }
 
@@ -576,6 +579,7 @@ function townDetails(s: GameState, regionId: string, f: Faith): HTMLElement {
       h('div', { class: 'sub' }, `Classes: ${classes}`),
       h('div', { class: 'sub' }, `Mostly: ${personas}`),
       h('div', { class: 'sub' }, `Faiths: ${faiths}`),
+      h('div', { class: 'sub' }, `Worth over the years ahead: ${ltvText(nodeLtv(s, n))}`),
       h('div', { class: 'sub' }, `Drawn to us: ${drawn.join(', ') || 'no one much'}${wary.length ? ` · wary: ${wary.join(', ')}` : ''}`),
       people.length
         ? h('div', { class: 'sub' }, 'Known here: ', ...people.map((c, i) => h('span', {}, i ? ', ' : '', h('strong', {}, c.name), ` (${c.title || c.occupation}${c.faithId === f.id ? ', ours' : c.faithId ? `, ${s.faiths.find((x) => x.id === c.faithId)?.name ?? ''}` : ''}${c.status === 'imprisoned' ? ', in prison' : ''})`)))
@@ -672,5 +676,35 @@ function renderRites(s: GameState): HTMLElement {
     ),
     h('p', { class: 'note' }, on.length ? `Decrees in force: ${on.map((d) => DECREE_LABEL[d][0].toLowerCase()).join('; ')}.` : 'No household decrees in force.'),
     h('p', { class: 'note' }, `Last year: ${Math.round((last.rites ?? 0) * 10) / 10} coin from rites and ${Math.round((last.degrees ?? 0) * 10) / 10} from degrees.`),
+  );
+}
+
+const worthCell = (v: Ltv): HTMLElement[] => [
+  h('div', { title: 'Coin they will bring: giving, rites, any income of a role' }, `coin ${round(v.economic).toLocaleString()}`),
+  h('div', { title: 'Devotion they will carry and the example they set, counted in devotion-years' }, `devotion ${round(v.spiritual).toLocaleString()}`),
+  h('div', { title: 'People they will win over through their ties and their role' }, `won ${round(v.expansionary).toLocaleString()}`),
+];
+
+/** Married couples among the faithful, with what each household is worth. */
+function householdsTable(s: GameState): HTMLElement | null {
+  const f = playerFaith(s);
+  const rows = families(s)
+    .map((fam) => ({ fam, a: charByIdState(s, fam.a), b: charByIdState(s, fam.b) }))
+    .filter(({ a, b }) => (a && a.faithId === f.id && a.status !== 'dead' && a.status !== 'departed') || (b && b.faithId === f.id && b.status !== 'dead' && b.status !== 'departed'))
+    .map((r) => ({ ...r, v: householdLtv(s, r.fam) }))
+    .sort((p, q) => q.v.economic + q.v.spiritual + q.v.expansionary - (p.v.economic + p.v.spiritual + p.v.expansionary));
+  if (!rows.length) return h('div', {}, h('h3', {}, 'Households'), h('p', { class: 'note' }, 'No married couples among the faithful yet.'));
+  return h(
+    'div',
+    {},
+    h('h3', {}, 'Households'),
+    sub('Lifetime value is what a person or household will bring the faith over the years they have left: coin (their giving, the rites they pay for, any role), devotion (the conviction and example they carry) and people won over (their ties and their role). A household counts its children, and the children still to come.'),
+    h(
+      'table',
+      {},
+      ...rows.slice(0, 40).map(({ fam, a, b, v }) =>
+        h('tr', {}, h('td', {}, h('strong', {}, `${a?.name ?? '?'} and ${b?.name ?? '?'}`), h('div', { class: 'sub' }, `${fam.kids.length + (fam.grown?.length ?? 0)} child${fam.kids.length + (fam.grown?.length ?? 0) === 1 ? '' : 'ren'}; married year ${fam.since}${b && b.faithId !== f.id ? '; one spouse not of the faith' : ''}`)), h('td', { class: 'sub worth' }, ...worthCell(v))),
+      ),
+    ),
   );
 }

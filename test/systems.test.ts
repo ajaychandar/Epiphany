@@ -1173,3 +1173,36 @@ describe('rites, decrees and degrees', () => {
     expect(degreeGross(s, f)).toBeLessThan(one * 2);
   });
 });
+
+describe('lifetime value', () => {
+  it('counts economic, spiritual and expansionary value over the years left, and more for the young and devout', async () => {
+    const { characterLtv, yearsAhead, nodeLtv, regionLtv, householdLtv } = await import('../src/engine/ltv');
+    expect(yearsAhead(20, 14)).toBeGreaterThan(yearsAhead(70, 14));
+    const s = newGame({ seed: 'ltv' });
+    const f = playerFaith(s);
+    const c = s.characters.find((x) => x.faithId === f.id && x.status === 'free' && x.id !== f.leaderId)!;
+    const base = characterLtv(s, c);
+    expect(base.spiritual).toBeGreaterThan(0);
+    expect(base.expansionary).toBeGreaterThan(0);
+    c.stats.dev = 18;
+    c.age = 20;
+    expect(characterLtv(s, c).spiritual).toBeGreaterThan(base.spiritual * 0.99);
+    c.age = 75;
+    expect(characterLtv(s, c).spiritual).toBeLessThan(characterLtv(s, { ...c, age: 20 }).spiritual);
+    c.role = 'recruiter';
+    c.age = 30;
+    const rec = characterLtv(s, c).expansionary;
+    c.role = null;
+    expect(characterLtv(s, c).expansionary).toBeLessThan(rec);
+    c.status = 'dead';
+    expect(characterLtv(s, c)).toEqual({ economic: 0, spiritual: 0, expansionary: 0, years: 0 });
+    const region = s.regions.find((r) => s.nodes.some((n) => n.regionId === r.id && (n.members[f.id] ?? []).some((x) => x > 0)))!;
+    const total = regionLtv(s, region);
+    expect(total.economic + total.spiritual).toBeGreaterThan(0);
+    const node = s.nodes.find((n) => n.regionId === region.id && (n.members[f.id] ?? []).some((x) => x > 0))!;
+    expect(nodeLtv(s, node).spiritual).toBeGreaterThan(0);
+    const a = s.characters.find((x) => x.faithId === f.id && x.status === 'free' && x.id !== c.id)!;
+    const fam = { a: a.id, b: a.id, since: s.year, kids: [s.year - 3], grown: [] as number[] };
+    expect(householdLtv(s, fam).economic).toBeGreaterThan(0);
+  });
+});
