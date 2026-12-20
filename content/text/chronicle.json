@@ -624,6 +624,13 @@
   "formation.forms": [
     "Something is forming among us: a {formation}, under {who}."
   ],
+  "alliance.formed": [
+    "{a} and {b} have sworn a pact. Their quarrel is set aside; we are the larger quarrel now.",
+    "Word comes that {a} and {b} meet in secret and share a table. They will no longer take from each other."
+  ],
+  "alliance.ended": [
+    "The pact between {a} and {b} has run its course. Old rivalries return."
+  ],
   "rites.reorient": [
     "The leadership has changed the faith's aim: no longer {from}, but {to}. Some of the faithful needed convincing.",
     "A new direction: {to}, in place of {from}. The old plans are put away."

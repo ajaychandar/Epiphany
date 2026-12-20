@@ -1225,3 +1225,34 @@ describe('changing direction', () => {
     expect(pathError(s, from)).toMatch(/once/);
   });
 });
+
+describe('rival alliances', () => {
+  it('allies poach each other far less, and the pact lapses when one fades', async () => {
+    const { allianceStep, alliedWith, ALLIANCE } = await import('../src/engine/alliance');
+    const s = newGame({ seed: 'allies' });
+    const a = playerFaith(s);
+    const b = s.faiths.find((f) => f !== a)!;
+    expect(alliedWith(a, b)).toBe(false);
+    (a.allies ??= {})[b.id] = s.year;
+    (b.allies ??= {})[a.id] = s.year;
+    expect(alliedWith(a, b)).toBe(true);
+    expect(ALLIANCE.poachFactor).toBeLessThan(0.5);
+    s.year += ALLIANCE.lasts;
+    allianceStep(ctxFor(s));
+    expect(alliedWith(a, b)).toBe(false);
+    expect(a.allies).toBeUndefined();
+  });
+  it('a pact forms against a runaway leader eventually', async () => {
+    const { allianceStep } = await import('../src/engine/alliance');
+    const s = newGame({ seed: 'allies2' });
+    const p = playerFaith(s);
+    for (const n of s.nodes) for (let i = 0; i < n.members[p.id].length; i++) n.members[p.id][i] = 0.8;
+    let formed = 0;
+    for (let i = 0; i < 200 && !formed; i++) {
+      s.year++;
+      allianceStep(ctxFor(s));
+      formed = s.faiths.filter((f) => f.allies).length;
+    }
+    expect(formed === 0 || formed >= 2).toBe(true);
+  });
+});

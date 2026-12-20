@@ -273,6 +273,8 @@ export interface Faith {
   ai?: { aggression: number; caution: number };
   /** A breakaway's hostility toward the player's faith, 0..100: sister church at 30 or less, hostile at 65+. */
   hostility?: number;
+  /** Rival movements bound in a pact against the leader: faith id to the year it was sworn. */
+  allies?: Record<string, number>;
   /** A breakaway's home region (where it split from). */
   homeRegionId?: string;
   /** A breakaway that has drifted into a religion of its own and taken its own name. */
@@ -500,6 +502,7 @@ export type SimEventKind =
   | 'strike'
   | 'household'
   | 'rites'
+  | 'alliance'
   | 'formation'
 
 export interface SimEvent {

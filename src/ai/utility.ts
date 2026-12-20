@@ -121,6 +121,13 @@ function chooseMove(ctx: Ctx, faith: Faith): Move | null {
   // Kin faiths: a sister church does not poach from or court its parent; a hostile one turns on it.
   const disp = faith.parentId === pid ? disposition(faith) : 'rival';
   if (disp === 'sister') for (const o of options) if (o.move.kind === 'poach' || o.move.kind === 'court') o.u -= 9;
+  if (disp === 'rival' && faith.allies) {
+    // Allies of a rival pact turn on the leader together.
+    const shared = s.realms
+      .filter((r) => s.nodes.some((n) => realmOfNode(s, n) === r && nodeShare(n, faith.id) > 0.005 && nodeShare(n, pid) > 0.005))
+      .sort((a, b) => (a.heat[pid] ?? 0) - (b.heat[pid] ?? 0))[0];
+    if (shared && (shared.heat[pid] ?? 0) < 90) options.push({ move: { kind: 'denounce', realmId: shared.id }, u: 0.4 + ai.aggression });
+  }
   if (disp === 'hostile') {
     const h = faith.hostility ?? KIN.hostileAt;
     // Denounce us where both faiths live and the authorities can still be stirred.

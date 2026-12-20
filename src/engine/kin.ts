@@ -9,6 +9,7 @@
 // Given decades, any breakaway drifts toward what its own people want and stops
 // being a branch at all: it takes its own name, an independent religion.
 
+import { ALLIANCE } from './alliance';
 import { martyr } from './actors';
 import type { Content } from './content';
 import type { Ctx } from './ctx';
@@ -168,7 +169,7 @@ export function denounce(ctx: Ctx, kin: Faith, realmId: string) {
   const { s } = ctx;
   const p = playerFaith(s);
   const realm = s.realms.find((r) => r.id === realmId)!;
-  const k = 1 + (kin.hostility ?? 50) / 100;
+  const k = (1 + (kin.hostility ?? 50) / 100) * (kin.allies ? ALLIANCE.denounceBoost : 1);
   realm.heat[p.id] = clamp((realm.heat[p.id] ?? 0) + 6 * k, 0, 100);
   const rel = realm.relations[p.id];
   if (rel) rel.trust = clamp(rel.trust - 4, -50, 60);

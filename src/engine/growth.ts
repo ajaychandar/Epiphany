@@ -4,6 +4,7 @@
 // steep sigmoid, so one contact is rarely enough. Appeal against the local
 // church decides how many of those who listen actually join, and who leaves.
 
+import { ALLIANCE, alliedWith } from './alliance';
 import type { Ctx } from './ctx';
 import { connectorScore, neighbours } from './network';
 import { appealDelta, appealVector } from './personas';
@@ -206,7 +207,7 @@ export function poachStep(ctx: Ctx) {
         const commit = (1 - (node.fervor[a.id] ?? 0) / 100) * (1 - controlProfile(s, content, a).exitCost);
         for (let i = 0; i < ma.length; i++) {
           const pull = sigmoid(2 * (appeal.get(b.id)![i] - appeal.get(a.id)![i]));
-          const x = GROWTH.poachRate * ma[i] * exp.get(b.id)! * pull * commit;
+          const x = GROWTH.poachRate * ma[i] * exp.get(b.id)! * pull * commit * (alliedWith(a, b) ? ALLIANCE.poachFactor : 1);
           if (x > 0) flows.push({ from: a.id, to: b.id, i, x });
         }
       }
