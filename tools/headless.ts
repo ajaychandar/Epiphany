@@ -192,6 +192,8 @@ function runOne(seed: string, i: number): RunReport {
       ...Object.fromEntries(['sister', 'rival', 'hostile'].map((k) => [`split-${k}`, s.log.filter((e) => e.kind === 'variant' && e.data.event === `split-${k}`).length])),
       ...Object.fromEntries(['denounce', 'claim', 'zealots', 'sours', 'warms', 'independent'].map((k) => [k, s.log.filter((e) => e.kind === 'rival' && e.data.move === k).length])),
       peace: s.log.filter((e) => e.kind === 'action' && e.data.action === 'peace').length,
+      frontsFounded: s.log.filter((e) => e.kind === 'front' && e.data.event === 'founded').length,
+      frontsExposed: s.log.filter((e) => e.kind === 'front' && e.data.event === 'exposed').length,
       hostileAtEnd: s.faiths.filter((f) => f.parentId === s.playerFaithId && followers(s, f.id) >= 1 && (f.hostility ?? 45) >= 65).length,
       sisterAtEnd: s.faiths.filter((f) => f.parentId === s.playerFaithId && followers(s, f.id) >= 1 && (f.hostility ?? 45) <= 30).length,
     },
@@ -282,6 +284,7 @@ console.log('  axis moved furthest: ' + tally(reports.map((r) => r.topShift)).sl
   const k = (key: string, rs = reports) => mean(rs.map((r) => r.kin[key] ?? 0)).toFixed(2);
   console.log(`Kin faiths: regional splits as sister ${k('split-sister')}, rival ${k('split-rival')}, hostile ${k('split-hostile')} per run; at the end sister ${k('sisterAtEnd')}, hostile ${k('hostileAtEnd')}`);
   console.log(`  hostile moves per run: denounce ${k('denounce')}, claim ${k('claim')}, zealots ${k('zealots')} | soured ${k('sours')}, warmed ${k('warms')}, peace missions ${k('peace')} | became independent religions ${k('independent')}`);
+  for (const st of STYLES) { const rs = reports.filter((r) => r.control === st); if (rs.length) console.log(`  ${st.padEnd(8)} fronts founded ${k('frontsFounded', rs)}, exposed ${k('frontsExposed', rs)}`); }
   for (const st of STYLES) { const rs = reports.filter((r) => r.control === st); if (rs.length) console.log(`  ${st.padEnd(8)} splits sister/rival/hostile ${k('split-sister', rs)}/${k('split-rival', rs)}/${k('split-hostile', rs)}, denounce ${k('denounce', rs)}, zealots ${k('zealots', rs)}, peace ${k('peace', rs)}`); }
 }
 console.log(`Regional variants: formed ${mean(reports.map((r) => r.variantsFormed)).toFixed(2)}/run, regional schisms ${mean(reports.map((r) => r.variantSchisms)).toFixed(2)}/run (in ${pct(reports.filter((r) => r.variantSchisms > 0).length / RUNS)} of runs); visits ${mean(reports.map((r) => r.visits)).toFixed(2)}, recognitions ${mean(reports.map((r) => r.recognitions)).toFixed(2)}`);

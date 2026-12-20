@@ -23,6 +23,10 @@ Playtest build: every push to the development branch is built by `.github/workfl
 
 At founding you can name the faith and its members, or press **Suggest a name**. **Names of people and places** gives the world one of six sets of names: invented (the original Vael Basin), South Asia, East Asia, North America, South America or Europe. Each realm takes a different regional style within the set (for example Hindustani, Tamil, Bengali, Punjabi and Marathi). Realms, regions, towns, characters and their titles are all renamed from the seed, so the same seed and set always give the same names. Characters keep their gender, and descriptive places such as "the Docks" keep their names. The lists live in `content/cultures.json`.
 
+## Reading the world
+
+In the Realms tab, each region opens into **Towns and people**: each town's size, classes, what kinds of people mostly live there, faith shares, hunger and fear, who would be drawn to the faith and who is wary, and the named people who live there. When a ruler is uneasy, **What you can do about this court** lists the responses that address what is actually worrying it.
+
 ## Economy
 
 `src/engine/economy.ts`. Members give by their means, the faith's strictness and their fervor, but the treasury only collects from as many followers as organisers and institutions can reach; past that, growth brings in less and less. A bigger faith costs more to keep (care of the flock per 1,000 followers, stipends for people in roles; unpaid, fervor and goodwill suffer). Alms scale with the region, retreats with the flock, gifts at court with the favour already won. Hoards above 200 coin leak, and rulers levy a rich faith harder. "Give everything" multiplies tithes. Every coin change goes through `coinFlow`, and the Faith tab shows last year's accounts.
@@ -39,6 +43,8 @@ High control is a strategy, not only a trap. Outsiders react to what is *known* 
 - **Dominance:** a region is held with a majority, or with a disciplined bloc of at least 30% whose share × cohesion passes 50%.
 - **Becoming the custom:** a disciplined bloc tips a town as if it were that much larger.
 - **Succession:** fewer close rivals contest, and the movement falls in line behind an anointed heir. An unplanned death is still a crisis.
+
+**Front organisations.** "Found a front organisation" sets up a charity, study circle or business that recruits for the faith under another name. It costs coin to found, scaled to the region's size, plus yearly upkeep; at most 4 can run at once. Each front adds steady recruiting and charity in its region. People there meet the friendly front, not the group, so control and notoriety put off only half as many. Each year a front may be exposed as deceptive recruitment, which is likelier with notoriety and Heat above 50 and rarer under a secretive doctrine. Exposure closes it and adds notoriety and Heat. An open faith has little to hide, so fronts do most for a controlling one, and they give the coin from "give everything" somewhere to go. Model: `src/engine/fronts.ts`.
 
 ## Doctrine drift
 

@@ -557,3 +557,30 @@ describe('kin faiths', () => {
     expect(kin.name).not.toBe(old);
   });
 });
+
+describe('front organisations', () => {
+  it('cost coin, add recruiting in their region, hide some of the control penalty, and pay upkeep', async () => {
+    const { foundFront, frontsStep, frontError, frontCost, FRONTS } = await import('../src/engine/fronts');
+    const { appealVector } = await import('../src/engine/personas');
+    const s = newGame({ seed: 'front' });
+    const f = playerFaith(s);
+    f.practices = ['initiation', 'confession', 'giveAll', 'leaderWord'];
+    f.notoriety = 0;
+    const region = s.regions.find((r) => r.id === 'hollin')!;
+    const node = s.nodes.find((n) => n.id === region.nodeIds[0])!;
+    const before = appealVector(s, loadContent(), node, f);
+    s.coin = 0;
+    expect(frontError(s, 'hollin')).not.toBeNull();
+    s.coin = 500;
+    foundFront(ctxFor(s), 'hollin');
+    expect(s.coin).toBe(500 - frontCost(s, 'hollin'));
+    const after = appealVector(s, loadContent(), node, f);
+    expect(after.reduce((a, b) => a + b, 0)).toBeGreaterThan(before.reduce((a, b) => a + b, 0));
+    const coin = s.coin;
+    frontsStep(ctxFor(s));
+    if (f.fronts?.hollin !== undefined) {
+      expect(s.coin).toBeLessThan(coin);
+      expect(node.preach[f.id]).toBeGreaterThanOrEqual(FRONTS.preach);
+    } else expect(s.log.some((e) => e.kind === 'front' && e.data.event === 'exposed')).toBe(true);
+  });
+});

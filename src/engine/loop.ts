@@ -26,6 +26,7 @@ import { visionsStep } from './visions';
 import { variantsStep } from './variants';
 import { captureStep } from './capture';
 import { kinStep } from './kin';
+import { frontsStep } from './fronts';
 import { Rng } from './rng';
 import {
   charById,
@@ -78,7 +79,8 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
     }
     resolveAction(ctx, a);
   }
-  // 4. Spread.
+  // 4. Spread (fronts add their recruiting first).
+  frontsStep(ctx);
   spreadStep(ctx);
   // 5. Morph: members pull the doctrine; institutions pull toward hierarchy (below).
   doctrineStep(ctx);

@@ -96,3 +96,7 @@ footer { margin-top: 2rem; font-family: var(--sans); font-size: 13px; color: var
 
 .bar { display: inline-block; width: 6em; height: 0.6em; background: rgba(0, 0, 0, 0.08); border-radius: 3px; vertical-align: middle; }
 .bar > span { display: block; height: 100%; background: var(--faith, #8a3324); border-radius: 3px; }
+details.towns, details.advice { margin-top: 4px; }
+details.towns summary, details.advice summary { cursor: pointer; color: var(--faith); font-size: 13px; }
+.town { margin: 6px 0 8px; padding-left: 8px; border-left: 2px solid rgba(0,0,0,0.12); }
+details.advice ul { margin: 4px 0 8px 18px; padding: 0; font-size: 13px; }

@@ -17,6 +17,7 @@ import { towardFounding } from '../engine/visions';
 import { variantRows, visitCost } from '../engine/variants';
 import { CAPTURE, believerRules, gripTarget } from '../engine/capture';
 import { disposition, peaceCost, peaceError } from '../engine/kin';
+import { frontCost, frontError, frontUpkeep } from '../engine/fronts';
 import { Rng } from '../engine/rng';
 import {
   activeMembers,
@@ -195,6 +196,15 @@ export function autoplay(s: GameState, style: AutoplayStyle = { boldness: 0.5 })
       if (cstyle === 'open' && s.settings.victory !== 'fidelity') options.push({ a: { type: 'recognise', regionId: r.regionId }, score: 1.5 + r.tension / 60 + rng.next() });
       else if (s.coin >= visitCost(s, r.regionId) + reserve) options.push({ a: { type: 'unify', regionId: r.regionId }, score: 1.4 + r.tension / 50 + rng.next() });
     }
+  // Fronts: a flush leadership funds fronts where they would recruit most (controlling faiths have most to hide).
+  if (s.coin > reserve + 80) {
+    const near = new Set<string>();
+    for (const r of s.regions) if (regionFollowers(s, r.id, faith.id) >= 1) [r.id, ...r.trade].forEach((x) => near.add(x));
+    const target = s.regions
+      .filter((r) => near.has(r.id) && !frontError(s, r.id) && s.coin >= frontCost(s, r.id) + reserve + frontUpkeep(s, r.id) * 5)
+      .sort((a, b) => regionFollowers(s, b.id, faith.id) - regionFollowers(s, a.id, faith.id))[0];
+    if (target) options.push({ a: { type: 'front', regionId: target.id }, score: 1.8 + (cstyle === 'high' ? 0.6 : 0) + rng.next() });
+  }
   // Kin: open and moderate leaderships make peace with a hostile breakaway. A high-control one shuns apostates.
   if (cstyle !== 'high')
     for (const kin of s.faiths)

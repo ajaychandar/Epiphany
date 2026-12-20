@@ -34,6 +34,7 @@ function keysFor(ev: SimEvent): string[] {
   if (ev.kind === 'drift') keys.push(`drift.${d.event}`);
   if (ev.kind === 'vision') keys.push(`vision.${d.event}`);
   if (ev.kind === 'variant') keys.push(`variant.${d.event}`);
+  if (ev.kind === 'front') keys.push(`front.${d.event}`);
   if (ev.kind === 'capture') keys.push(`capture.${d.event}.${d.band}`, `capture.${d.event}`);
   if (ev.kind === 'favour' && d.level === 95) keys.push('favour.courtship');
   if (ev.kind === 'action') {

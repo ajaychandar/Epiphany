@@ -7,12 +7,13 @@ import { loadContent } from '../engine/content';
 import { almsCost, courtCost, renewalCost } from '../engine/economy';
 import { CAPTURE, believerRules, claimant, seizeCost } from '../engine/capture';
 import { KIN, disposition, peaceCost } from '../engine/kin';
+import { FRONTS, frontCost, frontUpkeep, hasFront } from '../engine/fronts';
 import { councilCost } from '../engine/doctrine';
 import { VISIONS, towardFounding } from '../engine/visions';
 import { variantName, variantRows, visitCost } from '../engine/variants';
 import { h, select } from './dom';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -34,6 +35,8 @@ const KIND_LABEL: Record<Kind, string> = {
   recognise: 'Recognise a regional variant',
   seize: 'Seize the throne',
   peace: 'Make peace with a breakaway',
+  front: 'Found a front organisation',
+  closeFront: 'Close a front (free)',
 };
 
 export function describeAction(s: GameState, a: PlayerAction): string {
@@ -77,6 +80,10 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `Recognise ${variantName(s, playerFaith(s), a.regionId)}`;
     case 'vision':
       return a.response === 'endorse' ? 'Endorse the vision' : a.response === 'optional' ? 'Make the vision optional' : 'Suppress the vision';
+    case 'front':
+      return `Found a front in ${regionById(s, a.regionId).name}`;
+    case 'closeFront':
+      return `Close our front in ${regionById(s, a.regionId).name}`;
     case 'peace':
       return `A delegation to make peace with ${s.faiths.find((x) => x.id === a.faithId)?.name ?? 'the breakaway'}`;
     case 'seize':
@@ -167,6 +174,10 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         return draft.realmId ? { type: 'court', realmId: draft.realmId } : null;
       case 'seize':
         return draft.realmId ? { type: 'seize', realmId: draft.realmId } : null;
+      case 'front':
+        return draft.frontRegion ? { type: 'front', regionId: draft.frontRegion } : null;
+      case 'closeFront':
+        return draft.frontRegion ? { type: 'closeFront', regionId: draft.frontRegion } : null;
       case 'peace':
         return draft.faithId ? { type: 'peace', faithId: draft.faithId } : null;
     }
@@ -256,6 +267,21 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
     if (kind === 'court') {
       draft.realmId ??= s.realms[0].id;
       fields.push(select(s.realms.map((r) => ({ value: r.id, label: `${r.name} (favour ${Math.round(r.favour[faith.id] ?? 0)}; ${courtCost(s, r.id)} coin)` })), draft.realmId, (v) => (draft.realmId = v)));
+    }
+    if (kind === 'front') {
+      const near = new Set<string>();
+      for (const r of s.regions) if (regionFollowers(s, r.id, faith.id) >= 1) [r.id, ...r.trade].forEach((x) => near.add(x));
+      const rows = s.regions.filter((r) => near.has(r.id) && !hasFront(faith, r.id));
+      draft.frontRegion ??= rows[0]?.id ?? '';
+      fields.push(
+        select(rows.map((r) => ({ value: r.id, label: `${r.name} (${frontCost(s, r.id)} coin, then ${frontUpkeep(s, r.id)} a year)` })), draft.frontRegion, (v) => (draft.frontRegion = v)),
+        h('div', { class: 'sub' }, `A charity, study circle or business that recruits for us under another name. It adds steady recruiting and charity in its region, and people there meet the friendly front, not the group, so our control and notoriety put off only half as many. Each year it may be exposed as deceptive recruitment: closed, with notoriety and Heat. At most ${FRONTS.max}.`),
+      );
+    }
+    if (kind === 'closeFront') {
+      const rows = s.regions.filter((r) => hasFront(faith, r.id));
+      draft.frontRegion ??= rows[0]?.id ?? '';
+      fields.push(rows.length ? select(rows.map((r) => ({ value: r.id, label: `${r.name} (${faith.frontKinds?.[r.id] ?? 'a front'}; ${frontUpkeep(s, r.id)} a year)` })), draft.frontRegion, (v) => (draft.frontRegion = v)) : h('div', { class: 'sub' }, 'We run no fronts.'));
     }
     if (kind === 'peace') {
       const kin = s.faiths.filter((x) => x.kind === 'movement' && x.parentId === faith.id && followers(s, x.id) >= 1 && (x.hostility ?? KIN.defaultStart) > KIN.sisterAt);

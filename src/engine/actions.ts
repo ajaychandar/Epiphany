@@ -33,6 +33,7 @@ import { answerVision } from './visions';
 import { recognise, unify, visitCost } from './variants';
 import { seize, seizeError } from './capture';
 import { makePeace, peaceError } from './kin';
+import { closeFront, foundFront, frontError, hasFront } from './fronts';
 
 export const ACTIONS_PER_YEAR = 2;
 export { COIN_GIFT, PROTECTION_COST } from './economy';
@@ -61,10 +62,12 @@ export type PlayerAction =
   | { type: 'unify'; regionId: string }
   | { type: 'recognise'; regionId: string }
   | { type: 'seize'; realmId: string }
-  | { type: 'peace'; faithId: string };
+  | { type: 'peace'; faithId: string }
+  | { type: 'front'; regionId: string }
+  | { type: 'closeFront'; regionId: string };
 
 export function isFree(a: PlayerAction): boolean {
-  return a.type === 'assign' || a.type === 'vision';
+  return a.type === 'assign' || a.type === 'vision' || a.type === 'closeFront';
 }
 
 /** Why an action can't be taken right now, or null if it can. */
@@ -117,6 +120,10 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return seizeError(s, a.realmId);
     case 'peace':
       return peaceError(s, a.faithId);
+    case 'front':
+      return frontError(s, a.regionId);
+    case 'closeFront':
+      return hasFront(faith, a.regionId) ? null : 'We run no front there.';
     case 'recognise':
       if (!faith.local?.[a.regionId]) return 'The faith has no local version there.';
       return faith.recognised?.includes(a.regionId) ? 'Already recognised.' : null;
@@ -279,6 +286,12 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       return seize(ctx, a.realmId);
     case 'peace':
       return makePeace(ctx, a.faithId);
+    case 'front':
+      foundFront(ctx, a.regionId);
+      return null;
+    case 'closeFront':
+      closeFront(ctx, a.regionId);
+      return null;
   }
 }
 

@@ -3,8 +3,13 @@
 import { traitHint } from '../engine/characters';
 import {
   AXES,
+  CLASSES,
+  PERSONAS,
   type Axis,
+  type Faith,
   ROLES,
+  nodeShare,
+  realmOfNode,
   drift,
   fervor,
   followers,
@@ -21,7 +26,9 @@ import { holdingPower, memberWish, strongestPulls } from '../engine/doctrine';
 import { VARIANTS, variantRows } from '../engine/variants';
 import { CONTROL_DIMS, loadContent } from '../engine/content';
 import { controlProfile, strainBand } from '../engine/control';
-import { careCost, collection, reach, stipends } from '../engine/economy';
+import { careCost, collection, courtCost, reach, stipends } from '../engine/economy';
+import { appealDelta } from '../engine/personas';
+import { hasFront } from '../engine/fronts';
 import { seenLoyalty } from '../engine/practices';
 import { lineage } from '../engine/schism';
 import { rulerView } from '../ai/utility';
@@ -382,6 +389,62 @@ function stanceLine(s: GameState, realmId: string, faithId: string): HTMLElement
   );
 }
 
+/** What the player can do about an uneasy ruler, from what actually worries the court. */
+function adviceLine(s: GameState, realmId: string, f: Faith): HTMLElement | null {
+  const realm = s.realms.find((r) => r.id === realmId)!;
+  const r = realm.relations?.[f.id];
+  if (!r || r.stance === 'sponsor' || (r.stance === 'tolerate' && heatOf(s, realmId) < 40)) return null;
+  const view = rulerView(s, loadContent(), realm, f);
+  const tips: string[] = [];
+  const p = view.parts;
+  if (p.incidents >= 4 || p.size >= 15) tips.push('Lie low here: Heat falls, you are half as visible for a year, and quiet years build trust (but no preaching here meanwhile)');
+  if (r.trust < 5 || (realm.favour[f.id] ?? 0) < 30) tips.push(`Court the ruler: gifts (${courtCost(s, realmId)} coin) raise favour and trust and cool Heat`);
+  if (p.cultish >= 4) tips.push('Talk of a cult: hear grievances openly, drop your harshest practice, or let a quiet year or two pass (notoriety fades)');
+  if (p.institutions >= 4) tips.push('Your buildings alarm the court: build elsewhere for now');
+  if (p.antiThrone >= 4) tips.push('Your doctrine keeps apart from the throne; a creed friendlier to the state calms rulers');
+  if (view.lobby >= 0.5) tips.push('The church is pressing the ruler: alms here out-give it, and lying low starves it of grievances');
+  if (r.stance === 'crackdown' || r.stance === 'purge') tips.push('Move your leaders and best people out of this realm (send them on the road) until it passes');
+  if (!tips.length) return null;
+  return h('details', { class: 'advice' }, h('summary', {}, 'What you can do about this court'), h('ul', {}, ...tips.map((t) => h('li', {}, t))));
+}
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** Town by town: who lives there, what they believe, what they need, and who among our people is there. */
+function townDetails(s: GameState, regionId: string, f: Faith): HTMLElement {
+  const C = loadContent();
+  const region = s.regions.find((r) => r.id === regionId)!;
+  const rows = region.nodeIds.map((id) => {
+    const n = s.nodes.find((x) => x.id === id)!;
+    const classes = CLASSES.map((c, i) => [c, n.classMix[i]] as const).filter(([, v]) => v >= 0.05).sort((a, b) => b[1] - a[1]).map(([c, v]) => `${c} ${pct(v)}`).join(', ');
+    const personas = PERSONAS.map((p, i) => [C.personas[p].label.toLowerCase(), n.personaMix[i]] as const).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([p, v]) => `${p}s ${pct(v)}`).join(', ');
+    const faiths = s.faiths
+      .map((x) => [x, x.kind === 'church' && x.id === realmOfNode(s, n).churchId ? Math.max(0, 1 - s.faiths.filter((y) => y.kind === 'movement').reduce((a, y) => a + nodeShare(n, y.id), 0)) : x.kind === 'movement' ? nodeShare(n, x.id) : 0] as const)
+      .filter(([, v]) => v >= 0.005)
+      .sort((a, b) => b[1] - a[1])
+      .map(([x, v]) => `${x.id === f.id ? f.memberName : x.name} ${pct(v)}`)
+      .join(', ');
+    const delta = appealDelta(s, C, n, f);
+    const drawn = PERSONAS.map((p, i) => [C.personas[p].label.toLowerCase(), delta[i], n.personaMix[i]] as const).filter(([, d, m]) => d > 0.3 && m >= 0.05).sort((a, b) => b[1] - a[1]).map(([p]) => `${p}s`);
+    const wary = PERSONAS.map((p, i) => [C.personas[p].label.toLowerCase(), delta[i], n.personaMix[i]] as const).filter(([, d, m]) => d < -0.6 && m >= 0.1).map(([p]) => `${p}s`);
+    const people = s.characters.filter((c) => c.nodeId === n.id && c.status !== 'dead' && c.status !== 'departed');
+    const needs = [n.needs.hunger >= 0.5 ? 'hungry' : n.needs.hunger >= 0.3 ? 'short of food' : '', n.needs.insecurity >= 0.5 ? 'afraid' : '', n.needs.meaning >= 0.6 ? 'searching for meaning' : ''].filter(Boolean).join(', ');
+    return h(
+      'div',
+      { class: 'town' },
+      h('div', {}, h('strong', {}, n.name), ` · ${n.kind} · ${n.pop.toLocaleString()} people${needs ? ` · ${needs}` : ''}`),
+      h('div', { class: 'sub' }, `Classes: ${classes}`),
+      h('div', { class: 'sub' }, `Mostly: ${personas}`),
+      h('div', { class: 'sub' }, `Faiths: ${faiths}`),
+      h('div', { class: 'sub' }, `Drawn to us: ${drawn.join(', ') || 'no one much'}${wary.length ? ` · wary: ${wary.join(', ')}` : ''}`),
+      people.length
+        ? h('div', { class: 'sub' }, 'Known here: ', ...people.map((c, i) => h('span', {}, i ? ', ' : '', h('strong', {}, c.name), ` (${c.title || c.occupation}${c.faithId === f.id ? ', ours' : c.faithId ? `, ${s.faiths.find((x) => x.id === c.faithId)?.name ?? ''}` : ''}${c.status === 'imprisoned' ? ', in prison' : ''})`)))
+        : null,
+    );
+  });
+  return h('details', { class: 'towns' }, h('summary', {}, `Towns and people of ${region.name}${hasFront(f, regionId) ? ` (our front: ${f.frontKinds?.[regionId] ?? 'a front'})` : ''}`), ...rows);
+}
+
 export function renderRealms(s: GameState, focus: string | null): HTMLElement {
   const f = playerFaith(s);
   return h(
@@ -398,6 +461,7 @@ export function renderRealms(s: GameState, focus: string | null): HTMLElement {
         h('h3', {}, realm.name),
         h('p', { class: 'sub' }, `${ruler ? ruler.name : 'No ruler'} · ${church.name} · Heat ${Math.round(heat)} (${band}) · ruler's favour ${Math.round(realm.favour[f.id] ?? 0)}${favourCeiling(s, realm) < 95 ? ` (a devout ruler: no more than ${favourCeiling(s, realm)})` : ''}${(f.patronYears?.[realm.id] ?? 0) > 0 ? `, won over for ${f.patronYears![realm.id]} of ${s.settings.patronageYears} years` : ''} · influence ${Math.round(realm.influence[f.id] ?? 0)} · grip on the court ${Math.round(f.capture?.[realm.id] ?? 0)}${envoysAt(s, f, realm).length ? ` (${envoysAt(s, f, realm).length} envoy${envoysAt(s, f, realm).length === 1 ? '' : 's'})` : ''}${believerRules(s, f, realm) ? `; a believer on the throne, held ${f.heldYears?.[realm.id] ?? 0} of ${s.settings.captureYears ?? 3} years` : ''}`),
         stanceLine(s, realm.id, f.id),
+        adviceLine(s, realm.id, f),
         h(
           'table',
           {},
@@ -415,7 +479,7 @@ export function renderRealms(s: GameState, focus: string | null): HTMLElement {
               return h(
                 'tr',
                 { class: focus === `region:${r.id}` ? 'focus' : '', id: `region-${r.id}` },
-                h('td', {}, h('strong', {}, r.name), where ? h('div', { class: 'sub' }, where) : null),
+                h('td', {}, h('strong', {}, r.name), where ? h('div', { class: 'sub' }, where) : null, townDetails(s, r.id, f)),
                 h('td', {}, pop.toLocaleString()),
                 h('td', {}, Math.round(fol).toLocaleString()),
                 h('td', {}, `${((100 * fol) / pop).toFixed(1)}%`),

@@ -527,5 +527,19 @@
   ],
   "action.peace.failure": [
     "{name} turns our delegation away at the door and makes a show of it. (Roll {roll}, total {total} against {dc}.)"
+  ],
+  "front.founded": [
+    "In {region}, {kind} opens its doors. Nobody there needs to know who pays for it. ({cost} coin, then {upkeep} a year.)",
+    "We found {kind} in {region}, under another name. It feeds people, teaches them and listens; some of them will be ready to hear more. ({cost} coin, then {upkeep} a year.)"
+  ],
+  "front.exposed": [
+    "A former volunteer tells the town that {kind} in {region} was ours all along. The word 'deception' is everywhere, and it is closed in disgrace.",
+    "A broadsheet traces the money behind {kind} in {region} back to us. The doors are shut, and people talk of tricks and lures."
+  ],
+  "front.closed": [
+    "We quietly close {kind} in {region}."
+  ],
+  "front.unpaid": [
+    "With no coin for its upkeep, {kind} in {region} closes its doors."
   ]
 }

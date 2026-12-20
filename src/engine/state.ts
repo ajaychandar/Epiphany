@@ -268,6 +268,9 @@ export interface Faith {
   independent?: boolean;
   /** Player faith: grievance each region holds against the leadership (corrected, silenced, unheard). */
   grievance?: Record<string, number>;
+  /** Player faith: front organisations by region (year founded) and what each poses as. */
+  fronts?: Record<string, number>;
+  frontKinds?: Record<string, string>;
   /** Movements only: adopted practices (ids in content/practices.json). */
   practices: string[];
   /** Hidden cost of control, 0..100: exhaustion, fear and doubt nobody voices. */
@@ -367,6 +370,7 @@ export type SimEventKind =
   | 'founding'
   | 'drift'
   | 'capture'
+  | 'front'
   | 'variant'
   | 'vision'
   | 'action'
@@ -584,7 +588,7 @@ export function drift(a: Doctrine, b: Doctrine): number {
 
 export type CoinCategory =
   | 'tithes' | 'organisers' | 'patrons' | 'giving' | 'sponsor'
-  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits';
+  | 'stipends' | 'care' | 'upkeep' | 'building' | 'practices' | 'alms' | 'rewards' | 'levy' | 'theft' | 'court' | 'retreats' | 'council' | 'visits' | 'fronts';
 
 /** Every change to the treasury goes through here, so the year's accounts add up. Never takes coin below 0. */
 export function coinFlow(s: GameState, cat: CoinCategory, amount: number): number {

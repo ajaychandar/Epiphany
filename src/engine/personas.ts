@@ -7,6 +7,7 @@ import type { Content, PersonaSpec } from './content';
 import { regionEffects } from './institutions';
 import { cohesion, controlProfile } from './control';
 import { localDoctrine } from './variants';
+import { FRONTS } from './fronts';
 import {
   AXES,
   PERSONAS,
@@ -90,7 +91,8 @@ export function appealVector(s: GameState, content: Content, node: NetNode, fait
     if (faith.kind === 'church') a += spec.establishment;
     // A church denunciation makes respectable people keep their distance.
     else if ((realmOfNode(s, node).relations[faith.id]?.denouncedUntil ?? -1) >= s.year && (p === 'traditionalist' || p === 'statusSeeker' || p === 'pragmatist')) a -= 0.3;
-    if (ctl) a += ctl[PERSONAS.indexOf(p)];
+    // Where the faith runs a front, people meet the friendly face, not the group: control and notoriety put off fewer.
+    if (ctl) a += ctl[PERSONAS.indexOf(p)] < 0 && faith.fronts?.[node.regionId] !== undefined ? ctl[PERSONAS.indexOf(p)] * (1 - FRONTS.shield) : ctl[PERSONAS.indexOf(p)];
     return a;
   }).map((a, i) => (faith.kind === 'movement' && s.institutions.length ? a + regionEffects(s, content, node.regionId, faith.id).appeal[i] : a));
 }
