@@ -54,6 +54,9 @@ interface RunReport {
   goals: string[];
   grp: Record<string, number>;
   coded: string;
+  forms: string[];
+  wingPeak: number;
+  wingEvents: Record<string, number>;
   visits: number;
   recognitions: number;
   blessings: number;
@@ -115,6 +118,7 @@ function runOne(seed: string, i: number): RunReport {
   let martyrs = 0;
   let peakDrift = 0;
   let arrests = 0;
+  let wingPeak = 0;
   const control: ControlStyle = CONTROL === 'mixed' ? STYLES[Math.floor(i / VICTORY_PATHS.length) % 3] : (CONTROL as ControlStyle);
   const ctl = { peakControl: 0, peakStrain: 0, testimonies: 0, exoduses: 0, exodusLost: 0, zeal: 0 };
   const boldness = (Number.parseInt(seed.replace(/\D/g, '') || '0', 10) % 5) / 4; // vary play style across seeds
@@ -124,6 +128,7 @@ function runOne(seed: string, i: number): RunReport {
     ctl.peakControl = Math.max(ctl.peakControl, controlProfile(s, loadContent(), pf).total);
     ctl.peakStrain = Math.max(ctl.peakStrain, pf.strain);
     peakDrift = Math.max(peakDrift, drift(pf.doctrine, pf.founding));
+    wingPeak = Math.max(wingPeak, pf.wing?.strength ?? 0);
     const h = s.history.at(-1)!;
     const vr = s.realms[0].relations[s.playerFaithId];
     stanceYears[vr.stance] = (stanceYears[vr.stance] ?? 0) + 1;
@@ -207,6 +212,9 @@ function runOne(seed: string, i: number): RunReport {
     goals: s.log.filter((e) => e.kind === 'goal').map((e) => String(e.data.event)),
     grp: s.log.filter((e) => e.kind === 'group').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     coded: playerFaith(s).groups?.coded ?? 'none',
+    forms: Object.entries(playerFaith(s).formations ?? {}).map(([k, v]) => `${k}:${v.state}`),
+    wingPeak,
+    wingEvents: s.log.filter((e) => e.kind === 'wing').reduce((a, e) => ((a[String(e.data.event)] = (a[String(e.data.event)] ?? 0) + 1), a), {} as Record<string, number>),
     capture: Object.fromEntries(['faction', 'exposed', 'heir', 'seized', 'failed', 'overthrown'].map((k) => [k, s.log.filter((e) => e.kind === 'capture' && e.data.event === k).length])),
     visits: s.log.filter((e) => e.kind === 'action' && e.data.action === 'unify').length,
     recognitions: s.log.filter((e) => e.kind === 'action' && e.data.action === 'recognise').length,
@@ -320,6 +328,14 @@ console.log(`  councils to restate the creed ${mean(reports.map((r) => r.council
   console.log(`\nGroups per run: converted ${g('converted')}, coded ${g('coded')}, counter-mobilised church ${g('counter-church')} / radicalise ${g('counter-radicalise')} / rival ${g('counter-rival')}; uplifts ${g('uplift')}, disillusion ${g('disillusion')}`);
   console.log(`  leader conversions: won ${(reports.reduce((a, r) => a + (r.grp.woo ?? 0) + (r.grp['woo-triumph'] ?? 0), 0) / RUNS).toFixed(2)}/run (triumph ${g('woo-triumph')}), wavered ${g('woo-wavers')}, failed ${g('woo-failed')}, blocks lost ${g('block-leaves')}`);
   console.log('  faith seen as at the end: ' + tally(reports.map((r) => r.coded)).map(([k, n]) => `${k} ${pct(n / RUNS)}`).join(', '));
+}
+{
+  const forms = tally(reports.flatMap((r) => r.forms));
+  const per = (k: string) => (reports.reduce((a, r) => a + (r.wingEvents[k] ?? 0), 0) / RUNS).toFixed(2);
+  const formed = (id: string) => pct(reports.filter((r) => r.forms.some((x) => x.startsWith(id + ':'))).length / RUNS);
+  console.log(`\nFormations (share of runs where it formed): holy guard ${formed('holyGuard')}, monastic ${formed('monastic')}, underground ${formed('underground')}, messianic ${formed('messianic')}`);
+  console.log('  answers at the end: ' + (forms.map(([k, n]) => `${k} ${n}`).join(', ') || 'none'));
+  console.log(`  extremist wing: peak strength mean ${mean(reports.map((r) => r.wingPeak)).toFixed(0)}, declared (>=25) in ${pct(reports.filter((r) => r.wingPeak >= 25).length / RUNS)}, attacks ${per('attack')}/run, split ${per('splits')}/run, expelled ${per('expelled')}/run`);
 }
 console.log(`Successions per run: ${mean(reports.map((r) => r.successions)).toFixed(2)}`);
 

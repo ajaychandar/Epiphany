@@ -89,6 +89,12 @@ export interface Effects {
   anoint?: boolean;
   adoptPractice?: string;
   apostates?: number;
+  /** Extremist wing strength, added to (0..100). */
+  wing?: number;
+  /** The extremist wing breaks away as a hostile faith. */
+  expelWing?: boolean;
+  /** Settle a formation in a state, as "formationId:state". */
+  formation?: string;
 }
 
 export interface FollowUp {
@@ -108,6 +114,8 @@ export interface Choice {
   label: string;
   hint?: string;
   cost?: number;
+  /** Autoplayer lean by control style (added to the answer's worth). */
+  bias?: Partial<Record<'open' | 'moderate' | 'high', number>>;
   /** Without a check the choice resolves to its 'success' outcome. */
   check?: { stat: StatName; who: 'leader' | 'focus' | Role; dc: number };
   outcomes: Partial<Record<Band, Outcome>>;
@@ -170,9 +178,9 @@ const NUM_CONDS = [
 const BOOL_CONDS = ['homeRegion', 'hasFront', 'heir', 'hostile', 'sister', 'noHeir', 'leaderFree'];
 const NUM_EFFECTS = [
   'coin', 'heat', 'fervor', 'localFervor', 'strain', 'notoriety', 'favour', 'trust', 'growth', 'relief', 'hunger', 'grievance',
-  'loyalty', 'allLoyalty', 'hostility', 'arrest', 'apostates',
+  'loyalty', 'allLoyalty', 'hostility', 'arrest', 'apostates', 'wing',
 ];
-const BOOL_EFFECTS = ['depart', 'martyr', 'reveal', 'anoint'];
+const BOOL_EFFECTS = ['depart', 'martyr', 'reveal', 'anoint', 'expelWing'];
 
 function conditions(v: unknown, path: string, practices: Record<string, unknown>): Conditions {
   const c = obj(v, path);
@@ -206,7 +214,7 @@ function conditions(v: unknown, path: string, practices: Record<string, unknown>
   return c as Conditions;
 }
 
-function effects(v: unknown, path: string, practices: Record<string, unknown>): Effects {
+export function validateEffects(v: unknown, path: string, practices: Record<string, unknown>): Effects {
   const e = obj(v, path);
   for (const [k, x] of Object.entries(e)) {
     const p = `${path}.${k}`;
@@ -218,6 +226,8 @@ function effects(v: unknown, path: string, practices: Record<string, unknown>): 
         if (!AXES.includes(ax as Axis)) fail(p, `unknown axis ${ax}`);
         num(n, `${p}.${ax}`);
       }
+    } else if (k === 'formation') {
+      if (!/^\w+:\w+$/.test(str(x, p))) fail(p, 'expected formationId:state');
     } else if (k === 'adoptPractice') {
       if (!practices[str(x, p)]) fail(p, `unknown practice ${x}`);
     } else fail(p, 'unknown effect');
@@ -228,7 +238,7 @@ function effects(v: unknown, path: string, practices: Record<string, unknown>): 
 function outcome(v: unknown, path: string, practices: Record<string, unknown>): Outcome {
   const o = obj(v, path);
   str(o.text, `${path}.text`);
-  if (o.effects !== undefined) effects(o.effects, `${path}.effects`, practices);
+  if (o.effects !== undefined) validateEffects(o.effects, `${path}.effects`, practices);
   if (o.followUp !== undefined) {
     const f = obj(o.followUp, `${path}.followUp`);
     str(f.event, `${path}.followUp.event`);
@@ -264,6 +274,7 @@ export function validateEvents(files: unknown[], practices: Record<string, unkno
         const ch = obj(c, cp);
         str(ch.label, `${cp}.label`);
         if (ch.cost !== undefined) num(ch.cost, `${cp}.cost`);
+        if (ch.bias !== undefined) for (const [bk, bv] of Object.entries(obj(ch.bias, `${cp}.bias`))) { if (!['open', 'moderate', 'high'].includes(bk)) fail(`${cp}.bias`, `unknown style ${bk}`); num(bv, `${cp}.bias.${bk}`); }
         if (ch.check !== undefined) {
           const k = obj(ch.check, `${cp}.check`);
           if (!STATS.includes(k.stat as StatName)) fail(`${cp}.check.stat`, `unknown stat ${k.stat}`);

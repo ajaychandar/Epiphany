@@ -1,0 +1,243 @@
+{
+  "_note": "Emergent formations: pressure builds from weighted measures (see TERMS in src/engine/formationDefs.ts); past `at`, a member starts it and the leadership answers on the card named by `event`. The answer settles it into one of `states`, whose yearly effects then apply every year.",
+  "formations": [
+    {
+      "id": "holyGuard",
+      "label": "holy guard",
+      "event": "formHolyGuard",
+      "at": 2.8,
+      "pressure": [
+        {
+          "term": "exclusivity",
+          "w": 0.5
+        },
+        {
+          "term": "fervor",
+          "w": 0.3
+        },
+        {
+          "term": "persecution",
+          "w": 0.6
+        },
+        {
+          "term": "zealots",
+          "w": 1.4
+        },
+        {
+          "term": "martial",
+          "w": 0.4
+        },
+        {
+          "term": "resolve",
+          "w": 0.3
+        },
+        {
+          "term": "ruth",
+          "w": 0.3
+        },
+        {
+          "term": "coin",
+          "w": 0.2
+        }
+      ],
+      "leader": {
+        "res": 1,
+        "ruth": 0.6,
+        "cha": 0.4
+      },
+      "states": {
+        "order": {
+          "label": "a holy order",
+          "schismRisk": 0.025,
+          "yearly": {
+            "heat": 0.6,
+            "fervor": 0.4,
+            "growth": 0.004,
+            "notoriety": 0.3,
+            "doctrine": {
+              "strictness": 0.08,
+              "exclusivity": 0.08
+            }
+          }
+        },
+        "guard": {
+          "label": "a defensive guard",
+          "yearly": {
+            "heat": 0.1,
+            "fervor": 0.15
+          }
+        },
+        "disbanded": {
+          "label": "disbanded",
+          "retry": true
+        },
+        "ruler": {
+          "label": "handed to a ruler",
+          "yearly": {
+            "fervor": -0.6
+          }
+        }
+      }
+    },
+    {
+      "id": "monastic",
+      "label": "monastic movement",
+      "event": "formMonastic",
+      "at": 3.1,
+      "pressure": [
+        {
+          "term": "ascetic",
+          "w": 0.9
+        },
+        {
+          "term": "devotion",
+          "w": 1.0
+        },
+        {
+          "term": "mystics",
+          "w": 0.8
+        },
+        {
+          "term": "revelation",
+          "w": 0.3
+        },
+        {
+          "term": "fervor",
+          "w": 0.4
+        }
+      ],
+      "leader": {
+        "dev": 1,
+        "emp": 0.3
+      },
+      "states": {
+        "embraced": {
+          "label": "embraced",
+          "schismRisk": 0.02,
+          "yearly": {
+            "fervor": 0.5,
+            "growth": -0.001,
+            "doctrine": {
+              "ethics": -0.05,
+              "revelation": 0.05
+            }
+          }
+        },
+        "reined": {
+          "label": "reined in",
+          "retry": true
+        },
+        "harnessed": {
+          "label": "set to serve the poor",
+          "yearly": {
+            "fervor": 0.2,
+            "growth": 0.002
+          }
+        }
+      }
+    },
+    {
+      "id": "underground",
+      "label": "underground church",
+      "event": "formUnderground",
+      "at": 2.3,
+      "pressure": [
+        {
+          "term": "persecution",
+          "w": 1.4
+        },
+        {
+          "term": "secrecy",
+          "w": 0.8
+        },
+        {
+          "term": "strain",
+          "w": 0.3
+        },
+        {
+          "term": "fervor",
+          "w": 0.3
+        }
+      ],
+      "leader": {
+        "cun": 1,
+        "res": 0.4
+      },
+      "states": {
+        "underground": {
+          "label": "gone underground",
+          "yearly": {
+            "heat": -1.0,
+            "growth": -0.004,
+            "fervor": 0.3,
+            "doctrine": {
+              "secrecy": 0.08,
+              "outreach": -0.08
+            }
+          }
+        },
+        "defiant": {
+          "label": "open and defiant",
+          "yearly": {
+            "heat": 0.5,
+            "fervor": 0.5
+          }
+        },
+        "accord": {
+          "label": "an accord with the court",
+          "retry": true
+        }
+      }
+    },
+    {
+      "id": "messianic",
+      "label": "messianic fervor",
+      "event": "formMessianic",
+      "at": 3.0,
+      "pressure": [
+        {
+          "term": "famine",
+          "w": 1.1
+        },
+        {
+          "term": "revelation",
+          "w": 0.8
+        },
+        {
+          "term": "mystic",
+          "w": 1.2
+        },
+        {
+          "term": "fervor",
+          "w": 0.3
+        }
+      ],
+      "leader": {
+        "cha": 1,
+        "dev": 0.7,
+        "narc": 0.3
+      },
+      "states": {
+        "messiah": {
+          "label": "a messiah proclaimed",
+          "schismRisk": 0.03,
+          "yearly": {
+            "strain": 1.2,
+            "notoriety": 0.4,
+            "fervor": 0.4
+          }
+        },
+        "suppressed": {
+          "label": "suppressed",
+          "retry": true
+        },
+        "channelled": {
+          "label": "channelled",
+          "yearly": {
+            "fervor": 0.2
+          }
+        }
+      }
+    }
+  ]
+}

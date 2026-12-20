@@ -37,3 +37,10 @@ export function select(options: { value: string; label: string }[], value: strin
   el.value = value;
   return el;
 }
+
+/** Short text shows as is; long explanations fold away behind a one-line prompt. */
+export function sub(text: string): HTMLElement {
+  return text.length <= 70
+    ? h('div', { class: 'sub' }, text)
+    : h('details', { class: 'more' }, h('summary', {}, 'What does this do?'), h('div', { class: 'sub' }, text));
+}

@@ -313,6 +313,12 @@ export interface Faith {
   event?: PendingEvent;
   /** Player faith: how each social group feels about us (see groups.ts). */
   groups?: GroupsState;
+  /** Player faith: formations that have emerged, and how the leadership answered. */
+  formations?: Record<string, { state: string; year: number; leaderId?: string }>;
+  /** Player faith: pressure building toward each formation. */
+  pressure?: Record<string, number>;
+  /** Player faith: the extremist wing, a visible hardline faction. */
+  wing?: { strength: number; leaderId?: string; dealtYear?: number };
 }
 
 export interface GroupsState {
@@ -459,6 +465,8 @@ export type SimEventKind =
   | 'event'
   | 'goal'
   | 'group'
+  | 'wing'
+  | 'formation'
 
 export interface SimEvent {
   year: number;

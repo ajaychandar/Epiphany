@@ -2,9 +2,12 @@
 
 import { connectorScore } from '../engine/network';
 import { blockNodes, blockOf, codedAs, groupRows } from '../engine/groups';
+import { formationRows } from '../engine/formations';
+import { charById as charByIdState } from '../engine/state';
 import { activeGoals } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
-import { traitHint } from '../engine/characters';
+import { statLabel, traitHint } from '../engine/characters';
+import { STATS } from '../engine/state';
 import {
   AXES,
   CLASSES,
@@ -39,7 +42,7 @@ import { rulerView } from '../ai/utility';
 import { favourCeiling, victoryProgress } from '../engine/victory';
 import { believerRules, envoysAt } from '../engine/capture';
 import { KIN, disposition } from '../engine/kin';
-import { h, select } from './dom';
+import { h, select, sub } from './dom';
 
 export type LedgerTab = 'faith' | 'people' | 'realms' | 'rivals';
 
@@ -113,7 +116,7 @@ function renderGroups(s: GameState): HTMLElement {
     'details',
     { class: 'towns' },
     h('summary', {}, `Groups${seen ? ` — seen as ${seen}` : ''}`),
-    h('div', { class: 'sub' }, 'Each group is a class in town or country. When one converts, its allies warm and its rivals push back; the group that dominates our meetings colours how everyone sees us.'),
+    sub('Each group is a class in town or country. When one converts, its allies warm and its rivals push back; the group that dominates our meetings colours how everyone sees us.'),
     h(
       'table',
       {},
@@ -121,6 +124,30 @@ function renderGroups(s: GameState): HTMLElement {
       ...rows.map((r) =>
         h('tr', {}, h('td', {}, r.label, r.converted ? ' ✓' : ''), h('td', {}, Math.round(r.members).toLocaleString()), h('td', {}, `${(r.share * 100).toFixed(0)}%`), h('td', {}, word(r.mood)), h('td', {}, r.offered ? `${Math.round(r.delivered)}% kept` : '')),
       ),
+    ),
+  );
+}
+
+/** What is forming among the faithful, what has formed, and the hardline wing. */
+function renderFormations(s: GameState): HTMLElement | null {
+  const f = playerFaith(s);
+  const C = loadContent();
+  const rows = formationRows(C, f).filter((r) => r.state || r.pressure >= 0.5);
+  const w = f.wing;
+  if (!rows.length && !(w && w.strength >= 5)) return null;
+  const leader = w?.leaderId ? charByIdState(s, w.leaderId) : undefined;
+  const band = (x: number) => (x >= 40 ? 'strong' : x >= 20 ? 'organised' : 'a murmur');
+  return h(
+    'div',
+    {},
+    h('h3', {}, 'Forming among us'),
+    h(
+      'ul',
+      {},
+      ...rows.map((r) => h('li', {}, h('strong', {}, r.label), r.state ? ` — ${r.state}${r.leaderId ? ` (under ${charByIdState(s, r.leaderId)?.name ?? 'someone'})` : ''}` : ` — pressure ${Math.round(Math.min(1, r.pressure) * 100)}% of what it takes`)),
+      w && w.strength >= 5
+        ? h('li', {}, h('strong', {}, 'Extremist wing'), ` — ${band(w.strength)} (${Math.round(w.strength)}/100)${leader ? `, led by ${leader.name}` : ''}. ${w.strength >= 40 ? 'It is beginning to strike.' : w.strength >= 25 ? 'It is meeting apart.' : ''}`)
+        : null,
     ),
   );
 }
@@ -159,6 +186,7 @@ export function renderFaith(s: GameState): HTMLElement {
       h('dd', {}, s.characters.find((c) => c.id === f.heirId && c.status !== 'dead' && c.status !== 'departed')?.name ?? 'none'),
     ),
     renderGoals(s),
+    renderFormations(s),
     renderGroups(s),
     renderDoctrine(s),
     renderVariants(s),
@@ -320,6 +348,18 @@ type SortKey = 'name' | 'role' | 'rank' | 'loyalty' | 'age' | 'cha' | 'dev';
 let sortKey: SortKey = 'rank';
 
 /** Extra descriptors in the People list: well-connected members, and notables with their orbit. */
+/** The three strongest abilities, in full words (hover for all seven). */
+function strengths(c: Character): string {
+  return [...STATS].sort((a, b) => c.stats[b] - c.stats[a]).slice(0, 3).map((k) => `${statLabel(k)} ${c.stats[k]}`).join(', ');
+}
+
+const TRAIT_WORD = { mach: 'Scheming', narc: 'Vanity', ruth: 'Ruthlessness' } as const;
+/** Only the hidden traits we have a read on, in plain words. */
+function traitsRead(c: Character): string {
+  const bits = (['mach', 'narc', 'ruth'] as const).filter((k) => c.vis[k] > 0).map((k) => `${TRAIT_WORD[k]}: ${traitHint(c, k)}`);
+  return bits.length ? `; ${bits.join(', ')}` : '';
+}
+
 function noteOf(s: GameState, c: Character): string {
   const f = playerFaith(s);
   const bits: string[] = [];
@@ -385,8 +425,8 @@ export function renderPeople(s: GameState, focus: string | null, onChange: () =>
       ),
       h('td', {}, isOurs ? ['member', 'circle', 'inner', 'leader'][c.rank] : ''),
       h('td', {}, isOurs && c.id !== f.leaderId ? `${loyaltyWord(seenLoyalty(s, c))} (${Math.round(seenLoyalty(s, c))})` : ''),
-      h('td', { class: 'statline' }, `Cha ${c.stats.cha} Int ${c.stats.int} Dev ${c.stats.dev} Cun ${c.stats.cun} Res ${c.stats.res} Emp ${c.stats.emp} Hea ${c.stats.hea}`),
-      h('td', { class: 'sub' }, `${c.motives.join(', ')}; Mach ${traitHint(c, 'mach')}, Narc ${traitHint(c, 'narc')}, Ruth ${traitHint(c, 'ruth')}${c.evidence ? `; suspicion ${Math.round(c.evidence)}` : ''}`),
+      h('td', { class: 'statline', title: STATS.map((k) => `${statLabel(k)} ${c.stats[k]}`).join(', ') }, strengths(c)),
+      h('td', { class: 'sub' }, `${c.motives.join(', ')}${traitsRead(c)}${c.evidence ? `; suspicion ${Math.round(c.evidence)}` : ''}`),
     );
   });
   return h(

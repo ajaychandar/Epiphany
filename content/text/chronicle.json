@@ -594,5 +594,24 @@
   "group.block-leaves": [
     "{who} {cause}, and {count} of the people who followed them have gone too.",
     "With {who}, who {cause}, {count} dependents slipped away."
+  ],
+  "wing.attack": [
+    "Hardliners struck in {realm} last night; the court is not distinguishing between them and us.",
+    "Someone from the hard core around {who} set a fire in {realm} and left our name on the wall."
+  ],
+  "wing.splits": [
+    "{who} has led the hardliners out of the faith. They call themselves {faith}, and say they are what we were meant to be.",
+    "The hard core has gone: {who} and their following now call themselves {faith}."
+  ],
+  "wing.expelled": [
+    "{who} and the hardliners left under expulsion and now call themselves {faith}. They will not forget how they went.",
+    "{faith} has been founded by {who}, with those we put out."
+  ],
+  "formation.splits": [
+    "{who}, who led the {formation}, has broken away with part of the faith, calling it {faith}.",
+    "The {formation} has become a faith of its own under {who}: {faith}."
+  ],
+  "formation.forms": [
+    "Something is forming among us: a {formation}, under {who}."
   ]
 }

@@ -18,6 +18,7 @@ import { MAX_PRACTICES } from './control';
 import { check, statMod, type Band } from './dice';
 import type { Choice, Conditions, Effects, EventDef, GoalDef, Outcome } from './eventDefs';
 import { hasFront } from './fronts';
+import { addWing, expelWing, settleFormation } from './formations';
 import { KIN, addGrievance } from './kin';
 import {
   DARK,
@@ -278,6 +279,9 @@ export function applyEffects(ctx: Ctx, f: Faith, e: Effects, refs: Record<string
   if (e.grievance && region) addGrievance(f, region.id, e.grievance);
   if (e.doctrine) for (const [ax, d] of Object.entries(e.doctrine)) f.doctrine[ax as keyof Faith['doctrine']] = clamp(f.doctrine[ax as keyof Faith['doctrine']] + d!, -10, 10);
   if (e.hostility && rival && rival.hostility !== undefined) rival.hostility = clamp(rival.hostility + e.hostility, 0, 100);
+  if (e.wing) addWing(ctx, f, e.wing);
+  if (e.expelWing) expelWing(ctx, f, 'expelled');
+  if (e.formation) settleFormation(ctx, f, e.formation, refs.who);
   if (e.allLoyalty) for (const c of activeMembers(s, f.id)) c.loyalty.gratitude += e.allLoyalty;
   if (e.adoptPractice && f.practices.length < MAX_PRACTICES && !f.practices.includes(e.adoptPractice)) f.practices.push(e.adoptPractice);
   if (!ours) return;
@@ -455,7 +459,7 @@ export function eventsStep(ctx: Ctx) {
   const due = st.queue.findIndex((q) => q.year <= s.year);
   if (due >= 0) {
     const q = st.queue.splice(due, 1)[0];
-    if (content.events[q.id] && stillValid(s, f, q.refs)) return deal(ctx, f, q.id, q.refs);
+    if (content.events[q.id] && stillValid(s, f, q.refs)) return dealEvent(ctx, f, q.id, q.refs);
   }
   if (!rng.chance(EVENTS.chance)) return;
   const pool: { def: EventDef; cand: Candidate[]; w: number }[] = [];
@@ -471,10 +475,10 @@ export function eventsStep(ctx: Ctx) {
   const pick = rng.weighted(pool, (p) => p.w);
   if (!pick) return;
   const c = rng.weighted(pick.cand, (x) => 1 + x.score)!;
-  deal(ctx, f, pick.def.id, c.refs);
+  dealEvent(ctx, f, pick.def.id, c.refs);
 }
 
-function deal(ctx: Ctx, f: Faith, id: string, refs: Record<string, string>) {
+export function dealEvent(ctx: Ctx, f: Faith, id: string, refs: Record<string, string>) {
   const { s, content } = ctx;
   const def = content.events[id];
   eventsState(s).seen[id] = s.year;

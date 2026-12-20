@@ -718,3 +718,55 @@ describe('groups', () => {
     expect(Math.max(...scores)).toBeGreaterThan(Math.min(...scores));
   });
 });
+
+describe('formations and the extremist wing', () => {
+  it('validates four formations whose cards and states exist', () => {
+    const C = loadContent();
+    expect(C.formations.map((f) => f.id).sort()).toEqual(['holyGuard', 'messianic', 'monastic', 'underground']);
+    for (const f of C.formations) expect(C.events[f.event]).toBeDefined();
+  });
+
+  it('pressure builds from the state and deals a card with a suited leader', async () => {
+    const { formationsStep, measure } = await import('../src/engine/formations');
+    const s = newGame({ seed: 'form-1' });
+    const f = playerFaith(s);
+    f.doctrine.exclusivity = 10;
+    f.pressure = { holyGuard: 5 };
+    const ctx = ctxFor(s);
+    expect(measure(s, f).exclusivity).toBe(1);
+    formationsStep(ctx);
+    expect(f.event?.id).toBe('formHolyGuard');
+    expect(f.event?.refs.who).toBeDefined();
+  });
+
+  it('an answer settles the formation into a state whose yearly effects apply', async () => {
+    const { formationsStep } = await import('../src/engine/formations');
+    const { resolveEvent } = await import('../src/engine/events');
+    const s = newGame({ seed: 'form-2' });
+    const f = playerFaith(s);
+    f.pressure = { holyGuard: 5 };
+    formationsStep(ctxFor(s));
+    resolveEvent(ctxFor(s), f, 0); // sanction
+    expect(f.formations?.holyGuard.state).toBe('order');
+    const strict = f.doctrine.strictness;
+    f.pressure = {};
+    formationsStep(ctxFor(s));
+    expect(f.doctrine.strictness).toBeGreaterThan(strict);
+  });
+
+  it('the wing declares itself with a card, and can split away hostile or be expelled', async () => {
+    const { formationsStep, addWing, expelWing, wingState } = await import('../src/engine/formations');
+    const s = newGame({ seed: 'form-3' });
+    const f = playerFaith(s);
+    addWing(ctxFor(s), f, 40);
+    expect(wingState(f).leaderId).toBeDefined();
+    formationsStep(ctxFor(s));
+    expect(f.event?.id).toBe('extremistWing');
+    const before = s.faiths.length;
+    addWing(ctxFor(s), f, 50);
+    expelWing(ctxFor(s), f, 'split');
+    expect(s.faiths.length).toBe(before + 1);
+    expect(s.faiths[s.faiths.length - 1].hostility).toBeGreaterThanOrEqual(65);
+    expect(wingState(f).strength).toBeLessThan(20);
+  });
+});

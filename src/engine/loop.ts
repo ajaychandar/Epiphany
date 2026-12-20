@@ -29,6 +29,7 @@ import { kinStep } from './kin';
 import { frontsStep } from './fronts';
 import { eventsStep } from './events';
 import { groupsStep } from './groups';
+import { formationsStep } from './formations';
 import { Rng } from './rng';
 import {
   charById,
@@ -83,6 +84,7 @@ export function playYear(s: GameState, actions: PlayerAction[]): SimEvent[] {
   // 1. Events: goals come due, a lapsed event takes its default, and the deck
   // may deal a new one for the coming turn (dealt after the answers, so the
   // leadership always sees it before it must act).
+  formationsStep(ctx);
   eventsStep(ctx);
   groupsStep(ctx);
   // 4. Spread (fronts add their recruiting first).

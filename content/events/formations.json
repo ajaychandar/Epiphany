@@ -1,0 +1,526 @@
+{
+  "_note": "Decision cards for emergent formations and the extremist wing. Dealt by src/engine/formations.ts when pressure builds.",
+  "events": [
+    {
+      "id": "formHolyGuard",
+      "family": "formations",
+      "title": "A guard forms",
+      "text": "Armed volunteers have begun guarding our gatherings and escorting our preachers on the road, under {who}, a hard and capable member. They have not asked leave.",
+      "weight": 0,
+      "focus": "member",
+      "cooldown": 0,
+      "followUpOnly": true,
+      "when": {},
+      "choices": [
+        {
+          "label": "Sanction it as a holy order",
+          "hint": "Protection and prestige. Heat jumps, rulers see a threat, the teaching hardens, and the order may come to answer to its captain.",
+          "bias": {
+            "high": 2,
+            "moderate": -0.5,
+            "open": -1.5
+          },
+          "outcomes": {
+            "success": {
+              "text": "We sanctioned the guard as a holy order under {who}. The faithful walk taller; the court of {realm} counts our swords.",
+              "effects": {
+                "heat": 10,
+                "fervor": 3,
+                "loyalty": 10,
+                "formation": "holyGuard:order"
+              }
+            }
+          }
+        },
+        {
+          "label": "Limit it to a defensive guard",
+          "hint": "Moderate protection. The hardliners grumble.",
+          "bias": {
+            "moderate": 1.5
+          },
+          "outcomes": {
+            "success": {
+              "text": "We told {who}'s volunteers they may guard the doors and nothing more. They agreed, with poor grace.",
+              "effects": {
+                "wing": 6,
+                "fervor": 1,
+                "formation": "holyGuard:guard"
+              }
+            }
+          }
+        },
+        {
+          "label": "Disband it",
+          "hint": "Rulers are reassured. The zealots are angered and may splinter. The leader's charm against the captain's pride.",
+          "check": {
+            "stat": "cha",
+            "who": "leader",
+            "dc": 12
+          },
+          "bias": {
+            "open": 1
+          },
+          "outcomes": {
+            "success": {
+              "text": "{who}'s guard was disbanded. {realm} breathed out. Our zealots did not.",
+              "effects": {
+                "heat": -6,
+                "wing": 18,
+                "fervor": -3,
+                "loyalty": -12,
+                "formation": "holyGuard:disbanded"
+              }
+            },
+            "failure": {
+              "text": "{who} refused to disband, and took half the guard with him into the hills. The hardliners say we were afraid.",
+              "effects": {
+                "wing": 30,
+                "loyalty": -20,
+                "heat": 4,
+                "formation": "holyGuard:disbanded"
+              }
+            }
+          }
+        },
+        {
+          "label": "Hand it to the ruler",
+          "hint": "Large patronage gains; the faith loses control of it.",
+          "bias": {
+            "high": 1
+          },
+          "outcomes": {
+            "success": {
+              "text": "We placed {who}'s guard at the disposal of the court of {realm}. The ruler was delighted; the guard, less so, and the faithful asked who they were now protecting.",
+              "effects": {
+                "favour": 10,
+                "trust": 4,
+                "fervor": -5,
+                "heat": -2,
+                "formation": "holyGuard:ruler"
+              }
+            }
+          }
+        }
+      ],
+      "ignore": 1
+    },
+    {
+      "id": "formMonastic",
+      "family": "formations",
+      "title": "A rule of life",
+      "text": "{who} and a growing circle have taken to living apart in poverty and silence, keeping hours of prayer and fasting. Others come to them for counsel. They are beginning to be called by names we did not give.",
+      "weight": 0,
+      "focus": "member",
+      "cooldown": 0,
+      "followUpOnly": true,
+      "when": {},
+      "choices": [
+        {
+          "label": "Embrace the movement",
+          "hint": "Revival and visions. They may one day challenge the leadership.",
+          "bias": {
+            "open": 1.5,
+            "moderate": 0.5,
+            "high": -1
+          },
+          "outcomes": {
+            "success": {
+              "text": "We embraced {who}'s way of life and held it up as a model. Fervor rose; so did the standing of the hermits.",
+              "effects": {
+                "fervor": 6,
+                "loyalty": 10,
+                "doctrine": {
+                  "ethics": -0.5
+                },
+                "formation": "monastic:embraced"
+              }
+            }
+          }
+        },
+        {
+          "label": "Rein it in",
+          "hint": "Before it challenges the leadership. The leader's charm.",
+          "check": {
+            "stat": "cha",
+            "who": "leader",
+            "dc": 12
+          },
+          "bias": {
+            "high": 1.5
+          },
+          "outcomes": {
+            "success": {
+              "text": "We brought {who}'s circle back under the common rule. They went, sullen.",
+              "effects": {
+                "fervor": -1,
+                "loyalty": -6,
+                "formation": "monastic:reined"
+              }
+            },
+            "failure": {
+              "text": "{who} would not be reined in and said so before the faithful.",
+              "effects": {
+                "loyalty": -15,
+                "fervor": -3,
+                "formation": "monastic:reined"
+              }
+            }
+          }
+        },
+        {
+          "label": "Set them to serve the poor",
+          "hint": "Put their zeal to work.",
+          "outcomes": {
+            "success": {
+              "text": "{who}'s circle was sent among the poor of {region}, to nurse and teach. People noticed.",
+              "effects": {
+                "relief": 0.4,
+                "localFervor": 5,
+                "growth": 0.04,
+                "formation": "monastic:harnessed"
+              }
+            }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "formUnderground",
+      "family": "formations",
+      "title": "The cellar church",
+      "text": "With the watch on every street, {who} has begun meeting the faithful in cellars and boats, with passwords and no names. The old public meetings are emptying.",
+      "weight": 0,
+      "focus": "member",
+      "cooldown": 0,
+      "followUpOnly": true,
+      "when": {},
+      "choices": [
+        {
+          "label": "Go underground",
+          "hint": "Survives, grows slowly.",
+          "bias": {
+            "high": 1.5,
+            "moderate": 0.5
+          },
+          "outcomes": {
+            "success": {
+              "text": "We went underground. The watch found fewer of us; so did the seekers.",
+              "effects": {
+                "heat": -8,
+                "growth": -0.03,
+                "formation": "underground:underground"
+              }
+            }
+          }
+        },
+        {
+          "label": "Surface and resist",
+          "hint": "Fervor, and the court's anger.",
+          "bias": {
+            "open": 0.5
+          },
+          "outcomes": {
+            "success": {
+              "text": "We refused to hide. The meetings moved back into the squares, under {who}'s eye, and the soldiers came.",
+              "effects": {
+                "heat": 10,
+                "fervor": 8,
+                "formation": "underground:defiant"
+              }
+            }
+          }
+        },
+        {
+          "label": "Seek an accord with the court",
+          "hint": "An envoy's charm.",
+          "check": {
+            "stat": "cha",
+            "who": "envoy",
+            "dc": 14
+          },
+          "outcomes": {
+            "success": {
+              "text": "{by} found a few honest officials in {realm}. An understanding was reached.",
+              "effects": {
+                "favour": 8,
+                "heat": -8,
+                "formation": "underground:accord"
+              }
+            },
+            "failure": {
+              "text": "{by}'s approach was met with arrests.",
+              "effects": {
+                "heat": 6,
+                "formation": "underground:accord"
+              }
+            }
+          }
+        }
+      ],
+      "ignore": 0
+    },
+    {
+      "id": "formMessianic",
+      "family": "formations",
+      "title": "He is the one",
+      "text": "In the hunger, people are saying {who} is the one who was promised. They bring their children to be touched. {who} has not said no.",
+      "weight": 0,
+      "focus": "member",
+      "cooldown": 0,
+      "followUpOnly": true,
+      "when": {},
+      "choices": [
+        {
+          "label": "Proclaim a messiah",
+          "hint": "Explosive growth, high risk.",
+          "bias": {
+            "open": 1.5,
+            "moderate": 0.5,
+            "high": 0
+          },
+          "outcomes": {
+            "success": {
+              "text": "We proclaimed {who} the promised one. Crowds came from three towns away.",
+              "effects": {
+                "growth": 0.12,
+                "fervor": 12,
+                "loyalty": 15,
+                "formation": "messianic:messiah"
+              },
+              "followUp": {
+                "event": "messiahTest",
+                "in": 5
+              }
+            }
+          }
+        },
+        {
+          "label": "Suppress it",
+          "hint": "Calm, and an angry prophet.",
+          "bias": {
+            "high": 1
+          },
+          "outcomes": {
+            "success": {
+              "text": "We told the crowds {who} is a man like any other. {who} did not forgive it.",
+              "effects": {
+                "loyalty": -18,
+                "fervor": -4,
+                "growth": -0.04,
+                "wing": 8,
+                "formation": "messianic:suppressed"
+              }
+            }
+          }
+        },
+        {
+          "label": "Channel it",
+          "hint": "A messenger, not a messiah. The leader's devotion.",
+          "check": {
+            "stat": "dev",
+            "who": "leader",
+            "dc": 14
+          },
+          "bias": {
+            "moderate": 1
+          },
+          "outcomes": {
+            "success": {
+              "text": "We said {who} is a herald of one still to come. The crowds took it, and kept their hope.",
+              "effects": {
+                "fervor": 6,
+                "growth": 0.05,
+                "doctrine": {
+                  "presence": 0.5
+                },
+                "formation": "messianic:channelled"
+              }
+            },
+            "failure": {
+              "text": "The crowds heard only what they wanted to hear.",
+              "effects": {
+                "fervor": -2,
+                "loyalty": -8,
+                "formation": "messianic:channelled"
+              }
+            }
+          }
+        }
+      ],
+      "ignore": 2
+    },
+    {
+      "id": "messiahTest",
+      "family": "formations",
+      "title": "The promised year",
+      "text": "The year {who} was said to bring the age to come has arrived, and it is much like the last. The faithful wait to be told what to think.",
+      "weight": 0,
+      "focus": "member",
+      "cooldown": 0,
+      "followUpOnly": true,
+      "when": {},
+      "choices": [
+        {
+          "label": "The age has begun, unseen",
+          "hint": "Reinterpretation. The leader's charm.",
+          "check": {
+            "stat": "cha",
+            "who": "leader",
+            "dc": 13
+          },
+          "outcomes": {
+            "triumph": {
+              "text": "We taught that the age had begun in the hearts of the faithful. They believed more fiercely than ever.",
+              "effects": {
+                "fervor": 8,
+                "doctrine": {
+                  "presence": -0.5
+                }
+              }
+            },
+            "success": {
+              "text": "We taught that the age has begun, and is not yet seen. Most accepted it.",
+              "effects": {
+                "fervor": 2
+              }
+            },
+            "failure": {
+              "text": "No one believed the explanation. The faithful drifted away all winter.",
+              "effects": {
+                "fervor": -10,
+                "growth": -0.08,
+                "apostates": 20,
+                "notoriety": 4
+              }
+            }
+          }
+        },
+        {
+          "label": "Quietly set {who} aside",
+          "hint": "Saves the faith's face; ruins the prophet.",
+          "outcomes": {
+            "success": {
+              "text": "{who} was sent to a quiet house in the country. The faithful were told he had been called away.",
+              "effects": {
+                "depart": true,
+                "fervor": -3
+              }
+            }
+          }
+        },
+        {
+          "label": "Name another year",
+          "hint": "Doubles the stakes.",
+          "outcomes": {
+            "success": {
+              "text": "We named another year. The faithful gave everything they had left, once more.",
+              "effects": {
+                "fervor": 6,
+                "strain": 8,
+                "coin": 15
+              }
+            }
+          }
+        }
+      ],
+      "ignore": 1
+    },
+    {
+      "id": "extremistWing",
+      "family": "formations",
+      "title": "The hardliners",
+      "text": "{who} and a hard core of the faithful say we have grown soft: that moderation is betrayal and the world will not be changed by patience. They have begun meeting apart.",
+      "weight": 0,
+      "focus": "member",
+      "cooldown": 0,
+      "followUpOnly": true,
+      "when": {},
+      "choices": [
+        {
+          "label": "Contain them",
+          "hint": "Costs 20 coin. The leader's resolve against theirs.",
+          "cost": 20,
+          "check": {
+            "stat": "res",
+            "who": "leader",
+            "dc": 13
+          },
+          "bias": {
+            "high": 1.5,
+            "moderate": 1
+          },
+          "outcomes": {
+            "success": {
+              "text": "We watched {who}'s circle, cut its funds and took its fiercest voices into the open. It lost its edge.",
+              "effects": {
+                "wing": -25,
+                "loyalty": -5
+              }
+            },
+            "partial": {
+              "text": "We contained {who}'s hardliners for now.",
+              "effects": {
+                "wing": -10
+              }
+            },
+            "failure": {
+              "text": "{who} made a martyr of the effort. The hardliners grew.",
+              "effects": {
+                "wing": 5,
+                "heat": 5
+              }
+            }
+          }
+        },
+        {
+          "label": "Give them a place",
+          "hint": "Concede some of their demands. The teaching hardens.",
+          "bias": {
+            "open": 0.5
+          },
+          "outcomes": {
+            "success": {
+              "text": "We gave {who}'s circle a place in the councils and a harder line on the world. They were quieter, and we were harder.",
+              "effects": {
+                "wing": -12,
+                "doctrine": {
+                  "strictness": 0.5,
+                  "exclusivity": 0.5
+                },
+                "loyalty": 8,
+                "fervor": 2
+              }
+            }
+          }
+        },
+        {
+          "label": "Expel them",
+          "hint": "They go, and they take followers, and a grudge.",
+          "outcomes": {
+            "success": {
+              "text": "{who}'s circle was expelled from the faith. They left, vowing to return as a better one.",
+              "effects": {
+                "expelWing": true,
+                "heat": -3
+              }
+            }
+          }
+        },
+        {
+          "label": "Look away",
+          "hint": "It will grow.",
+          "outcomes": {
+            "success": {
+              "text": "We looked away. {who}'s circle took the silence for leave.",
+              "effects": {
+                "wing": 10
+              }
+            }
+          }
+        }
+      ],
+      "ignore": 3
+    }
+  ]
+}

@@ -115,6 +115,12 @@ Everyone belongs to one of ten groups (`content/groups.json`): a class in town o
 
 **Connectors:** a well-linked person (many ties in their town, high charisma) carries the word further when preaching or recruiting, and is marked in the People ledger.
 
+## Emergent formations and the extremist wing
+
+Members start movements of their own when conditions build up. Each formation (`content/formations.json`: holy guard, monastic movement, underground church, messianic fervor) has a **pressure score** fed by weighted measures (exclusivity, fervor, persecution, zealot share, famine, mystics, secrecy, and others), so different combinations can reach it. Pressure builds over years; past a formation's level a member whose traits suit it starts it and a **decision card** asks how to answer (sanction, limit, disband, hand to a ruler; embrace, rein in, harness; and so on). The answer settles it into a persistent **state** with yearly effects (Heat, fervor, doctrine drift, growth) and sometimes a yearly risk that its leader breaks away with part of the faith. The same answer plays out differently by circumstance.
+
+The **extremist wing** is a risk, not a tactic: its strength grows from the zealot share, persecution and inequality, and decays slowly. Past 25 it declares itself and a card asks you to contain, concede to, expel or ignore it. Left to grow it strikes (Heat and notoriety), and past 80 it splits away as a hostile faith. Disbanding the guard or suppressing a messiah feeds it. It shows in the Faith ledger under "Forming among us".
+
 ## Layout
 
 - `src/engine/`: the simulation (no DOM). `loop.ts` runs one year; systems are in their own files.

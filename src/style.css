@@ -103,3 +103,5 @@ details.advice ul { margin: 4px 0 8px 18px; padding: 0; font-size: 13px; }
 .event-choice { margin: 0.35rem 0; }
 .event-choice button { margin-right: 0.25rem; }
 .entry.kind-event, .entry.kind-goal { font-style: italic; }
+details.more { margin: 0.25rem 0; }
+details.more summary { cursor: pointer; font-size: 0.85em; color: var(--muted, #777); }

@@ -21,7 +21,10 @@ import eventsPower from '../../content/events/power.json';
 import eventsFaith from '../../content/events/faith.json';
 import eventsScenario from '../../content/events/scenario.json';
 import groupsJson from '../../content/groups.json';
+import eventsFormations from '../../content/events/formations.json';
+import formationsJson from '../../content/formations.json';
 import { validateEvents, type EventDef } from './eventDefs';
+import { validateFormations, type FormationDef } from './formationDefs';
 import {
   AXES,
   CLASSES,
@@ -223,6 +226,7 @@ export interface Content {
   visions: VisionSpec;
   cultures: Record<string, CultureSpec>;
   events: Record<string, EventDef>;
+  formations: FormationDef[];
   groups: GroupSpec[];
   groupRelations: GroupRelation[];
 }
@@ -592,8 +596,18 @@ export function loadContent(): Content {
     if (!practices[pid]) fail('campaign', `unknown practice ${pid}`);
   if (campaign.faith.tenets !== undefined) arr(campaign.faith.tenets, 'campaign.faith.tenets').forEach((t, i) => str(t, `campaign.faith.tenets[${i}]`));
   const cultures = validateCultures(culturesJson, names);
-  const events = validateEvents([eventsCrisis, eventsPeople, eventsPower, eventsFaith, eventsScenario], practices);
+  const events = validateEvents([eventsCrisis, eventsPeople, eventsPower, eventsFaith, eventsScenario, eventsFormations], practices);
+  const formations = validateFormations(formationsJson, practices);
+  for (const fm of formations) {
+    if (!events[fm.event]) fail(`formations.${fm.id}`, `unknown event ${fm.event}`);
+  }
+  for (const e of Object.values(events))
+    for (const ch of e.choices)
+      for (const o of Object.values(ch.outcomes)) {
+        const [fid, st] = (o!.effects?.formation ?? ':').split(':');
+        if (fid && !formations.find((x) => x.id === fid)?.states[st]) fail(`events.${e.id}`, `unknown formation state ${o!.effects!.formation}`);
+      }
   const grp = validateGroups(groupsJson);
-  cached = { groups: grp.groups, groupRelations: grp.relations, events, cultures, practices, drift: validateDrift(doctrineJson), visions: validateVisions(visionsJson, practices), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
+  cached = { formations, groups: grp.groups, groupRelations: grp.relations, events, cultures, practices, drift: validateDrift(doctrineJson), visions: validateVisions(visionsJson, practices), institutions: instRaw as unknown as Record<InstitutionType, InstitutionSpec>, realms, personas, campaign, occupations: occ as unknown as Record<ClassName, string[]>, names };
   return cached;
 }

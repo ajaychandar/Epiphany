@@ -11,8 +11,9 @@ import { FRONTS, frontCost, frontUpkeep, hasFront } from '../engine/fronts';
 import { councilCost } from '../engine/doctrine';
 import { VISIONS, towardFounding } from '../engine/visions';
 import { variantName, variantRows, visitCost } from '../engine/variants';
-import { h, richText, select } from './dom';
+import { h, richText, select, sub } from './dom';
 import { GROUPS, OFFERS, blockNodes, groupRows, groupSpec, reachableNotables, type Offer } from '../engine/groups';
+import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
@@ -126,11 +127,7 @@ function renderVision(s: GameState, pending: PlayerAction[], onChange: () => voi
     'div',
     { class: 'vision' },
     h('p', {}, `${seer?.name ?? 'A seer'} has had a vision: ${what}`),
-    h(
-      'p',
-      { class: 'sub' },
-      `Endorse: it becomes teaching, the seer a prophet, fervor rises. Optional: a gentler change. Suppress: the seer is wounded and may turn heretic. Ignore it and it spreads anyway in ${left} year${left === 1 ? '' : 's'}. Answering costs no action.`,
-    ),
+    sub(`Endorse: it becomes teaching, the seer a prophet, fervor rises. Optional: a gentler change. Suppress: the seer is wounded and may turn heretic. Ignore it and it spreads anyway in ${left} year${left === 1 ? '' : 's'}. Answering costs no action.`),
     h('div', { class: 'row' }, h('button', { onclick: answer('endorse') }, 'Endorse'), h('button', { onclick: answer('optional') }, 'Make optional'), h('button', { onclick: answer('suppress') }, 'Suppress')),
   );
 }
@@ -154,7 +151,7 @@ function renderEventCard(s: GameState, pending: PlayerAction[], onChange: () => 
         ? (() => {
             const r = roller(s, f, e.refs, ch);
             const p = Math.round(successChance(s, f, e.refs, ch) * 100);
-            return ` (${r.who ? r.who.name : 'no one fit'} rolls ${ch.check.stat}, about ${p}% to succeed)`;
+            return ` (${r.who ? r.who.name : 'no one fit'} rolls ${statLabel(ch.check.stat)}, about ${p}% to succeed)`;
           })()
         : '';
       return h(
@@ -164,7 +161,7 @@ function renderEventCard(s: GameState, pending: PlayerAction[], onChange: () => 
         h('span', { class: 'sub' }, ' ', plain(fillSlots(s, ch.hint ?? '', e.refs)), odds, err ? ` ${err}` : '', i === def.ignore ? ' (what happens if we do nothing)' : ''),
       );
     }),
-    h('p', { class: 'sub' }, `Answering costs no action. Left alone, it settles itself in ${left} year${left === 1 ? '' : 's'}.`),
+    h('p', { class: 'sub' }, `Free to answer. Settles itself in ${left} year${left === 1 ? '' : 's'} if ignored.`),
   );
 }
 
@@ -253,7 +250,7 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       draft.practice ??= opts[0]?.value ?? '';
       fields.push(select(opts, draft.practice, (v) => ((draft.practice = v), redraw())));
       const p = C.practices[draft.practice];
-      if (p) fields.push(h('div', { class: 'sub' }, p.desc));
+      if (p) fields.push(sub(p.desc));
     }
     if (kind === 'listen') {
       draft.charId ??= [...members].sort((a, b) => b.stats.emp - a.stats.emp)[0]?.id ?? '';
@@ -299,16 +296,16 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       fields.push(
         rows.length
           ? select(rows.map((r) => ({ value: r.regionId, label: `${r.name}: ${r.gap.toFixed(0)}% apart, tension ${Math.round(r.tension)}${kind === 'unify' ? `; ${visitCost(s, r.regionId)} coin` : ''}` })), draft.variant, (v) => (draft.variant = v))
-          : h('div', { class: 'sub' }, 'The faith is kept much the same everywhere for now.'),
+          : sub('The faith is kept much the same everywhere for now.'),
       );
       fields.push(
-        h('div', { class: 'sub' }, kind === 'unify' ? 'Pulls the local practice back toward the doctrine and eases tension; locals resent it.' : 'Tension there eases and builds slowly from now on, but each recognised variant loosens the hold on the creed.'),
+        sub(kind === 'unify' ? 'Pulls the local practice back toward the doctrine and eases tension; locals resent it.' : 'Tension there eases and builds slowly from now on, but each recognised variant loosens the hold on the creed.'),
       );
     }
     if (kind === 'restate')
-      fields.push(h('div', { class: 'sub' }, `${councilCost(s)} coin. Pulls the teaching back toward the founding; purists are pleased, those who liked the new ways are not. A theologian argues the case.`));
-    if (kind === 'embrace') fields.push(h('div', { class: 'sub' }, 'Moves the teaching toward what the faithful already believe. Fervor rises; purists feel betrayed. Drift grows.'));
-    if (kind === 'renewal') fields.push(h('div', { class: 'sub' }, `${renewalCost(s)} coin for the whole flock.`));
+      fields.push(sub(`${councilCost(s)} coin. Pulls the teaching back toward the founding; purists are pleased, those who liked the new ways are not. A theologian argues the case.`));
+    if (kind === 'embrace') fields.push(sub('Moves the teaching toward what the faithful already believe. Fervor rises; purists feel betrayed. Drift grows.'));
+    if (kind === 'renewal') fields.push(sub(`${renewalCost(s)} coin for the whole flock.`));
     if (kind === 'build') {
       const C = loadContent();
       draft.inst ??= 'meetingHouse';
@@ -328,13 +325,13 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       draft.frontRegion ??= rows[0]?.id ?? '';
       fields.push(
         select(rows.map((r) => ({ value: r.id, label: `${r.name} (${frontCost(s, r.id)} coin, then ${frontUpkeep(s, r.id)} a year)` })), draft.frontRegion, (v) => (draft.frontRegion = v)),
-        h('div', { class: 'sub' }, `A charity, study circle or business that recruits for us under another name. It adds steady recruiting and charity in its region, and people there meet the friendly front, not the group, so our control and notoriety put off only half as many. Each year it may be exposed as deceptive recruitment: closed, with notoriety and Heat. At most ${FRONTS.max}.`),
+        sub(`A charity, study circle or business that recruits for us under another name. It adds steady recruiting and charity in its region, and people there meet the friendly front, not the group, so our control and notoriety put off only half as many. Each year it may be exposed as deceptive recruitment: closed, with notoriety and Heat. At most ${FRONTS.max}.`),
       );
     }
     if (kind === 'closeFront') {
       const rows = s.regions.filter((r) => hasFront(faith, r.id));
       draft.frontRegion ??= rows[0]?.id ?? '';
-      fields.push(rows.length ? select(rows.map((r) => ({ value: r.id, label: `${r.name} (${faith.frontKinds?.[r.id] ?? 'a front'}; ${frontUpkeep(s, r.id)} a year)` })), draft.frontRegion, (v) => (draft.frontRegion = v)) : h('div', { class: 'sub' }, 'We run no fronts.'));
+      fields.push(rows.length ? select(rows.map((r) => ({ value: r.id, label: `${r.name} (${faith.frontKinds?.[r.id] ?? 'a front'}; ${frontUpkeep(s, r.id)} a year)` })), draft.frontRegion, (v) => (draft.frontRegion = v)) : sub('We run no fronts.'));
     }
     if (kind === 'peace') {
       const kin = s.faiths.filter((x) => x.kind === 'movement' && x.parentId === faith.id && followers(s, x.id) >= 1 && (x.hostility ?? KIN.defaultStart) > KIN.sisterAt);
@@ -342,8 +339,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       fields.push(
         kin.length
           ? select(kin.map((x) => ({ value: x.id, label: `${x.name} (${disposition(x)}, hostility ${Math.round(x.hostility ?? KIN.defaultStart)}; ${peaceCost(s, x.id)} coin)` })), draft.faithId, (v) => (draft.faithId = v))
-          : h('div', { class: 'sub' }, 'No breakaway holds a grudge against us.'),
-        h('div', { class: 'sub' }, 'Our most charming envoy brings gifts and old ties. Success cools hostility; enough of it makes them a sister church that stops poaching and draws off the ruler\'s attention.'),
+          : sub('No breakaway holds a grudge against us.'),
+        sub('Our most charming envoy brings gifts and old ties. Success cools hostility; enough of it makes them a sister church that stops poaching and draws off the ruler\'s attention.'),
       );
     }
     if (kind === 'uplift') {
@@ -353,8 +350,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       fields.push(
         rows.length
           ? select(rows.map((r) => ({ value: r.id, label: `${r.label} (${Math.round(r.share * 100)}% of them ours, mood ${Math.round(r.mood)}${r.offered ? `, promises kept ${Math.round(r.delivered)}%` : ''})` })), draft.groupId, (v) => (draft.groupId = v))
-          : h('div', { class: 'sub' }, 'No low-status group has enough of us to raise up yet.'),
-        h('div', { class: 'sub' }, `${GROUPS.upliftCost} coin. Equal standing, schooling, a place in the circle and mutual aid. It deepens commitment and wins the group, but the powerful see a threat (Heat) and the creed grows flatter. Promises kept by schools, granaries and meeting houses; broken ones breed disillusion.`),
+          : sub('No low-status group has enough of us to raise up yet.'),
+        sub(`${GROUPS.upliftCost} coin. Equal standing, schooling, a place in the circle and mutual aid. It deepens commitment and wins the group, but the powerful see a threat (Heat) and the creed grows flatter. Promises kept by schools, granaries and meeting houses; broken ones breed disillusion.`),
       );
     }
     if (kind === 'woo') {
@@ -364,9 +361,9 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       fields.push(
         near.length
           ? select(near.map((c) => ({ value: c.id, label: `${c.name}, ${c.title} (${regionById(s, c.regionId).name}; ${Math.round(blockNodes(s, c.nodeId).reduce((a, n) => a + n.pop, 0)).toLocaleString()} in their orbit)` })), draft.notableId, (v) => (draft.notableId = v))
-          : h('div', { class: 'sub' }, 'No notable is within reach: we need followers in their region or on a trade route to it.'),
+          : sub('No notable is within reach: we need followers in their region or on a trade route to it.'),
         select((Object.keys(OFFERS) as Offer[]).map((o) => ({ value: o, label: `Offer ${OFFERS[o].label}` })), draft.offer, (v) => (draft.offer = v)),
-        h('div', { class: 'sub' }, `${GROUPS.wooCost} coin. If they come, their dependents follow as a block, but as nominal converts with little fervor, and they leave with their leader if he dies or is offended. Special status angers purists in a flat faith, and rulers dislike a risen leader.`),
+        sub(`${GROUPS.wooCost} coin. If they come, their dependents follow as a block, but as nominal converts with little fervor, and they leave with their leader if he dies or is offended. Special status angers purists in a flat faith, and rulers dislike a risen leader.`),
       );
     }
     if (kind === 'seize') {
@@ -378,7 +375,7 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
           draft.realmId,
           (v) => (draft.realmId = v),
         ),
-        h('div', { class: 'sub' }, `Needs a grip of ${CAPTURE.seizeAt} on the court. Success crowns our claimant and alarms every other court; failure costs the claimant's life, the envoys' freedom and the whole grip.`),
+        sub(`Needs a grip of ${CAPTURE.seizeAt} on the court. Success crowns our claimant and alarms every other court; failure costs the claimant's life, the envoys' freedom and the whole grip.`),
       );
     }
     if (kind === 'lieLow') {

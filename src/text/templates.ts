@@ -25,6 +25,8 @@ function keysFor(ev: SimEvent): string[] {
   if (ev.kind === 'poach') keys.push(`poach.${d.dir}`);
   if (ev.kind === 'contested') keys.push(`contested.${d.result}`);
   if (ev.kind === 'institution') keys.push(`institution.${d.event}`);
+  if (ev.kind === 'wing') keys.push(`wing.${d.event}`);
+  if (ev.kind === 'formation') keys.push(`formation.${d.event}`);
   if (ev.kind === 'group') keys.push(`group.${d.event}`);
   if (ev.kind === 'clue') keys.push(`clue.${d.kind}`);
   if (ev.kind === 'practice') keys.push(`practice.${d.event}`);

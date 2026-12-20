@@ -64,6 +64,8 @@ function effectWorth(s: GameState, e: Effects, cstyle: string): number {
   v += (e.loyalty ?? 0) * 0.2 + (e.allLoyalty ?? 0) * 1;
   v -= (e.hostility ?? 0) * 0.1;
   v -= (e.apostates ?? 0) * 0.05;
+  v -= (e.wing ?? 0) * 0.2;
+  if (e.expelWing) v -= 3;
   if (e.depart) v -= 3;
   if (e.arrest) v -= 2 + e.arrest;
   if (e.martyr) v -= 4;
@@ -86,7 +88,7 @@ export function bestEventChoice(s: GameState, cstyle: string): number | null {
   let bestV = -Infinity;
   def.choices.forEach((ch, i) => {
     if (choiceError(s, ch)) return;
-    let v = -(ch.cost ?? 0) * (s.coin < 60 ? 0.12 : 0.05);
+    let v = -(ch.cost ?? 0) * (s.coin < 60 ? 0.12 : 0.05) + (ch.bias?.[cstyle as 'open' | 'moderate' | 'high'] ?? 0);
     const goalBonus = (o: Outcome | undefined) => (o?.goal ? 4 : 0) + (o?.followUp ? -1 : 0);
     if (!ch.check) v += effectWorth(s, ch.outcomes.success!.effects ?? {}, cstyle) + goalBonus(ch.outcomes.success);
     else {
