@@ -1,5 +1,6 @@
 // The year's decision block: choose up to two actions, then end the year.
 
+import { MERGER, mergeable, mergerError } from '../engine/merger';
 import { autoplay } from '../ai/autoplayer';
 import { ACTIONS_PER_YEAR, COIN_GIFT, PROTECTION_COST, actionError, isFree, type PlayerAction, type RewardKind } from '../engine/actions';
 import { INSTITUTION_TYPES, VICTORY_PATHS, type VictoryPath, rel, activeMembers, charById, followers, nodeById, playerFaith, regionById, regionFollowers, type GameState, type InstitutionType, type VisionResponse } from '../engine/state';
@@ -27,7 +28,7 @@ import { statLabel } from '../engine/characters';
 import { choiceError, successChance, roller, EVENTS } from '../engine/events';
 import { fillSlots, plain } from '../text/templates';
 
-type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree' | 'path';
+type Kind = 'preach' | 'alms' | 'lieLow' | 'reward' | 'move' | 'build' | 'investigate' | 'accuse' | 'adopt' | 'abandon' | 'listen' | 'renewal' | 'court' | 'anoint' | 'restate' | 'embrace' | 'unify' | 'recognise' | 'seize' | 'peace' | 'front' | 'closeFront' | 'uplift' | 'woo' | 'mission' | 'recall' | 'divine' | 'denounce' | 'slander' | 'collection' | 'strike' | 'disown' | 'festival' | 'fees' | 'decree' | 'degree' | 'path' | 'merge';
 const KIND_LABEL: Record<Kind, string> = {
   build: 'Build an institution',
   investigate: 'Investigate someone',
@@ -62,6 +63,7 @@ const KIND_LABEL: Record<Kind, string> = {
   decree: 'Decree on marriage and children',
   degree: 'Open the next degree of initiation',
   path: 'Change the faith\'s aim (once only)',
+  merge: 'Merge a sister church back into ours',
   strike: 'Send the hard men against a rival',
   disown: 'Publicly disown the extremist wing (free)',
   denounce: 'Denounce a rival faith to a ruler',
@@ -155,6 +157,8 @@ export function describeAction(s: GameState, a: PlayerAction): string {
       return `Found a front in ${regionById(s, a.regionId).name}`;
     case 'closeFront':
       return `Close our front in ${regionById(s, a.regionId).name}`;
+    case 'merge':
+      return `Join ${s.faiths.find((x) => x.id === a.faithId)?.name ?? 'the sister church'} to ours`;
     case 'peace':
       return `A delegation to make peace with ${s.faiths.find((x) => x.id === a.faithId)?.name ?? 'the breakaway'}`;
     case 'seize':
@@ -328,6 +332,8 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
       case 'denounce':
       case 'slander':
         return draft.faithId && draft.smearRealm ? { type: 'smear', mode: kind, faithId: draft.faithId, realmId: draft.smearRealm } : null;
+      case 'merge':
+        return draft.faithId ? { type: 'merge', faithId: draft.faithId } : null;
       case 'peace':
         return draft.faithId ? { type: 'peace', faithId: draft.faithId } : null;
     }
@@ -567,6 +573,16 @@ export function renderChoices(s: GameState, pending: PlayerAction[], onChange: (
         );
         if (err) fields.push(sub(err));
       }
+    }
+    if (kind === 'merge') {
+      const opts = mergeable(s);
+      draft.faithId = opts.some((x) => x.id === draft.faithId) ? draft.faithId : opts[0]?.id ?? '';
+      fields.push(
+        opts.length ? select(opts.map((x) => ({ value: x.id, label: `${x.name} (${Math.round(followers(s, x.id))} followers)` })), draft.faithId, (v) => (draft.faithId = v)) : sub('No friendly breakaway is large enough to join us.'),
+        sub(`${MERGER.cost} coin. Their people and leaders become ours, and our teaching moves a quarter of the way toward theirs. Absorbing a church is a strain.`),
+      );
+      const err = draft.faithId ? mergerError(s, draft.faithId) : null;
+      if (err) fields.push(sub(err));
     }
     if (kind === 'peace') {
       const kin = s.faiths.filter((x) => x.kind === 'movement' && x.parentId === faith.id && followers(s, x.id) >= 1 && (x.hostility ?? KIN.defaultStart) > KIN.sisterAt);

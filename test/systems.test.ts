@@ -1256,3 +1256,29 @@ describe('rival alliances', () => {
     expect(formed === 0 || formed >= 2).toBe(true);
   });
 });
+
+describe('merger', () => {
+  it('a friendly breakaway can be joined back to the faith; a hostile one cannot', async () => {
+    const { breakaway } = await import('../src/engine/schism');
+    const { merge, mergeable, mergerError } = await import('../src/engine/merger');
+    const s = newGame({ seed: 'merge' });
+    const f = playerFaith(s);
+    const ctx = ctxFor(s);
+    const leader = s.characters.find((c) => c.faithId === f.id && c.id !== f.leaderId && c.status === 'free')!;
+    const hostile = breakaway(ctx, leader, f, 0.4, 'heresy', { hostility: 85 });
+    expect(mergeable(s)).not.toContain(hostile);
+    expect(mergerError(s, hostile.id)).toMatch(/cannot/);
+    const lead2 = s.characters.find((c) => c.faithId === f.id && c.id !== f.leaderId && c.status === 'free' && c.id !== leader.id)!;
+    const kin = breakaway(ctx, lead2, f, 0.4, 'variant', { hostility: 10 });
+    expect(followers(s, kin.id)).toBeGreaterThanOrEqual(20);
+    expect(mergeable(s)).toContain(kin);
+    s.coin = 100;
+    const before = followers(s, f.id);
+    const theirs = followers(s, kin.id);
+    merge(ctx, kin.id);
+    expect(followers(s, kin.id)).toBeLessThan(1);
+    expect(followers(s, f.id)).toBeGreaterThan(before + theirs * 0.5);
+    expect(s.characters.filter((c) => c.faithId === kin.id)).toHaveLength(0);
+    expect(s.coin).toBeLessThan(100);
+  });
+});

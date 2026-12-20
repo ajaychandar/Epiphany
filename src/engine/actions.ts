@@ -1,6 +1,7 @@
 // Player actions (core loop steps 2-3). Each costs one of the year's action
 // slots unless marked free, and resolves with d20 + modifiers vs difficulty.
 
+import { merge, mergerError } from './merger';
 import { missionError, recall, sendMission } from './missionaries';
 import { uplift, upliftError, woo, wooError, type Offer } from './groups';
 import { answerEvent, choiceError } from './events';
@@ -90,6 +91,7 @@ export type PlayerAction =
   | { type: 'recognise'; regionId: string }
   | { type: 'seize'; realmId: string }
   | { type: 'peace'; faithId: string }
+  | { type: 'merge'; faithId: string }
   | { type: 'front'; regionId: string }
   | { type: 'closeFront'; regionId: string };
 
@@ -159,6 +161,8 @@ export function actionError(s: GameState, a: PlayerAction): string | null {
       return s.coin < visitCost(s, a.regionId) ? `A visit costs ${visitCost(s, a.regionId)} coin.` : null;
     case 'seize':
       return seizeError(s, a.realmId);
+    case 'merge':
+      return mergerError(s, a.faithId);
     case 'peace':
       return peaceError(s, a.faithId);
     case 'front':
@@ -388,6 +392,9 @@ export function resolveAction(ctx: Ctx, a: PlayerAction): CheckResult | null {
       return null;
     case 'seize':
       return seize(ctx, a.realmId);
+    case 'merge':
+      merge(ctx, a.faithId);
+      return null;
     case 'peace':
       return makePeace(ctx, a.faithId);
     case 'front':

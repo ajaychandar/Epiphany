@@ -624,6 +624,9 @@
   "formation.forms": [
     "Something is forming among us: a {formation}, under {who}."
   ],
+  "rites.merged": [
+    "{name} is received back. Its people take our name, its elders sit among ours, and its teaching leaves its mark on ours."
+  ],
   "alliance.formed": [
     "{a} and {b} have sworn a pact. Their quarrel is set aside; we are the larger quarrel now.",
     "Word comes that {a} and {b} meet in secret and share a table. They will no longer take from each other."
